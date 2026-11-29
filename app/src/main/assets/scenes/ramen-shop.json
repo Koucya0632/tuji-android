@@ -1,7 +1,12 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "ramen-shop",
   "revision": 1,
+  "destination": "japan",
+  "audience": {
+    "primary": "travel",
+    "also": []
+  },
   "access": "lifetime",
   "title": {
     "zh-Hant": "拉麵店",
@@ -37,19 +42,19 @@
             "buttons": [
               {
                 "choiceId": "large",
-                "ja": "大盛 +¥100"
+                "text": "大盛 +¥100"
               },
               {
                 "choiceId": "kaedama",
-                "ja": "替玉 +¥150"
+                "text": "替玉 +¥150"
               },
               {
                 "choiceId": "egg",
-                "ja": "味玉 +¥150"
+                "text": "味玉 +¥150"
               },
               {
                 "choiceId": "rice",
-                "ja": "ライス ¥150"
+                "text": "ライス ¥150"
               }
             ]
           },
@@ -69,19 +74,19 @@
             "buttons": [
               {
                 "choiceId": "rice",
-                "ja": "ご飯"
+                "text": "ご飯"
               },
               {
                 "choiceId": "egg",
-                "ja": "味付け玉子"
+                "text": "味付け玉子"
               },
               {
                 "choiceId": "large",
-                "ja": "麺大盛り"
+                "text": "麺大盛り"
               },
               {
                 "choiceId": "kaedama",
-                "ja": "替え玉"
+                "text": "替え玉"
               }
             ]
           },
@@ -101,19 +106,19 @@
             "buttons": [
               {
                 "choiceId": "large",
-                "ja": "大盛 +¥100"
+                "text": "大盛 +¥100"
               },
               {
                 "choiceId": "kaedama",
-                "ja": "替玉 +¥150"
+                "text": "替玉 +¥150"
               },
               {
                 "choiceId": "egg",
-                "ja": "味玉 +¥150"
+                "text": "味玉 +¥150"
               },
               {
                 "choiceId": "rice",
-                "ja": "ライス ¥150"
+                "text": "ライス ¥150"
               }
             ]
           },
@@ -159,7 +164,7 @@
         }
       ],
       "response": {
-        "ja": "大盛",
+        "text": "大盛",
         "audio": null,
         "voice": null
       },
@@ -245,7 +250,7 @@
         }
       ],
       "response": {
-        "ja": "はい、大丈夫です",
+        "text": "はい、大丈夫です",
         "audio": "ramen-shop.counter-seat.response.mp3",
         "voice": "Orus"
       },
@@ -340,7 +345,7 @@
         }
       ],
       "response": {
-        "ja": "普通で／硬めで",
+        "text": "普通で／硬めで",
         "audio": "ramen-shop.noodle-firmness.response.mp3",
         "voice": "Orus"
       },
@@ -426,7 +431,7 @@
         }
       ],
       "response": {
-        "ja": "全部普通で",
+        "text": "全部普通で",
         "audio": "ramen-shop.taste-and-oil.response.mp3",
         "voice": "Orus"
       },
@@ -510,7 +515,7 @@
         }
       ],
       "response": {
-        "ja": "お願いします／大丈夫です",
+        "text": "お願いします／大丈夫です",
         "audio": "ramen-shop.rice.response.mp3",
         "voice": "Orus"
       },
@@ -596,7 +601,7 @@
         }
       ],
       "response": {
-        "ja": "お願いします／大丈夫です",
+        "text": "お願いします／大丈夫です",
         "audio": "ramen-shop.paper-apron.response.mp3",
         "voice": "Orus"
       },
@@ -689,7 +694,7 @@
         "replies": [
           {
             "id": "ok",
-            "ja": "はい、大丈夫です",
+            "text": "はい、大丈夫です",
             "meaning": {
               "zh-Hant": "好，可以",
               "zh-Hans": "好，可以",
@@ -704,7 +709,7 @@
           },
           {
             "id": "table",
-            "ja": "テーブル席がいいです",
+            "text": "テーブル席がいいです",
             "meaning": {
               "zh-Hant": "想坐桌子的位子",
               "zh-Hans": "想坐桌子的位子",
@@ -719,7 +724,7 @@
           },
           {
             "id": "firm",
-            "ja": "硬めで",
+            "text": "硬めで",
             "meaning": {
               "zh-Hant": "麵偏硬",
               "zh-Hans": "面偏硬",
@@ -739,7 +744,7 @@
         "replies": [
           {
             "id": "firm",
-            "ja": "硬めで",
+            "text": "硬めで",
             "meaning": {
               "zh-Hant": "偏硬",
               "zh-Hans": "偏硬",
@@ -754,7 +759,7 @@
           },
           {
             "id": "soft",
-            "ja": "柔らかめで",
+            "text": "柔らかめで",
             "meaning": {
               "zh-Hant": "偏軟",
               "zh-Hans": "偏软",
@@ -769,7 +774,7 @@
           },
           {
             "id": "large",
-            "ja": "大盛で",
+            "text": "大盛で",
             "meaning": {
               "zh-Hant": "大碗",
               "zh-Hans": "大碗",
@@ -789,7 +794,7 @@
         "replies": [
           {
             "id": "regular",
-            "ja": "全部普通で",
+            "text": "全部普通で",
             "meaning": {
               "zh-Hant": "全部一般",
               "zh-Hans": "全部一般",
@@ -804,7 +809,7 @@
           },
           {
             "id": "rich",
-            "ja": "濃いめ、油多めで",
+            "text": "濃いめ、油多めで",
             "meaning": {
               "zh-Hant": "口味重一點，油多一點",
               "zh-Hans": "口味重一点，油多一点",
@@ -819,7 +824,7 @@
           },
           {
             "id": "firm",
-            "ja": "硬めで",
+            "text": "硬めで",
             "meaning": {
               "zh-Hant": "麵偏硬",
               "zh-Hans": "面偏硬",
@@ -844,7 +849,7 @@
         "replies": [
           {
             "id": "no",
-            "ja": "大丈夫です",
+            "text": "大丈夫です",
             "meaning": {
               "zh-Hant": "不用了",
               "zh-Hans": "不用了",
@@ -859,7 +864,7 @@
           },
           {
             "id": "yes",
-            "ja": "お願いします",
+            "text": "お願いします",
             "meaning": {
               "zh-Hant": "麻煩了（要白飯）",
               "zh-Hans": "麻烦了（要白饭）",
@@ -874,7 +879,7 @@
           },
           {
             "id": "regular",
-            "ja": "全部普通で",
+            "text": "全部普通で",
             "meaning": {
               "zh-Hant": "全部一般",
               "zh-Hans": "全部一般",
@@ -899,7 +904,7 @@
         "replies": [
           {
             "id": "yes",
-            "ja": "お願いします",
+            "text": "お願いします",
             "meaning": {
               "zh-Hant": "麻煩了（要圍裙）",
               "zh-Hans": "麻烦了（要围裙）",
@@ -914,7 +919,7 @@
           },
           {
             "id": "no",
-            "ja": "大丈夫です",
+            "text": "大丈夫です",
             "meaning": {
               "zh-Hant": "不用了",
               "zh-Hans": "不用了",
@@ -929,7 +934,7 @@
           },
           {
             "id": "no-rice",
-            "ja": "ライスは大丈夫です",
+            "text": "ライスは大丈夫です",
             "meaning": {
               "zh-Hant": "白飯不用了",
               "zh-Hans": "白饭不用了",

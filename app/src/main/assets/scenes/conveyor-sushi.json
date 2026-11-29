@@ -1,7 +1,12 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "conveyor-sushi",
   "revision": 1,
+  "destination": "japan",
+  "audience": {
+    "primary": "travel",
+    "also": []
+  },
   "access": "lifetime",
   "title": {
     "zh-Hant": "迴轉壽司",
@@ -37,19 +42,19 @@
             "buttons": [
               {
                 "choiceId": "table",
-                "ja": "テーブル"
+                "text": "テーブル"
               },
               {
                 "choiceId": "counter",
-                "ja": "カウンター"
+                "text": "カウンター"
               },
               {
                 "choiceId": "either",
-                "ja": "どちらでも"
+                "text": "どちらでも"
               },
               {
                 "choiceId": "back",
-                "ja": "戻る"
+                "text": "戻る"
               }
             ]
           },
@@ -69,19 +74,19 @@
             "buttons": [
               {
                 "choiceId": "counter",
-                "ja": "カウンター席"
+                "text": "カウンター席"
               },
               {
                 "choiceId": "either",
-                "ja": "指定なし（早い方）"
+                "text": "指定なし（早い方）"
               },
               {
                 "choiceId": "table",
-                "ja": "テーブル席"
+                "text": "テーブル席"
               },
               {
                 "choiceId": "back",
-                "ja": "人数を変更"
+                "text": "人数を変更"
               }
             ]
           },
@@ -101,19 +106,19 @@
             "buttons": [
               {
                 "choiceId": "table",
-                "ja": "テーブル"
+                "text": "テーブル"
               },
               {
                 "choiceId": "counter",
-                "ja": "カウンター"
+                "text": "カウンター"
               },
               {
                 "choiceId": "either",
-                "ja": "どちらでも"
+                "text": "どちらでも"
               },
               {
                 "choiceId": "back",
-                "ja": "戻る"
+                "text": "戻る"
               }
             ]
           },
@@ -159,7 +164,7 @@
         }
       ],
       "response": {
-        "ja": "どちらでも",
+        "text": "どちらでも",
         "audio": null,
         "voice": null
       },
@@ -246,7 +251,7 @@
         }
       ],
       "response": {
-        "ja": "はい",
+        "text": "はい",
         "audio": "conveyor-sushi.number-called.response.mp3",
         "voice": "Orus"
       },
@@ -332,7 +337,7 @@
         }
       ],
       "response": {
-        "ja": "はい",
+        "text": "はい",
         "audio": "conveyor-sushi.self-serve-tea.response.mp3",
         "voice": "Orus"
       },
@@ -368,19 +373,19 @@
             "buttons": [
               {
                 "choiceId": "with",
-                "ja": "わさび あり"
+                "text": "わさび あり"
               },
               {
                 "choiceId": "without",
-                "ja": "わさび なし"
+                "text": "わさび なし"
               },
               {
                 "choiceId": "order",
-                "ja": "注文する"
+                "text": "注文する"
               },
               {
                 "choiceId": "back",
-                "ja": "戻る"
+                "text": "戻る"
               }
             ]
           },
@@ -400,19 +405,19 @@
             "buttons": [
               {
                 "choiceId": "with",
-                "ja": "通常"
+                "text": "通常"
               },
               {
                 "choiceId": "without",
-                "ja": "さび抜き"
+                "text": "さび抜き"
               },
               {
                 "choiceId": "back",
-                "ja": "閉じる"
+                "text": "閉じる"
               },
               {
                 "choiceId": "order",
-                "ja": "注文確定"
+                "text": "注文確定"
               }
             ]
           },
@@ -432,19 +437,19 @@
             "buttons": [
               {
                 "choiceId": "with",
-                "ja": "わさび あり"
+                "text": "わさび あり"
               },
               {
                 "choiceId": "without",
-                "ja": "わさび なし"
+                "text": "わさび なし"
               },
               {
                 "choiceId": "order",
-                "ja": "注文する"
+                "text": "注文する"
               },
               {
                 "choiceId": "back",
-                "ja": "戻る"
+                "text": "戻る"
               }
             ]
           },
@@ -490,7 +495,7 @@
         }
       ],
       "response": {
-        "ja": "わさび なし",
+        "text": "わさび なし",
         "audio": null,
         "voice": null
       },
@@ -577,7 +582,7 @@
         }
       ],
       "response": {
-        "ja": "お皿を取る",
+        "text": "お皿を取る",
         "audio": null,
         "voice": null
       },
@@ -613,15 +618,15 @@
             "buttons": [
               {
                 "choiceId": "yes",
-                "ja": "はい"
+                "text": "はい"
               },
               {
                 "choiceId": "no",
-                "ja": "いいえ"
+                "text": "いいえ"
               },
               {
                 "choiceId": "more",
-                "ja": "追加注文"
+                "text": "追加注文"
               }
             ]
           },
@@ -641,15 +646,15 @@
             "buttons": [
               {
                 "choiceId": "more",
-                "ja": "注文を続ける"
+                "text": "注文を続ける"
               },
               {
                 "choiceId": "yes",
-                "ja": "お会計する"
+                "text": "お会計する"
               },
               {
                 "choiceId": "no",
-                "ja": "戻る"
+                "text": "戻る"
               }
             ]
           },
@@ -669,15 +674,15 @@
             "buttons": [
               {
                 "choiceId": "yes",
-                "ja": "はい"
+                "text": "はい"
               },
               {
                 "choiceId": "no",
-                "ja": "いいえ"
+                "text": "いいえ"
               },
               {
                 "choiceId": "more",
-                "ja": "追加注文"
+                "text": "追加注文"
               }
             ]
           },
@@ -714,7 +719,7 @@
         }
       ],
       "response": {
-        "ja": "はい",
+        "text": "はい",
         "audio": null,
         "voice": null
       },
@@ -779,7 +784,7 @@
         "replies": [
           {
             "id": "yes",
-            "ja": "はい",
+            "text": "はい",
             "meaning": {
               "zh-Hant": "在這裡（舉手）",
               "zh-Hans": "在这里（举手）",
@@ -794,7 +799,7 @@
           },
           {
             "id": "counter",
-            "ja": "カウンターがいいです",
+            "text": "カウンターがいいです",
             "meaning": {
               "zh-Hant": "想坐吧檯",
               "zh-Hans": "想坐吧台",
@@ -809,7 +814,7 @@
           },
           {
             "id": "no-wasabi",
-            "ja": "さび抜きで",
+            "text": "さび抜きで",
             "meaning": {
               "zh-Hant": "不要芥末",
               "zh-Hans": "不要芥末",
@@ -829,7 +834,7 @@
         "replies": [
           {
             "id": "ok",
-            "ja": "はい",
+            "text": "はい",
             "meaning": {
               "zh-Hant": "好",
               "zh-Hans": "好",
@@ -844,7 +849,7 @@
           },
           {
             "id": "bring",
-            "ja": "お茶お願いします",
+            "text": "お茶お願いします",
             "meaning": {
               "zh-Hant": "請給我茶",
               "zh-Hans": "请给我茶",
@@ -859,7 +864,7 @@
           },
           {
             "id": "either",
-            "ja": "どちらでも",
+            "text": "どちらでも",
             "meaning": {
               "zh-Hant": "哪裡都可以",
               "zh-Hans": "哪里都可以",
@@ -887,7 +892,7 @@
         "replies": [
           {
             "id": "take",
-            "ja": "お皿を取る",
+            "text": "お皿を取る",
             "meaning": {
               "zh-Hant": "拿下盤子",
               "zh-Hans": "拿下盘子",
@@ -903,7 +908,7 @@
           },
           {
             "id": "leave",
-            "ja": "そのまま待つ",
+            "text": "そのまま待つ",
             "meaning": {
               "zh-Hant": "先不拿，等著",
               "zh-Hans": "先不拿，等着",
@@ -919,7 +924,7 @@
           },
           {
             "id": "no-wasabi",
-            "ja": "さび抜きで",
+            "text": "さび抜きで",
             "meaning": {
               "zh-Hant": "不要芥末",
               "zh-Hans": "不要芥末",

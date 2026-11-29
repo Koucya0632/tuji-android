@@ -49,7 +49,7 @@ internal object PhrasingSerializer : KSerializer<Phrasing> {
 }
 
 @Serializable
-private class SceneResponseJson(val ja: String, val audio: String? = null, val voice: String? = null)
+private class SceneResponseJson(val text: String, val audio: String? = null, val voice: String? = null)
 
 internal object SceneResponseSerializer : KSerializer<SceneResponse> {
     override val descriptor: SerialDescriptor = SceneResponseJson.serializer().descriptor
@@ -61,13 +61,13 @@ internal object SceneResponseSerializer : KSerializer<SceneResponse> {
             raw.audio == null && raw.voice == null -> null
             else -> throw SerializationException("response audio and voice must be both set or both null")
         }
-        return SceneResponse(raw.ja, clip)
+        return SceneResponse(raw.text, clip)
     }
 
     override fun serialize(encoder: Encoder, value: SceneResponse) {
         encoder.encodeSerializableValue(
             SceneResponseJson.serializer(),
-            SceneResponseJson(value.ja, value.clip?.audio, value.clip?.voice),
+            SceneResponseJson(value.text, value.clip?.audio, value.clip?.voice),
         )
     }
 }

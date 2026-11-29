@@ -1,5 +1,6 @@
 package app.tuji.android.core.scenes
 
+import app.tuji.android.core.model.Destination
 import app.tuji.android.core.model.UiLanguage
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -21,23 +22,38 @@ value class SceneQuestionId(val raw: String)
 value class PhrasingId(val raw: String)
 
 /**
- * Copy written for the three content languages. A Japanese interface reads the
- * English: nobody using Tuji in Japanese is learning to understand a Japanese clerk.
+ * Copy written for the content languages. A Japanese interface reads the
+ * English: nobody using Tuji in Japanese is learning to understand a Japanese
+ * clerk. Australian 場面 are explained in Chinese only, so an English or
+ * Japanese interface reads their 繁中.
  */
 @Serializable
 data class LocalizedText(
     @SerialName("zh-Hant") val zhHant: String,
     @SerialName("zh-Hans") val zhHans: String,
-    val en: String,
+    val en: String? = null,
 ) {
     fun resolved(language: UiLanguage): String = when (language) {
         UiLanguage.ZhHant -> zhHant
         UiLanguage.ZhHans -> zhHans
-        UiLanguage.En, UiLanguage.Ja -> en
+        UiLanguage.En, UiLanguage.Ja -> en ?: zhHant
     }
 
-    val all: List<String> get() = listOf(zhHant, zhHans, en)
+    /** Every language written. */
+    val all: List<String> get() = listOfNotNull(zhHant, zhHans, en)
 }
+
+/** 客群: who a 場面 is for, by the ids the 主題組合 use. */
+@Serializable
+enum class SceneAudience {
+    @SerialName("student") Student,
+    @SerialName("working-holiday") WorkingHoliday,
+    @SerialName("travel") Travel,
+}
+
+/** Each 場面 is made once for one 客群 and may be tagged as also useful to others. */
+@Serializable
+data class SceneAudiences(val primary: SceneAudience, val also: List<SceneAudience> = emptyList())
 
 @Serializable
 enum class SceneAccess {
@@ -50,6 +66,12 @@ data class PracticeScene(
     val schemaVersion: Int,
     val id: SceneId,
     val revision: Int,
+    /**
+     * The 地區 it happens in. Its lines are in that 地區's language and its
+     * `wordIds` name that 地區's 圖鑑, so only a learner there is offered it.
+     */
+    val destination: Destination,
+    val audience: SceneAudiences,
     val access: SceneAccess,
     val title: LocalizedText,
     val summary: LocalizedText,
@@ -57,8 +79,8 @@ data class PracticeScene(
     /** The immersive staging. A scene without one keeps the plain practice screen. */
     val stage: SceneStage? = null,
     /**
-     * Every Japanese line this scene says, split into words, keyed by the line's
-     * exact text so a phrasing, a 回應 and a reply share one entry.
+     * Every line this scene says, split into words, keyed by the line's exact
+     * text so a phrasing, a 回應 and a reply share one entry.
      */
     @SerialName("gloss") val glossTable: Map<String, List<GlossToken>>? = null,
 ) {
@@ -173,7 +195,7 @@ data class SceneChoice(
 @Serializable(with = SceneResponseSerializer::class)
 data class SceneResponse(
     /** What to say, or the label of the button to press. */
-    val ja: String,
+    val text: String,
     /** Null when the answer is a button press with nothing to say. */
     val clip: Clip?,
 ) {
@@ -186,7 +208,7 @@ data class SceneResponse(
  */
 @Serializable
 data class ScreenMock(
-    /** What the screen says across its top, in Japanese as the machine would. */
+    /** What the screen says across its top, in the place's language as the machine would. */
     val heading: String,
     /** A line under the heading, such as the total. */
     val detail: String? = null,
@@ -194,7 +216,7 @@ data class ScreenMock(
     val buttons: List<Button>,
 ) {
     @Serializable
-    data class Button(val choiceId: String, val ja: String)
+    data class Button(val choiceId: String, val text: String)
 
-    fun label(choiceId: String): String? = buttons.firstOrNull { it.choiceId == choiceId }?.ja
+    fun label(choiceId: String): String? = buttons.firstOrNull { it.choiceId == choiceId }?.text
 }

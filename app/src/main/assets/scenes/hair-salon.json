@@ -1,7 +1,12 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "hair-salon",
   "revision": 1,
+  "destination": "japan",
+  "audience": {
+    "primary": "travel",
+    "also": []
+  },
   "access": "lifetime",
   "title": {
     "zh-Hant": "髮廊",
@@ -87,7 +92,7 @@
         }
       ],
       "response": {
-        "ja": "ワンです",
+        "text": "ワンです",
         "audio": "hair-salon.name.response.mp3",
         "voice": "Orus"
       },
@@ -173,7 +178,7 @@
         }
       ],
       "response": {
-        "ja": "カットだけでお願いします",
+        "text": "カットだけでお願いします",
         "audio": "hair-salon.menu.response.mp3",
         "voice": "Orus"
       },
@@ -260,7 +265,7 @@
         }
       ],
       "response": {
-        "ja": "3センチくらいでお願いします",
+        "text": "3センチくらいでお願いします",
         "audio": "hair-salon.length.response.mp3",
         "voice": "Orus"
       },
@@ -347,7 +352,7 @@
         }
       ],
       "response": {
-        "ja": "そのままで／眉くらいで",
+        "text": "そのままで／眉くらいで",
         "audio": "hair-salon.bangs.response.mp3",
         "voice": "Orus"
       },
@@ -433,7 +438,7 @@
         }
       ],
       "response": {
-        "ja": "少しお願いします／そのままで",
+        "text": "少しお願いします／そのままで",
         "audio": "hair-salon.thinning.response.mp3",
         "voice": "Orus"
       },
@@ -520,7 +525,7 @@
         }
       ],
       "response": {
-        "ja": "大丈夫です",
+        "text": "大丈夫です",
         "audio": "hair-salon.water-temperature.response.mp3",
         "voice": "Orus"
       },
@@ -606,7 +611,7 @@
         }
       ],
       "response": {
-        "ja": "大丈夫です／もう少し短くしてください",
+        "text": "大丈夫です／もう少し短くしてください",
         "audio": "hair-salon.finish.response.mp3",
         "voice": "Orus"
       },
@@ -656,7 +661,7 @@
         "replies": [
           {
             "id": "wang",
-            "ja": "ワンです",
+            "text": "ワンです",
             "meaning": {
               "zh-Hant": "我姓王",
               "zh-Hans": "我姓王",
@@ -671,7 +676,7 @@
           },
           {
             "id": "none",
-            "ja": "予約していません",
+            "text": "予約していません",
             "meaning": {
               "zh-Hant": "沒有預約",
               "zh-Hans": "没有预约",
@@ -686,7 +691,7 @@
           },
           {
             "id": "cut",
-            "ja": "カットだけでお願いします",
+            "text": "カットだけでお願いします",
             "meaning": {
               "zh-Hant": "只要剪髮",
               "zh-Hans": "只要剪发",
@@ -706,7 +711,7 @@
         "replies": [
           {
             "id": "cut",
-            "ja": "カットだけでお願いします",
+            "text": "カットだけでお願いします",
             "meaning": {
               "zh-Hant": "只要剪髮",
               "zh-Hans": "只要剪发",
@@ -721,7 +726,7 @@
           },
           {
             "id": "colour",
-            "ja": "カットとカラーでお願いします",
+            "text": "カットとカラーでお願いします",
             "meaning": {
               "zh-Hant": "剪髮加染髮",
               "zh-Hans": "剪发加染发",
@@ -736,7 +741,7 @@
           },
           {
             "id": "as-is",
-            "ja": "そのままで",
+            "text": "そのままで",
             "meaning": {
               "zh-Hant": "維持原樣",
               "zh-Hans": "保持原样",
@@ -756,7 +761,7 @@
         "replies": [
           {
             "id": "3cm",
-            "ja": "3センチくらいでお願いします",
+            "text": "3センチくらいでお願いします",
             "meaning": {
               "zh-Hant": "剪 3 公分左右",
               "zh-Hans": "剪 3 厘米左右",
@@ -771,7 +776,7 @@
           },
           {
             "id": "10cm",
-            "ja": "10センチくらいでお願いします",
+            "text": "10センチくらいでお願いします",
             "meaning": {
               "zh-Hant": "剪 10 公分左右",
               "zh-Hans": "剪 10 厘米左右",
@@ -786,7 +791,7 @@
           },
           {
             "id": "brows",
-            "ja": "眉くらいで",
+            "text": "眉くらいで",
             "meaning": {
               "zh-Hant": "到眉毛",
               "zh-Hans": "到眉毛",
@@ -806,7 +811,7 @@
         "replies": [
           {
             "id": "as-is",
-            "ja": "そのままで",
+            "text": "そのままで",
             "meaning": {
               "zh-Hant": "不動",
               "zh-Hans": "不动",
@@ -821,7 +826,7 @@
           },
           {
             "id": "brows",
-            "ja": "眉くらいで",
+            "text": "眉くらいで",
             "meaning": {
               "zh-Hant": "到眉毛",
               "zh-Hans": "到眉毛",
@@ -836,7 +841,7 @@
           },
           {
             "id": "3cm",
-            "ja": "3センチくらいでお願いします",
+            "text": "3センチくらいでお願いします",
             "meaning": {
               "zh-Hant": "剪 3 公分左右",
               "zh-Hans": "剪 3 厘米左右",
@@ -856,7 +861,7 @@
         "replies": [
           {
             "id": "a-little",
-            "ja": "少しお願いします",
+            "text": "少しお願いします",
             "meaning": {
               "zh-Hant": "稍微打薄",
               "zh-Hans": "稍微打薄",
@@ -871,7 +876,7 @@
           },
           {
             "id": "as-is",
-            "ja": "そのままで",
+            "text": "そのままで",
             "meaning": {
               "zh-Hant": "不用",
               "zh-Hans": "不用",
@@ -886,7 +891,7 @@
           },
           {
             "id": "brows",
-            "ja": "眉くらいで",
+            "text": "眉くらいで",
             "meaning": {
               "zh-Hant": "到眉毛",
               "zh-Hans": "到眉毛",
@@ -911,7 +916,7 @@
         "replies": [
           {
             "id": "ok",
-            "ja": "大丈夫です",
+            "text": "大丈夫です",
             "meaning": {
               "zh-Hant": "沒問題",
               "zh-Hans": "没问题",
@@ -926,7 +931,7 @@
           },
           {
             "id": "hot",
-            "ja": "ちょっと熱いです",
+            "text": "ちょっと熱いです",
             "meaning": {
               "zh-Hant": "有點燙",
               "zh-Hans": "有点烫",
@@ -941,7 +946,7 @@
           },
           {
             "id": "a-little",
-            "ja": "少しお願いします",
+            "text": "少しお願いします",
             "meaning": {
               "zh-Hant": "稍微（打薄）",
               "zh-Hans": "稍微（打薄）",
@@ -975,7 +980,7 @@
         "replies": [
           {
             "id": "ok",
-            "ja": "大丈夫です",
+            "text": "大丈夫です",
             "meaning": {
               "zh-Hant": "可以",
               "zh-Hans": "可以",
@@ -990,7 +995,7 @@
           },
           {
             "id": "shorter",
-            "ja": "もう少し短くしてください",
+            "text": "もう少し短くしてください",
             "meaning": {
               "zh-Hant": "再剪短一點",
               "zh-Hans": "再剪短一点",
@@ -1005,7 +1010,7 @@
           },
           {
             "id": "cut",
-            "ja": "カットだけでお願いします",
+            "text": "カットだけでお願いします",
             "meaning": {
               "zh-Hant": "只要剪髮",
               "zh-Hans": "只要剪发",

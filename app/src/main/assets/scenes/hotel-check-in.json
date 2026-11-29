@@ -1,7 +1,12 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "hotel-check-in",
   "revision": 1,
+  "destination": "japan",
+  "audience": {
+    "primary": "travel",
+    "also": []
+  },
   "access": "lifetime",
   "title": {
     "zh-Hant": "飯店入住",
@@ -87,7 +92,7 @@
         }
       ],
       "response": {
-        "ja": "ワンです",
+        "text": "ワンです",
         "audio": "hotel-check-in.name.response.mp3",
         "voice": "Orus"
       },
@@ -173,7 +178,7 @@
         }
       ],
       "response": {
-        "ja": "はい",
+        "text": "はい",
         "audio": "hotel-check-in.nights.response.mp3",
         "voice": "Orus"
       },
@@ -268,7 +273,7 @@
         }
       ],
       "response": {
-        "ja": "はい、どうぞ",
+        "text": "はい、どうぞ",
         "audio": "hotel-check-in.passport.response.mp3",
         "voice": "Orus"
       },
@@ -364,7 +369,7 @@
         }
       ],
       "response": {
-        "ja": "はい",
+        "text": "はい",
         "audio": "hotel-check-in.registration-card.response.mp3",
         "voice": "Orus"
       },
@@ -400,19 +405,19 @@
             "buttons": [
               {
                 "choiceId": "cash",
-                "ja": "現金"
+                "text": "現金"
               },
               {
                 "choiceId": "credit",
-                "ja": "クレジットカード"
+                "text": "クレジットカード"
               },
               {
                 "choiceId": "qr",
-                "ja": "QRコード決済"
+                "text": "QRコード決済"
               },
               {
                 "choiceId": "cancel",
-                "ja": "取消"
+                "text": "取消"
               }
             ]
           },
@@ -432,19 +437,19 @@
             "buttons": [
               {
                 "choiceId": "qr",
-                "ja": "QR決済"
+                "text": "QR決済"
               },
               {
                 "choiceId": "cash",
-                "ja": "現金"
+                "text": "現金"
               },
               {
                 "choiceId": "credit",
-                "ja": "クレジット"
+                "text": "クレジット"
               },
               {
                 "choiceId": "cancel",
-                "ja": "やめる"
+                "text": "やめる"
               }
             ]
           },
@@ -464,19 +469,19 @@
             "buttons": [
               {
                 "choiceId": "cash",
-                "ja": "現金"
+                "text": "現金"
               },
               {
                 "choiceId": "credit",
-                "ja": "クレジットカード"
+                "text": "クレジットカード"
               },
               {
                 "choiceId": "qr",
-                "ja": "QRコード決済"
+                "text": "QRコード決済"
               },
               {
                 "choiceId": "cancel",
-                "ja": "取消"
+                "text": "取消"
               }
             ]
           },
@@ -522,7 +527,7 @@
         }
       ],
       "response": {
-        "ja": "カードで",
+        "text": "カードで",
         "audio": "hotel-check-in.payment.response.mp3",
         "voice": "Orus"
       },
@@ -606,7 +611,7 @@
         }
       ],
       "response": {
-        "ja": "お願いします／大丈夫です",
+        "text": "お願いします／大丈夫です",
         "audio": "hotel-check-in.breakfast.response.mp3",
         "voice": "Orus"
       },
@@ -653,7 +658,7 @@
         "replies": [
           {
             "id": "wang",
-            "ja": "ワンです",
+            "text": "ワンです",
             "meaning": {
               "zh-Hant": "我姓王",
               "zh-Hans": "我姓王",
@@ -668,7 +673,7 @@
           },
           {
             "id": "none",
-            "ja": "予約していません",
+            "text": "予約していません",
             "meaning": {
               "zh-Hant": "我沒有預約",
               "zh-Hans": "我没有预订",
@@ -683,7 +688,7 @@
           },
           {
             "id": "two",
-            "ja": "2泊です",
+            "text": "2泊です",
             "meaning": {
               "zh-Hant": "住兩晚",
               "zh-Hans": "住两晚",
@@ -703,7 +708,7 @@
         "replies": [
           {
             "id": "yes",
-            "ja": "はい",
+            "text": "はい",
             "meaning": {
               "zh-Hant": "對",
               "zh-Hans": "对",
@@ -718,7 +723,7 @@
           },
           {
             "id": "one",
-            "ja": "いいえ、1泊です",
+            "text": "いいえ、1泊です",
             "meaning": {
               "zh-Hant": "不，一晚",
               "zh-Hans": "不，一晚",
@@ -733,7 +738,7 @@
           },
           {
             "id": "wang",
-            "ja": "ワンです",
+            "text": "ワンです",
             "meaning": {
               "zh-Hant": "我姓王",
               "zh-Hans": "我姓王",
@@ -753,7 +758,7 @@
         "replies": [
           {
             "id": "here",
-            "ja": "はい、どうぞ",
+            "text": "はい、どうぞ",
             "meaning": {
               "zh-Hant": "好，請（遞上護照）",
               "zh-Hans": "好，给您（递上护照）",
@@ -768,7 +773,7 @@
           },
           {
             "id": "later",
-            "ja": "あとでいいですか",
+            "text": "あとでいいですか",
             "meaning": {
               "zh-Hant": "等一下可以嗎",
               "zh-Hans": "等一下可以吗",
@@ -783,7 +788,7 @@
           },
           {
             "id": "card",
-            "ja": "カードで",
+            "text": "カードで",
             "meaning": {
               "zh-Hant": "刷卡",
               "zh-Hans": "刷卡",
@@ -803,7 +808,7 @@
         "replies": [
           {
             "id": "ok",
-            "ja": "はい",
+            "text": "はい",
             "meaning": {
               "zh-Hant": "好",
               "zh-Hans": "好",
@@ -818,7 +823,7 @@
           },
           {
             "id": "later",
-            "ja": "あとでいいですか",
+            "text": "あとでいいですか",
             "meaning": {
               "zh-Hant": "等一下再填可以嗎",
               "zh-Hans": "等一下再填可以吗",
@@ -833,7 +838,7 @@
           },
           {
             "id": "breakfast",
-            "ja": "朝食お願いします",
+            "text": "朝食お願いします",
             "meaning": {
               "zh-Hant": "我要早餐",
               "zh-Hans": "我要早餐",
@@ -875,7 +880,7 @@
         "replies": [
           {
             "id": "yes",
-            "ja": "お願いします",
+            "text": "お願いします",
             "meaning": {
               "zh-Hant": "麻煩了（要早餐）",
               "zh-Hans": "麻烦了（要早餐）",
@@ -890,7 +895,7 @@
           },
           {
             "id": "no",
-            "ja": "大丈夫です",
+            "text": "大丈夫です",
             "meaning": {
               "zh-Hant": "不用了",
               "zh-Hans": "不用了",
@@ -905,7 +910,7 @@
           },
           {
             "id": "card",
-            "ja": "カードで",
+            "text": "カードで",
             "meaning": {
               "zh-Hant": "刷卡",
               "zh-Hans": "刷卡",

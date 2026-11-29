@@ -1,7 +1,12 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "ryokan",
   "revision": 1,
+  "destination": "japan",
+  "audience": {
+    "primary": "travel",
+    "also": []
+  },
   "access": "lifetime",
   "title": {
     "zh-Hant": "溫泉旅館",
@@ -87,7 +92,7 @@
         }
       ],
       "response": {
-        "ja": "6時でお願いします",
+        "text": "6時でお願いします",
         "audio": "ryokan.dinner-time.response.mp3",
         "voice": "Orus"
       },
@@ -173,7 +178,7 @@
         }
       ],
       "response": {
-        "ja": "ありません／エビが食べられません",
+        "text": "ありません／エビが食べられません",
         "audio": "ryokan.allergies.response.mp3",
         "voice": "Orus"
       },
@@ -267,7 +272,7 @@
         }
       ],
       "response": {
-        "ja": "8時でお願いします",
+        "text": "8時でお願いします",
         "audio": "ryokan.breakfast-time.response.mp3",
         "voice": "Orus"
       },
@@ -351,7 +356,7 @@
         }
       ],
       "response": {
-        "ja": "大丈夫です／大きいのをお願いします",
+        "text": "大丈夫です／大きいのをお願いします",
         "audio": "ryokan.yukata-size.response.mp3",
         "voice": "Orus"
       },
@@ -438,7 +443,7 @@
         }
       ],
       "response": {
-        "ja": "お願いします／大丈夫です",
+        "text": "お願いします／大丈夫です",
         "audio": "ryokan.private-bath.response.mp3",
         "voice": "Orus"
       },
@@ -525,7 +530,7 @@
         }
       ],
       "response": {
-        "ja": "お願いします",
+        "text": "お願いします",
         "audio": "ryokan.futon.response.mp3",
         "voice": "Orus"
       },
@@ -575,7 +580,7 @@
         "replies": [
           {
             "id": "six",
-            "ja": "6時でお願いします",
+            "text": "6時でお願いします",
             "meaning": {
               "zh-Hant": "6 點，麻煩了",
               "zh-Hans": "6 点，麻烦了",
@@ -590,7 +595,7 @@
           },
           {
             "id": "seven-thirty",
-            "ja": "7時半でお願いします",
+            "text": "7時半でお願いします",
             "meaning": {
               "zh-Hant": "7 點半，麻煩了",
               "zh-Hans": "7 点半，麻烦了",
@@ -605,7 +610,7 @@
           },
           {
             "id": "none",
-            "ja": "ありません",
+            "text": "ありません",
             "meaning": {
               "zh-Hant": "沒有",
               "zh-Hans": "没有",
@@ -625,7 +630,7 @@
         "replies": [
           {
             "id": "none",
-            "ja": "ありません",
+            "text": "ありません",
             "meaning": {
               "zh-Hant": "沒有",
               "zh-Hans": "没有",
@@ -640,7 +645,7 @@
           },
           {
             "id": "shrimp",
-            "ja": "エビが食べられません",
+            "text": "エビが食べられません",
             "meaning": {
               "zh-Hant": "我不能吃蝦",
               "zh-Hans": "我不能吃虾",
@@ -655,7 +660,7 @@
           },
           {
             "id": "six",
-            "ja": "6時でお願いします",
+            "text": "6時でお願いします",
             "meaning": {
               "zh-Hant": "6 點，麻煩了",
               "zh-Hans": "6 点，麻烦了",
@@ -683,7 +688,7 @@
         "replies": [
           {
             "id": "eight",
-            "ja": "8時でお願いします",
+            "text": "8時でお願いします",
             "meaning": {
               "zh-Hant": "8 點，麻煩了",
               "zh-Hans": "8 点，麻烦了",
@@ -698,7 +703,7 @@
           },
           {
             "id": "seven",
-            "ja": "7時でお願いします",
+            "text": "7時でお願いします",
             "meaning": {
               "zh-Hant": "7 點，麻煩了",
               "zh-Hans": "7 点，麻烦了",
@@ -713,7 +718,7 @@
           },
           {
             "id": "none",
-            "ja": "ありません",
+            "text": "ありません",
             "meaning": {
               "zh-Hant": "沒有",
               "zh-Hans": "没有",
@@ -738,7 +743,7 @@
         "replies": [
           {
             "id": "larger",
-            "ja": "大きいのをお願いします",
+            "text": "大きいのをお願いします",
             "meaning": {
               "zh-Hant": "請給我大一點的",
               "zh-Hans": "请给我大一点的",
@@ -753,7 +758,7 @@
           },
           {
             "id": "fine",
-            "ja": "大丈夫です",
+            "text": "大丈夫です",
             "meaning": {
               "zh-Hant": "可以",
               "zh-Hans": "可以",
@@ -768,7 +773,7 @@
           },
           {
             "id": "eight",
-            "ja": "8時でお願いします",
+            "text": "8時でお願いします",
             "meaning": {
               "zh-Hant": "8 點，麻煩了",
               "zh-Hans": "8 点，麻烦了",
@@ -793,7 +798,7 @@
         "replies": [
           {
             "id": "yes",
-            "ja": "お願いします",
+            "text": "お願いします",
             "meaning": {
               "zh-Hant": "麻煩了（要預約）",
               "zh-Hans": "麻烦了（要预约）",
@@ -808,7 +813,7 @@
           },
           {
             "id": "no",
-            "ja": "大丈夫です",
+            "text": "大丈夫です",
             "meaning": {
               "zh-Hant": "不用了",
               "zh-Hans": "不用了",
@@ -823,7 +828,7 @@
           },
           {
             "id": "larger",
-            "ja": "大きいのをお願いします",
+            "text": "大きいのをお願いします",
             "meaning": {
               "zh-Hant": "請給我大一點的",
               "zh-Hans": "请给我大一点的",
@@ -843,7 +848,7 @@
         "replies": [
           {
             "id": "yes",
-            "ja": "お願いします",
+            "text": "お願いします",
             "meaning": {
               "zh-Hant": "麻煩了",
               "zh-Hans": "麻烦了",
@@ -858,7 +863,7 @@
           },
           {
             "id": "self",
-            "ja": "自分で敷きます",
+            "text": "自分で敷きます",
             "meaning": {
               "zh-Hant": "我們自己鋪",
               "zh-Hans": "我们自己铺",
@@ -873,7 +878,7 @@
           },
           {
             "id": "six",
-            "ja": "6時でお願いします",
+            "text": "6時でお願いします",
             "meaning": {
               "zh-Hant": "6 點，麻煩了",
               "zh-Hans": "6 点，麻烦了",

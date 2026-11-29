@@ -24,7 +24,7 @@ import app.tuji.android.core.design.TujiGlyph
 import app.tuji.android.core.design.TujiSpace
 import app.tuji.android.core.design.TujiType
 import app.tuji.android.core.design.tujiClickable
-import app.tuji.android.core.model.LearningDirection
+import app.tuji.android.core.model.Destination
 import app.tuji.android.core.model.Word
 import coil3.compose.AsyncImage
 
@@ -39,11 +39,12 @@ data class SceneWord(val word: Word, val isLocked: Boolean)
 object SceneWords {
     /**
      * Ids the catalogue does not have are dropped; the rest keep the JSON's order.
-     * `studyable` null means no gate. The ids name 日文圖鑑 words, so a zh-en
-     * learner gets none.
+     * `studyable` null means no gate. The ids name words of the 圖鑑 of the
+     * `scene`'s 地區 and `words` is the learner's, so a learner in another 地區
+     * gets none.
      */
-    fun resolve(ids: List<String>, words: List<Word>, studyable: List<String>?, direction: LearningDirection): List<SceneWord> {
-        if (direction != LearningDirection.ZH_JA) return emptyList()
+    fun resolve(ids: List<String>, words: List<Word>, studyable: List<String>?, scene: Destination, learner: Destination): List<SceneWord> {
+        if (scene != learner) return emptyList()
         val allowed = studyable?.toSet()
         val byId = words.associateBy { it.id }
         return ids.mapNotNull { id ->

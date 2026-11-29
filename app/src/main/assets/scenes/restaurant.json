@@ -1,7 +1,12 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "restaurant",
   "revision": 1,
+  "destination": "japan",
+  "audience": {
+    "primary": "travel",
+    "also": []
+  },
   "access": "free",
   "title": {
     "zh-Hant": "餐廳",
@@ -37,15 +42,15 @@
             "buttons": [
               {
                 "choiceId": "buy",
-                "ja": "購入する"
+                "text": "購入する"
               },
               {
                 "choiceId": "back",
-                "ja": "戻る"
+                "text": "戻る"
               },
               {
                 "choiceId": "call",
-                "ja": "呼出"
+                "text": "呼出"
               }
             ]
           },
@@ -65,15 +70,15 @@
             "buttons": [
               {
                 "choiceId": "buy",
-                "ja": "購入する"
+                "text": "購入する"
               },
               {
                 "choiceId": "back",
-                "ja": "戻る"
+                "text": "戻る"
               },
               {
                 "choiceId": "call",
-                "ja": "呼出"
+                "text": "呼出"
               }
             ]
           },
@@ -93,15 +98,15 @@
             "buttons": [
               {
                 "choiceId": "buy",
-                "ja": "購入する"
+                "text": "購入する"
               },
               {
                 "choiceId": "back",
-                "ja": "戻る"
+                "text": "戻る"
               },
               {
                 "choiceId": "call",
-                "ja": "呼出"
+                "text": "呼出"
               }
             ]
           },
@@ -138,7 +143,7 @@
         }
       ],
       "response": {
-        "ja": "お願いします",
+        "text": "お願いします",
         "audio": null,
         "voice": null
       },
@@ -222,7 +227,7 @@
         }
       ],
       "response": {
-        "ja": "二人です",
+        "text": "二人です",
         "audio": "restaurant.party-size.response.mp3",
         "voice": "Orus"
       },
@@ -306,7 +311,7 @@
         }
       ],
       "response": {
-        "ja": "店内で／持ち帰りで",
+        "text": "店内で／持ち帰りで",
         "audio": "restaurant.eat-in.response.mp3",
         "voice": "Orus"
       },
@@ -390,7 +395,7 @@
         }
       ],
       "response": {
-        "ja": "まだです／これをお願いします",
+        "text": "まだです／これをお願いします",
         "audio": "restaurant.ready-to-order.response.mp3",
         "voice": "Orus"
       },
@@ -477,7 +482,7 @@
         }
       ],
       "response": {
-        "ja": "大丈夫です／これで",
+        "text": "大丈夫です／これで",
         "audio": "restaurant.drink.response.mp3",
         "voice": "Orus"
       },
@@ -513,15 +518,15 @@
             "buttons": [
               {
                 "choiceId": "send",
-                "ja": "注文する"
+                "text": "注文する"
               },
               {
                 "choiceId": "back",
-                "ja": "戻る"
+                "text": "戻る"
               },
               {
                 "choiceId": "call",
-                "ja": "店員呼出"
+                "text": "店員呼出"
               }
             ]
           },
@@ -541,15 +546,15 @@
             "buttons": [
               {
                 "choiceId": "send",
-                "ja": "注文する"
+                "text": "注文する"
               },
               {
                 "choiceId": "back",
-                "ja": "戻る"
+                "text": "戻る"
               },
               {
                 "choiceId": "call",
-                "ja": "店員呼出"
+                "text": "店員呼出"
               }
             ]
           },
@@ -569,15 +574,15 @@
             "buttons": [
               {
                 "choiceId": "send",
-                "ja": "注文する"
+                "text": "注文する"
               },
               {
                 "choiceId": "back",
-                "ja": "戻る"
+                "text": "戻る"
               },
               {
                 "choiceId": "call",
-                "ja": "店員呼出"
+                "text": "店員呼出"
               }
             ]
           },
@@ -614,7 +619,7 @@
         }
       ],
       "response": {
-        "ja": "注文する",
+        "text": "注文する",
         "audio": null,
         "voice": null
       },
@@ -700,7 +705,7 @@
         }
       ],
       "response": {
-        "ja": "一緒で／別々で",
+        "text": "一緒で／別々で",
         "audio": "restaurant.split-bill.response.mp3",
         "voice": "Orus"
       },
@@ -773,7 +778,7 @@
         "replies": [
           {
             "id": "two",
-            "ja": "二人です",
+            "text": "二人です",
             "meaning": {
               "zh-Hant": "兩個人",
               "zh-Hans": "两个人",
@@ -788,7 +793,7 @@
           },
           {
             "id": "one",
-            "ja": "一人です",
+            "text": "一人です",
             "meaning": {
               "zh-Hant": "一個人",
               "zh-Hans": "一个人",
@@ -803,7 +808,7 @@
           },
           {
             "id": "eat-in",
-            "ja": "店内で",
+            "text": "店内で",
             "meaning": {
               "zh-Hant": "內用",
               "zh-Hans": "堂食",
@@ -823,7 +828,7 @@
         "replies": [
           {
             "id": "in",
-            "ja": "店内で",
+            "text": "店内で",
             "meaning": {
               "zh-Hant": "內用",
               "zh-Hans": "堂食",
@@ -838,7 +843,7 @@
           },
           {
             "id": "out",
-            "ja": "持ち帰りで",
+            "text": "持ち帰りで",
             "meaning": {
               "zh-Hant": "外帶",
               "zh-Hans": "打包",
@@ -853,7 +858,7 @@
           },
           {
             "id": "two",
-            "ja": "二人です",
+            "text": "二人です",
             "meaning": {
               "zh-Hant": "兩個人",
               "zh-Hans": "两个人",
@@ -876,7 +881,7 @@
         "replies": [
           {
             "id": "not-yet",
-            "ja": "まだです",
+            "text": "まだです",
             "meaning": {
               "zh-Hant": "還沒",
               "zh-Hans": "还没",
@@ -891,7 +896,7 @@
           },
           {
             "id": "this",
-            "ja": "これをお願いします",
+            "text": "これをお願いします",
             "meaning": {
               "zh-Hant": "我要這個（指著菜單）",
               "zh-Hans": "我要这个（指着菜单）",
@@ -906,7 +911,7 @@
           },
           {
             "id": "separate",
-            "ja": "別々で",
+            "text": "別々で",
             "meaning": {
               "zh-Hant": "分開",
               "zh-Hans": "分开",
@@ -929,7 +934,7 @@
         "replies": [
           {
             "id": "no",
-            "ja": "大丈夫です",
+            "text": "大丈夫です",
             "meaning": {
               "zh-Hant": "不用了",
               "zh-Hans": "不用了",
@@ -944,7 +949,7 @@
           },
           {
             "id": "this",
-            "ja": "これで",
+            "text": "これで",
             "meaning": {
               "zh-Hant": "這個（指著菜單）",
               "zh-Hans": "这个（指着菜单）",
@@ -959,7 +964,7 @@
           },
           {
             "id": "two",
-            "ja": "二人です",
+            "text": "二人です",
             "meaning": {
               "zh-Hant": "兩個人",
               "zh-Hans": "两个人",
@@ -982,7 +987,7 @@
         "replies": [
           {
             "id": "separate",
-            "ja": "別々で",
+            "text": "別々で",
             "meaning": {
               "zh-Hant": "分開付",
               "zh-Hans": "分开付",
@@ -997,7 +1002,7 @@
           },
           {
             "id": "together",
-            "ja": "一緒で",
+            "text": "一緒で",
             "meaning": {
               "zh-Hant": "一起付",
               "zh-Hans": "一起付",
@@ -1012,7 +1017,7 @@
           },
           {
             "id": "to-go",
-            "ja": "持ち帰りで",
+            "text": "持ち帰りで",
             "meaning": {
               "zh-Hant": "外帶",
               "zh-Hans": "打包",

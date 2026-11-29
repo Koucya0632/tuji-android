@@ -1,7 +1,12 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "cafe",
   "revision": 1,
+  "destination": "japan",
+  "audience": {
+    "primary": "travel",
+    "also": []
+  },
   "access": "lifetime",
   "title": {
     "zh-Hant": "咖啡廳",
@@ -87,7 +92,7 @@
         }
       ],
       "response": {
-        "ja": "まだです／取ってあります",
+        "text": "まだです／取ってあります",
         "audio": "cafe.seat-first.response.mp3",
         "voice": "Orus"
       },
@@ -171,7 +176,7 @@
         }
       ],
       "response": {
-        "ja": "店内で／持ち帰りで",
+        "text": "店内で／持ち帰りで",
         "audio": "cafe.eat-in.response.mp3",
         "voice": "Orus"
       },
@@ -255,7 +260,7 @@
         }
       ],
       "response": {
-        "ja": "ホットで／アイスで",
+        "text": "ホットで／アイスで",
         "audio": "cafe.hot-or-iced.response.mp3",
         "voice": "Orus"
       },
@@ -339,7 +344,7 @@
         }
       ],
       "response": {
-        "ja": "Mで",
+        "text": "Mで",
         "audio": "cafe.size.response.mp3",
         "voice": "Orus"
       },
@@ -425,7 +430,7 @@
         }
       ],
       "response": {
-        "ja": "大丈夫です／お願いします",
+        "text": "大丈夫です／お願いします",
         "audio": "cafe.milk-and-syrup.response.mp3",
         "voice": "Orus"
       },
@@ -511,7 +516,7 @@
         }
       ],
       "response": {
-        "ja": "はい",
+        "text": "はい",
         "audio": "cafe.pickup.response.mp3",
         "voice": "Orus"
       },
@@ -558,7 +563,7 @@
         "replies": [
           {
             "id": "taken",
-            "ja": "取ってあります",
+            "text": "取ってあります",
             "meaning": {
               "zh-Hant": "佔好了",
               "zh-Hans": "占好了",
@@ -573,7 +578,7 @@
           },
           {
             "id": "not-yet",
-            "ja": "まだです",
+            "text": "まだです",
             "meaning": {
               "zh-Hant": "還沒",
               "zh-Hans": "还没",
@@ -588,7 +593,7 @@
           },
           {
             "id": "eat-in",
-            "ja": "店内で",
+            "text": "店内で",
             "meaning": {
               "zh-Hant": "內用",
               "zh-Hans": "堂食",
@@ -608,7 +613,7 @@
         "replies": [
           {
             "id": "eat-in",
-            "ja": "店内で",
+            "text": "店内で",
             "meaning": {
               "zh-Hant": "內用",
               "zh-Hans": "堂食",
@@ -623,7 +628,7 @@
           },
           {
             "id": "take-out",
-            "ja": "持ち帰りで",
+            "text": "持ち帰りで",
             "meaning": {
               "zh-Hant": "外帶",
               "zh-Hans": "外带",
@@ -638,7 +643,7 @@
           },
           {
             "id": "iced",
-            "ja": "アイスで",
+            "text": "アイスで",
             "meaning": {
               "zh-Hant": "冰的",
               "zh-Hans": "冰的",
@@ -658,7 +663,7 @@
         "replies": [
           {
             "id": "iced",
-            "ja": "アイスで",
+            "text": "アイスで",
             "meaning": {
               "zh-Hant": "冰的",
               "zh-Hans": "冰的",
@@ -673,7 +678,7 @@
           },
           {
             "id": "hot",
-            "ja": "ホットで",
+            "text": "ホットで",
             "meaning": {
               "zh-Hant": "熱的",
               "zh-Hans": "热的",
@@ -688,7 +693,7 @@
           },
           {
             "id": "medium",
-            "ja": "Mで",
+            "text": "Mで",
             "meaning": {
               "zh-Hant": "M 杯",
               "zh-Hans": "M 杯",
@@ -708,7 +713,7 @@
         "replies": [
           {
             "id": "medium",
-            "ja": "Mで",
+            "text": "Mで",
             "meaning": {
               "zh-Hant": "M 杯",
               "zh-Hans": "M 杯",
@@ -723,7 +728,7 @@
           },
           {
             "id": "small",
-            "ja": "Sで",
+            "text": "Sで",
             "meaning": {
               "zh-Hant": "S 杯",
               "zh-Hans": "S 杯",
@@ -738,7 +743,7 @@
           },
           {
             "id": "eat-in",
-            "ja": "店内で",
+            "text": "店内で",
             "meaning": {
               "zh-Hant": "內用",
               "zh-Hans": "堂食",
@@ -758,7 +763,7 @@
         "replies": [
           {
             "id": "no",
-            "ja": "大丈夫です",
+            "text": "大丈夫です",
             "meaning": {
               "zh-Hant": "不用了",
               "zh-Hans": "不用了",
@@ -773,7 +778,7 @@
           },
           {
             "id": "yes",
-            "ja": "お願いします",
+            "text": "お願いします",
             "meaning": {
               "zh-Hant": "麻煩了（要奶精和糖漿）",
               "zh-Hans": "麻烦了（要奶精和糖浆）",
@@ -788,7 +793,7 @@
           },
           {
             "id": "medium",
-            "ja": "Mで",
+            "text": "Mで",
             "meaning": {
               "zh-Hant": "M 杯",
               "zh-Hans": "M 杯",
@@ -816,7 +821,7 @@
         "replies": [
           {
             "id": "yes",
-            "ja": "はい",
+            "text": "はい",
             "meaning": {
               "zh-Hant": "好（舉手去拿）",
               "zh-Hans": "好（举手去拿）",
@@ -831,7 +836,7 @@
           },
           {
             "id": "wait-seat",
-            "ja": "席で待ちます",
+            "text": "席で待ちます",
             "meaning": {
               "zh-Hant": "我回位子等",
               "zh-Hans": "我回座位等",
@@ -846,7 +851,7 @@
           },
           {
             "id": "iced",
-            "ja": "アイスで",
+            "text": "アイスで",
             "meaning": {
               "zh-Hant": "冰的",
               "zh-Hans": "冰的",

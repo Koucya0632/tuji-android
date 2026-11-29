@@ -1,7 +1,12 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "konbini-checkout",
   "revision": 1,
+  "destination": "japan",
+  "audience": {
+    "primary": "travel",
+    "also": []
+  },
   "access": "free",
   "title": {
     "zh-Hant": "便利商店結帳",
@@ -87,7 +92,7 @@
         }
       ],
       "response": {
-        "ja": "お願いします／そのままで大丈夫です",
+        "text": "お願いします／そのままで大丈夫です",
         "audio": "konbini-checkout.heat.response.mp3",
         "voice": "Orus"
       },
@@ -173,7 +178,7 @@
         }
       ],
       "response": {
-        "ja": "大丈夫です／お願いします",
+        "text": "大丈夫です／お願いします",
         "audio": "konbini-checkout.bag.response.mp3",
         "voice": "Orus"
       },
@@ -259,7 +264,7 @@
         }
       ],
       "response": {
-        "ja": "お願いします／大丈夫です",
+        "text": "お願いします／大丈夫です",
         "audio": "konbini-checkout.utensils.response.mp3",
         "voice": "Orus"
       },
@@ -346,7 +351,7 @@
         }
       ],
       "response": {
-        "ja": "持っていません／大丈夫です",
+        "text": "持っていません／大丈夫です",
         "audio": "konbini-checkout.point-card.response.mp3",
         "voice": "Orus"
       },
@@ -382,15 +387,15 @@
             "buttons": [
               {
                 "choiceId": "yes",
-                "ja": "はい"
+                "text": "はい"
               },
               {
                 "choiceId": "no",
-                "ja": "いいえ"
+                "text": "いいえ"
               },
               {
                 "choiceId": "back",
-                "ja": "戻る"
+                "text": "戻る"
               }
             ]
           },
@@ -410,15 +415,15 @@
             "buttons": [
               {
                 "choiceId": "yes",
-                "ja": "はい"
+                "text": "はい"
               },
               {
                 "choiceId": "no",
-                "ja": "いいえ"
+                "text": "いいえ"
               },
               {
                 "choiceId": "back",
-                "ja": "戻る"
+                "text": "戻る"
               }
             ]
           },
@@ -438,15 +443,15 @@
             "buttons": [
               {
                 "choiceId": "yes",
-                "ja": "はい"
+                "text": "はい"
               },
               {
                 "choiceId": "no",
-                "ja": "いいえ"
+                "text": "いいえ"
               },
               {
                 "choiceId": "back",
-                "ja": "戻る"
+                "text": "戻る"
               }
             ]
           },
@@ -483,7 +488,7 @@
         }
       ],
       "response": {
-        "ja": "はい",
+        "text": "はい",
         "audio": null,
         "voice": null
       },
@@ -517,19 +522,19 @@
             "buttons": [
               {
                 "choiceId": "cash",
-                "ja": "現金"
+                "text": "現金"
               },
               {
                 "choiceId": "credit",
-                "ja": "クレジット"
+                "text": "クレジット"
               },
               {
                 "choiceId": "emoney",
-                "ja": "電子マネー"
+                "text": "電子マネー"
               },
               {
                 "choiceId": "qr",
-                "ja": "コード決済"
+                "text": "コード決済"
               }
             ]
           },
@@ -549,19 +554,19 @@
             "buttons": [
               {
                 "choiceId": "qr",
-                "ja": "QR・バーコード"
+                "text": "QR・バーコード"
               },
               {
                 "choiceId": "emoney",
-                "ja": "交通系IC・電子マネー"
+                "text": "交通系IC・電子マネー"
               },
               {
                 "choiceId": "credit",
-                "ja": "クレジットカード"
+                "text": "クレジットカード"
               },
               {
                 "choiceId": "cash",
-                "ja": "現金"
+                "text": "現金"
               }
             ]
           },
@@ -581,19 +586,19 @@
             "buttons": [
               {
                 "choiceId": "cash",
-                "ja": "現金"
+                "text": "現金"
               },
               {
                 "choiceId": "credit",
-                "ja": "クレジット"
+                "text": "クレジット"
               },
               {
                 "choiceId": "emoney",
-                "ja": "電子マネー"
+                "text": "電子マネー"
               },
               {
                 "choiceId": "qr",
-                "ja": "コード決済"
+                "text": "コード決済"
               }
             ]
           },
@@ -639,7 +644,7 @@
         }
       ],
       "response": {
-        "ja": "カードで",
+        "text": "カードで",
         "audio": "konbini-checkout.payment.response.mp3",
         "voice": "Orus"
       },
@@ -717,7 +722,7 @@
         "replies": [
           {
             "id": "heat",
-            "ja": "お願いします",
+            "text": "お願いします",
             "meaning": {
               "zh-Hant": "麻煩了（要加熱）",
               "zh-Hans": "麻烦了（要加热）",
@@ -732,7 +737,7 @@
           },
           {
             "id": "no-heat",
-            "ja": "そのままで大丈夫です",
+            "text": "そのままで大丈夫です",
             "meaning": {
               "zh-Hant": "這樣就好（不用加熱）",
               "zh-Hans": "这样就好（不用加热）",
@@ -747,7 +752,7 @@
           },
           {
             "id": "no-bag",
-            "ja": "袋はいりません",
+            "text": "袋はいりません",
             "meaning": {
               "zh-Hant": "不用袋子",
               "zh-Hans": "不用袋子",
@@ -770,7 +775,7 @@
         "replies": [
           {
             "id": "bag",
-            "ja": "お願いします",
+            "text": "お願いします",
             "meaning": {
               "zh-Hant": "麻煩了（要袋子）",
               "zh-Hans": "麻烦了（要袋子）",
@@ -788,7 +793,7 @@
           },
           {
             "id": "no-bag",
-            "ja": "大丈夫です",
+            "text": "大丈夫です",
             "meaning": {
               "zh-Hant": "不用了",
               "zh-Hans": "不用了",
@@ -803,7 +808,7 @@
           },
           {
             "id": "heat",
-            "ja": "温めてください",
+            "text": "温めてください",
             "meaning": {
               "zh-Hant": "請幫我加熱",
               "zh-Hans": "请帮我加热",
@@ -826,7 +831,7 @@
         "replies": [
           {
             "id": "yes",
-            "ja": "お願いします",
+            "text": "お願いします",
             "meaning": {
               "zh-Hant": "麻煩了（要筷子）",
               "zh-Hans": "麻烦了（要筷子）",
@@ -844,7 +849,7 @@
           },
           {
             "id": "no",
-            "ja": "大丈夫です",
+            "text": "大丈夫です",
             "meaning": {
               "zh-Hant": "不用了",
               "zh-Hans": "不用了",
@@ -859,7 +864,7 @@
           },
           {
             "id": "card",
-            "ja": "カードで",
+            "text": "カードで",
             "meaning": {
               "zh-Hant": "刷卡",
               "zh-Hans": "刷卡",
@@ -882,7 +887,7 @@
         "replies": [
           {
             "id": "none",
-            "ja": "持っていません",
+            "text": "持っていません",
             "meaning": {
               "zh-Hant": "沒有",
               "zh-Hans": "没有",
@@ -897,7 +902,7 @@
           },
           {
             "id": "fine",
-            "ja": "大丈夫です",
+            "text": "大丈夫です",
             "meaning": {
               "zh-Hant": "不用了",
               "zh-Hans": "不用了",
@@ -912,7 +917,7 @@
           },
           {
             "id": "yes",
-            "ja": "お願いします",
+            "text": "お願いします",
             "meaning": {
               "zh-Hant": "麻煩了",
               "zh-Hans": "麻烦了",

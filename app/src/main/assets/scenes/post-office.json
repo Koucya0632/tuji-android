@@ -1,7 +1,12 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "post-office",
   "revision": 1,
+  "destination": "japan",
+  "audience": {
+    "primary": "travel",
+    "also": []
+  },
   "access": "lifetime",
   "title": {
     "zh-Hant": "郵局寄包裹",
@@ -87,7 +92,7 @@
         }
       ],
       "response": {
-        "ja": "台湾です",
+        "text": "台湾です",
         "audio": "post-office.destination.response.mp3",
         "voice": "Orus"
       },
@@ -174,7 +179,7 @@
         }
       ],
       "response": {
-        "ja": "EMSで／航空便で",
+        "text": "EMSで／航空便で",
         "audio": "post-office.method.response.mp3",
         "voice": "Orus"
       },
@@ -259,7 +264,7 @@
         }
       ],
       "response": {
-        "ja": "服とお菓子です",
+        "text": "服とお菓子です",
         "audio": "post-office.contents.response.mp3",
         "voice": "Orus"
       },
@@ -346,7 +351,7 @@
         }
       ],
       "response": {
-        "ja": "入っていません",
+        "text": "入っていません",
         "audio": "post-office.batteries.response.mp3",
         "voice": "Orus"
       },
@@ -433,7 +438,7 @@
         }
       ],
       "response": {
-        "ja": "はい",
+        "text": "はい",
         "audio": "post-office.label.response.mp3",
         "voice": "Orus"
       },
@@ -520,7 +525,7 @@
         }
       ],
       "response": {
-        "ja": "カードで／現金で",
+        "text": "カードで／現金で",
         "audio": "post-office.payment.response.mp3",
         "voice": "Orus"
       },
@@ -567,7 +572,7 @@
         "replies": [
           {
             "id": "taiwan",
-            "ja": "台湾です",
+            "text": "台湾です",
             "meaning": {
               "zh-Hant": "台灣",
               "zh-Hans": "台湾",
@@ -582,7 +587,7 @@
           },
           {
             "id": "domestic",
-            "ja": "国内です",
+            "text": "国内です",
             "meaning": {
               "zh-Hant": "日本國內",
               "zh-Hans": "日本国内",
@@ -597,7 +602,7 @@
           },
           {
             "id": "ems",
-            "ja": "EMSで",
+            "text": "EMSで",
             "meaning": {
               "zh-Hant": "用 EMS",
               "zh-Hans": "用 EMS",
@@ -617,7 +622,7 @@
         "replies": [
           {
             "id": "ems",
-            "ja": "EMSで",
+            "text": "EMSで",
             "meaning": {
               "zh-Hant": "用 EMS",
               "zh-Hans": "用 EMS",
@@ -632,7 +637,7 @@
           },
           {
             "id": "sea",
-            "ja": "船便で",
+            "text": "船便で",
             "meaning": {
               "zh-Hant": "用海運",
               "zh-Hans": "用海运",
@@ -647,7 +652,7 @@
           },
           {
             "id": "contents",
-            "ja": "服とお菓子です",
+            "text": "服とお菓子です",
             "meaning": {
               "zh-Hant": "衣服和零食",
               "zh-Hans": "衣服和零食",
@@ -667,7 +672,7 @@
         "replies": [
           {
             "id": "both",
-            "ja": "服とお菓子です",
+            "text": "服とお菓子です",
             "meaning": {
               "zh-Hant": "衣服和零食",
               "zh-Hans": "衣服和零食",
@@ -682,7 +687,7 @@
           },
           {
             "id": "clothes",
-            "ja": "服だけです",
+            "text": "服だけです",
             "meaning": {
               "zh-Hant": "只有衣服",
               "zh-Hans": "只有衣服",
@@ -697,7 +702,7 @@
           },
           {
             "id": "taiwan",
-            "ja": "台湾です",
+            "text": "台湾です",
             "meaning": {
               "zh-Hant": "台灣",
               "zh-Hans": "台湾",
@@ -717,7 +722,7 @@
         "replies": [
           {
             "id": "no",
-            "ja": "入っていません",
+            "text": "入っていません",
             "meaning": {
               "zh-Hant": "沒有放",
               "zh-Hans": "没有放",
@@ -732,7 +737,7 @@
           },
           {
             "id": "yes",
-            "ja": "入っています",
+            "text": "入っています",
             "meaning": {
               "zh-Hant": "有放",
               "zh-Hans": "有放",
@@ -747,7 +752,7 @@
           },
           {
             "id": "card",
-            "ja": "カードで",
+            "text": "カードで",
             "meaning": {
               "zh-Hant": "刷卡",
               "zh-Hans": "刷卡",
@@ -767,7 +772,7 @@
         "replies": [
           {
             "id": "ok",
-            "ja": "はい",
+            "text": "はい",
             "meaning": {
               "zh-Hant": "好",
               "zh-Hans": "好",
@@ -782,7 +787,7 @@
           },
           {
             "id": "write",
-            "ja": "書いてもらえますか",
+            "text": "書いてもらえますか",
             "meaning": {
               "zh-Hant": "可以幫我寫嗎",
               "zh-Hans": "可以帮我写吗",
@@ -797,7 +802,7 @@
           },
           {
             "id": "ems",
-            "ja": "EMSで",
+            "text": "EMSで",
             "meaning": {
               "zh-Hant": "用 EMS",
               "zh-Hans": "用 EMS",
@@ -824,7 +829,7 @@
         "replies": [
           {
             "id": "card",
-            "ja": "カードで",
+            "text": "カードで",
             "meaning": {
               "zh-Hant": "刷卡",
               "zh-Hans": "刷卡",
@@ -839,7 +844,7 @@
           },
           {
             "id": "cash",
-            "ja": "現金で",
+            "text": "現金で",
             "meaning": {
               "zh-Hant": "付現",
               "zh-Hans": "付现金",
@@ -854,7 +859,7 @@
           },
           {
             "id": "ems",
-            "ja": "EMSで",
+            "text": "EMSで",
             "meaning": {
               "zh-Hant": "用 EMS",
               "zh-Hans": "用 EMS",

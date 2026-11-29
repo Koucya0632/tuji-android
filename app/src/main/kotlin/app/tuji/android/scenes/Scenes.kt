@@ -5,6 +5,7 @@ import android.media.MediaPlayer
 import android.media.PlaybackParams
 import android.util.Log
 import app.tuji.android.BuildConfig
+import app.tuji.android.core.model.Destination
 import app.tuji.android.core.model.TargetLanguage
 import app.tuji.android.core.scenes.PracticeScene
 import app.tuji.android.core.scenes.SceneCatalog
@@ -57,15 +58,15 @@ class Scenes(private val context: Context, private val speech: TtsSpeaker) {
 
     private fun read(file: String): String = context.assets.open("scenes/$file").bufferedReader().use { it.readText() }
 
-    fun play(line: SpokenLine, rate: Float = 1f) = playClip(line.audio, line.text, rate)
+    fun play(line: SpokenLine, scene: PracticeScene, rate: Float = 1f) = playClip(line.audio, line.text, scene.destination, rate)
 
-    fun play(response: SceneResponse) {
+    fun play(response: SceneResponse, scene: PracticeScene) {
         val clip = response.clip ?: return
-        playClip(clip.audio, response.ja)
+        playClip(clip.audio, response.text, scene.destination)
     }
 
     /** A reply the traveller says, from its clip when there is one. */
-    fun say(reply: StageReply) = playClip(reply.clip, reply.ja)
+    fun say(reply: StageReply, scene: PracticeScene) = playClip(reply.clip, reply.text, scene.destination)
 
     fun stop() {
         player?.let {
@@ -76,7 +77,8 @@ class Scenes(private val context: Context, private val speech: TtsSpeaker) {
         speech.stop()
     }
 
-    private fun playClip(file: String, fallback: String, rate: Float = 1f) {
+    /** A missing or unplayable clip is read by the device, in a voice from where the scene happens. */
+    private fun playClip(file: String, fallback: String, destination: Destination, rate: Float = 1f) {
         stop()
         val started = runCatching {
             context.assets.openFd("scenes/audio/$file").use { fd ->
@@ -92,7 +94,11 @@ class Scenes(private val context: Context, private val speech: TtsSpeaker) {
         if (started != null) {
             player = started
         } else {
-            scope.launch { speech.speak(fallback, TargetLanguage.JA, "jp") }
+            val (language, accent) = when (destination) {
+                Destination.JAPAN -> TargetLanguage.JA to "jp"
+                Destination.AUSTRALIA -> TargetLanguage.EN to "au"
+            }
+            scope.launch { speech.speak(fallback, language, accent) }
         }
     }
 

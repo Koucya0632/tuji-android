@@ -26,7 +26,7 @@ import app.tuji.android.core.design.TujiColor
 import app.tuji.android.core.design.TujiSpace
 import app.tuji.android.core.design.TujiType
 import app.tuji.android.core.design.tujiClickable
-import app.tuji.android.core.model.LearningDirection
+import app.tuji.android.core.model.Destination
 import app.tuji.android.core.model.UiLanguage
 import app.tuji.android.core.scenes.LocalDay
 import app.tuji.android.core.scenes.SceneCardPick
@@ -38,17 +38,15 @@ import app.tuji.android.core.scenes.canPractise
 import app.tuji.android.core.scenes.minutes
 import app.tuji.android.core.scenes.practiceCount
 
-/** 場面 are written for people learning Japanese; other directions see none of these entries. */
-val LearningDirection.hasScenes: Boolean get() = this == LearningDirection.ZH_JA
-
 /**
  * 今天's scene card, beside the cat: one scene due for review, else one half
  * done, else the next one never opened, else the last one practised. A scene
- * this account cannot practise is never offered.
+ * this account cannot practise, or of another 地區, is never offered.
  */
 @Composable
 fun SceneTodayCard(
     scenes: Scenes,
+    destination: Destination,
     language: UiLanguage,
     isMember: Boolean,
     onOpenList: () -> Unit,
@@ -56,7 +54,7 @@ fun SceneTodayCard(
     modifier: Modifier = Modifier,
 ) {
     val book by scenes.progress.book.collectAsState()
-    val pick = SceneCards.pick(scenes.catalog.scenes, book, LocalDay.today()) { it.canPractise(isMember) } ?: return
+    val pick = SceneCards.pick(scenes.catalog.scenesIn(destination).scenes, book, LocalDay.today()) { it.canPractise(isMember) } ?: return
     Column(modifier.height(198.dp).background(TujiColor.Paper).border(1.dp, TujiColor.Rule)) {
         Row(Modifier.fillMaxWidth().padding(start = TujiSpace.S3), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.scene_practice), style = TujiType.label, color = TujiColor.Ink2, modifier = Modifier.weight(1f))
@@ -108,8 +106,8 @@ fun SceneTodayCard(
  * and a way into its scene. A page opened from one scene leaves that scene out.
  */
 @Composable
-fun WordSceneSection(scenes: Scenes, wordId: String, excluding: SceneId?, language: UiLanguage, isMember: Boolean, onOpen: (SceneId) -> Unit) {
-    val mentions = SceneLinks.mentions(wordId, scenes.catalog, excluding)
+fun WordSceneSection(scenes: Scenes, destination: Destination, wordId: String, excluding: SceneId?, language: UiLanguage, isMember: Boolean, onOpen: (SceneId) -> Unit) {
+    val mentions = SceneLinks.mentions(wordId, scenes.catalog.scenesIn(destination), excluding)
     if (mentions.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(TujiSpace.S3)) {
         Text(stringResource(R.string.scene_word_section), style = TujiType.label.copy(letterSpacing = 2.sp), color = TujiColor.Ink3, modifier = Modifier.padding(top = TujiSpace.S4))
@@ -124,7 +122,7 @@ fun WordSceneSection(scenes: Scenes, wordId: String, excluding: SceneId?, langua
                             question.lookLine?.let { Text(it.text, style = TujiType.bodyStrong.copy(fontSize = 17.sp), color = TujiColor.Ink) }
                             question.meaning?.let { Text(it.resolved(language), style = TujiType.bodySmStrong, color = TujiColor.Ink3) }
                         }
-                        question.lookLine?.let { line -> ScenePlayButton(stringResource(R.string.scene_play), { scenes.play(line) }) }
+                        question.lookLine?.let { line -> ScenePlayButton(stringResource(R.string.scene_play), { scenes.play(line, mention.scene) }) }
                     }
                     SceneRule()
                 }
@@ -146,8 +144,8 @@ fun WordSceneSection(scenes: Scenes, wordId: String, excluding: SceneId?, langua
 
 /** A theme page's way into the 場面 that use its words, at most two. */
 @Composable
-fun TopicSceneEntries(scenes: Scenes, topic: String, topicOf: Map<String, String>, language: UiLanguage, onOpen: (SceneId) -> Unit) {
-    SceneLinks.scenesForTopic(topic, topicOf, scenes.catalog).forEach { scene ->
+fun TopicSceneEntries(scenes: Scenes, destination: Destination, topic: String, topicOf: Map<String, String>, language: UiLanguage, onOpen: (SceneId) -> Unit) {
+    SceneLinks.scenesForTopic(topic, topicOf, scenes.catalog.scenesIn(destination)).forEach { scene ->
         Row(
             Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp).background(TujiColor.Paper2).tujiClickable { onOpen(scene.id) }
                 .padding(horizontal = TujiSpace.S3, vertical = TujiSpace.S2),

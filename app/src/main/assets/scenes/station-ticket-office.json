@@ -1,7 +1,12 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "station-ticket-office",
   "revision": 1,
+  "destination": "japan",
+  "audience": {
+    "primary": "travel",
+    "also": []
+  },
   "access": "lifetime",
   "title": {
     "zh-Hant": "車站窗口買票",
@@ -87,7 +92,7 @@
         }
       ],
       "response": {
-        "ja": "京都までお願いします",
+        "text": "京都までお願いします",
         "audio": "station-ticket-office.destination.response.mp3",
         "voice": "Orus"
       },
@@ -173,7 +178,7 @@
         }
       ],
       "response": {
-        "ja": "今日の十時ごろです",
+        "text": "今日の十時ごろです",
         "audio": "station-ticket-office.when.response.mp3",
         "voice": "Orus"
       },
@@ -259,7 +264,7 @@
         }
       ],
       "response": {
-        "ja": "大人二人です",
+        "text": "大人二人です",
         "audio": "station-ticket-office.how-many.response.mp3",
         "voice": "Orus"
       },
@@ -344,7 +349,7 @@
         }
       ],
       "response": {
-        "ja": "指定席で／自由席で",
+        "text": "指定席で／自由席で",
         "audio": "station-ticket-office.seat-type.response.mp3",
         "voice": "Orus"
       },
@@ -428,7 +433,7 @@
         }
       ],
       "response": {
-        "ja": "窓側で／どこでも大丈夫です",
+        "text": "窓側で／どこでも大丈夫です",
         "audio": "station-ticket-office.window-aisle.response.mp3",
         "voice": "Orus"
       },
@@ -462,19 +467,19 @@
             "buttons": [
               {
                 "choiceId": "train",
-                "ja": "のぞみ23号"
+                "text": "のぞみ23号"
               },
               {
                 "choiceId": "departs",
-                "ja": "10:00発"
+                "text": "10:00発"
               },
               {
                 "choiceId": "car",
-                "ja": "7号車"
+                "text": "7号車"
               },
               {
                 "choiceId": "seat",
-                "ja": "12番A席"
+                "text": "12番A席"
               }
             ]
           },
@@ -494,19 +499,19 @@
             "buttons": [
               {
                 "choiceId": "car",
-                "ja": "7号車"
+                "text": "7号車"
               },
               {
                 "choiceId": "seat",
-                "ja": "12番A席"
+                "text": "12番A席"
               },
               {
                 "choiceId": "train",
-                "ja": "のぞみ23号"
+                "text": "のぞみ23号"
               },
               {
                 "choiceId": "departs",
-                "ja": "10時00分発"
+                "text": "10時00分発"
               }
             ]
           },
@@ -526,19 +531,19 @@
             "buttons": [
               {
                 "choiceId": "seat",
-                "ja": "12A"
+                "text": "12A"
               },
               {
                 "choiceId": "departs",
-                "ja": "東京 10:00"
+                "text": "東京 10:00"
               },
               {
                 "choiceId": "car",
-                "ja": "7号車"
+                "text": "7号車"
               },
               {
                 "choiceId": "train",
-                "ja": "のぞみ 23"
+                "text": "のぞみ 23"
               }
             ]
           },
@@ -584,7 +589,7 @@
         }
       ],
       "response": {
-        "ja": "はい、大丈夫です",
+        "text": "はい、大丈夫です",
         "audio": "station-ticket-office.ticket-check.response.mp3",
         "voice": "Orus"
       },
@@ -671,7 +676,7 @@
         }
       ],
       "response": {
-        "ja": "カードで",
+        "text": "カードで",
         "audio": "station-ticket-office.payment.response.mp3",
         "voice": "Orus"
       },
@@ -719,7 +724,7 @@
         "replies": [
           {
             "id": "kyoto",
-            "ja": "京都までお願いします",
+            "text": "京都までお願いします",
             "meaning": {
               "zh-Hant": "到京都",
               "zh-Hans": "到京都",
@@ -734,7 +739,7 @@
           },
           {
             "id": "osaka",
-            "ja": "新大阪までお願いします",
+            "text": "新大阪までお願いします",
             "meaning": {
               "zh-Hant": "到新大阪",
               "zh-Hans": "到新大阪",
@@ -749,7 +754,7 @@
           },
           {
             "id": "two",
-            "ja": "大人二人です",
+            "text": "大人二人です",
             "meaning": {
               "zh-Hant": "兩個大人",
               "zh-Hans": "两个大人",
@@ -774,7 +779,7 @@
         "replies": [
           {
             "id": "today",
-            "ja": "今日の十時ごろです",
+            "text": "今日の十時ごろです",
             "meaning": {
               "zh-Hant": "今天 10 點左右",
               "zh-Hans": "今天 10 点左右",
@@ -789,7 +794,7 @@
           },
           {
             "id": "tomorrow",
-            "ja": "明日の朝です",
+            "text": "明日の朝です",
             "meaning": {
               "zh-Hant": "明天早上",
               "zh-Hans": "明天早上",
@@ -804,7 +809,7 @@
           },
           {
             "id": "kyoto",
-            "ja": "京都までお願いします",
+            "text": "京都までお願いします",
             "meaning": {
               "zh-Hant": "到京都",
               "zh-Hans": "到京都",
@@ -824,7 +829,7 @@
         "replies": [
           {
             "id": "two",
-            "ja": "大人二人です",
+            "text": "大人二人です",
             "meaning": {
               "zh-Hant": "兩個大人",
               "zh-Hans": "两个大人",
@@ -839,7 +844,7 @@
           },
           {
             "id": "one",
-            "ja": "大人一人です",
+            "text": "大人一人です",
             "meaning": {
               "zh-Hant": "一個大人",
               "zh-Hans": "一个大人",
@@ -854,7 +859,7 @@
           },
           {
             "id": "window",
-            "ja": "窓側で",
+            "text": "窓側で",
             "meaning": {
               "zh-Hant": "靠窗",
               "zh-Hans": "靠窗",
@@ -874,7 +879,7 @@
         "replies": [
           {
             "id": "reserved",
-            "ja": "指定席で",
+            "text": "指定席で",
             "meaning": {
               "zh-Hant": "對號座",
               "zh-Hans": "对号座",
@@ -889,7 +894,7 @@
           },
           {
             "id": "unreserved",
-            "ja": "自由席で",
+            "text": "自由席で",
             "meaning": {
               "zh-Hant": "自由座",
               "zh-Hans": "自由座",
@@ -904,7 +909,7 @@
           },
           {
             "id": "two",
-            "ja": "大人二人です",
+            "text": "大人二人です",
             "meaning": {
               "zh-Hant": "兩個大人",
               "zh-Hans": "两个大人",
@@ -924,7 +929,7 @@
         "replies": [
           {
             "id": "window",
-            "ja": "窓側で",
+            "text": "窓側で",
             "meaning": {
               "zh-Hant": "靠窗",
               "zh-Hans": "靠窗",
@@ -939,7 +944,7 @@
           },
           {
             "id": "aisle",
-            "ja": "通路側で",
+            "text": "通路側で",
             "meaning": {
               "zh-Hant": "靠走道",
               "zh-Hans": "靠过道",
@@ -954,7 +959,7 @@
           },
           {
             "id": "card",
-            "ja": "カードで",
+            "text": "カードで",
             "meaning": {
               "zh-Hant": "刷卡",
               "zh-Hans": "刷卡",
@@ -990,7 +995,7 @@
         "replies": [
           {
             "id": "card",
-            "ja": "カードで",
+            "text": "カードで",
             "meaning": {
               "zh-Hant": "刷卡",
               "zh-Hans": "刷卡",
@@ -1005,7 +1010,7 @@
           },
           {
             "id": "cash",
-            "ja": "現金で",
+            "text": "現金で",
             "meaning": {
               "zh-Hant": "現金",
               "zh-Hans": "现金",
@@ -1020,7 +1025,7 @@
           },
           {
             "id": "window",
-            "ja": "窓側で",
+            "text": "窓側で",
             "meaning": {
               "zh-Hant": "靠窗",
               "zh-Hans": "靠窗",

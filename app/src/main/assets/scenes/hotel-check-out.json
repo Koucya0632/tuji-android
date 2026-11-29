@@ -1,7 +1,12 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "hotel-check-out",
   "revision": 1,
+  "destination": "japan",
+  "audience": {
+    "primary": "travel",
+    "also": []
+  },
   "access": "lifetime",
   "title": {
     "zh-Hant": "飯店退房",
@@ -87,7 +92,7 @@
         }
       ],
       "response": {
-        "ja": "805です",
+        "text": "805です",
         "audio": "hotel-check-out.room-number.response.mp3",
         "voice": "Orus"
       },
@@ -173,7 +178,7 @@
         }
       ],
       "response": {
-        "ja": "使っていません",
+        "text": "使っていません",
         "audio": "hotel-check-out.fridge.response.mp3",
         "voice": "Orus"
       },
@@ -259,7 +264,7 @@
         }
       ],
       "response": {
-        "ja": "お願いします／大丈夫です",
+        "text": "お願いします／大丈夫です",
         "audio": "hotel-check-out.receipt.response.mp3",
         "voice": "Orus"
       },
@@ -345,7 +350,7 @@
         }
       ],
       "response": {
-        "ja": "上様で大丈夫です",
+        "text": "上様で大丈夫です",
         "audio": "hotel-check-out.receipt-name.response.mp3",
         "voice": "Orus"
       },
@@ -431,7 +436,7 @@
         }
       ],
       "response": {
-        "ja": "お願いします／大丈夫です",
+        "text": "お願いします／大丈夫です",
         "audio": "hotel-check-out.luggage.response.mp3",
         "voice": "Orus"
       },
@@ -479,7 +484,7 @@
         "replies": [
           {
             "id": "805",
-            "ja": "805です",
+            "text": "805です",
             "meaning": {
               "zh-Hant": "805 號房",
               "zh-Hans": "805 号房",
@@ -494,7 +499,7 @@
           },
           {
             "id": "850",
-            "ja": "850です",
+            "text": "850です",
             "meaning": {
               "zh-Hant": "850 號房",
               "zh-Hans": "850 号房",
@@ -509,7 +514,7 @@
           },
           {
             "id": "unused",
-            "ja": "使っていません",
+            "text": "使っていません",
             "meaning": {
               "zh-Hant": "沒有用",
               "zh-Hans": "没有用",
@@ -529,7 +534,7 @@
         "replies": [
           {
             "id": "unused",
-            "ja": "使っていません",
+            "text": "使っていません",
             "meaning": {
               "zh-Hant": "沒有用",
               "zh-Hans": "没有用",
@@ -544,7 +549,7 @@
           },
           {
             "id": "beer",
-            "ja": "ビールを1本飲みました",
+            "text": "ビールを1本飲みました",
             "meaning": {
               "zh-Hant": "喝了一罐啤酒",
               "zh-Hans": "喝了一罐啤酒",
@@ -559,7 +564,7 @@
           },
           {
             "id": "805",
-            "ja": "805です",
+            "text": "805です",
             "meaning": {
               "zh-Hant": "805 號房",
               "zh-Hans": "805 号房",
@@ -579,7 +584,7 @@
         "replies": [
           {
             "id": "yes",
-            "ja": "お願いします",
+            "text": "お願いします",
             "meaning": {
               "zh-Hant": "麻煩了（要收據）",
               "zh-Hans": "麻烦了（要收据）",
@@ -594,7 +599,7 @@
           },
           {
             "id": "no",
-            "ja": "大丈夫です",
+            "text": "大丈夫です",
             "meaning": {
               "zh-Hant": "不用了",
               "zh-Hans": "不用了",
@@ -609,7 +614,7 @@
           },
           {
             "id": "uesama",
-            "ja": "上様で大丈夫です",
+            "text": "上様で大丈夫です",
             "meaning": {
               "zh-Hant": "寫上様就好",
               "zh-Hans": "写上様就好",
@@ -629,7 +634,7 @@
         "replies": [
           {
             "id": "uesama",
-            "ja": "上様で大丈夫です",
+            "text": "上様で大丈夫です",
             "meaning": {
               "zh-Hant": "寫上様就好",
               "zh-Hans": "写上様就好",
@@ -644,7 +649,7 @@
           },
           {
             "id": "wang",
-            "ja": "ワンでお願いします",
+            "text": "ワンでお願いします",
             "meaning": {
               "zh-Hant": "寫ワン",
               "zh-Hans": "写ワン",
@@ -659,7 +664,7 @@
           },
           {
             "id": "unused",
-            "ja": "使っていません",
+            "text": "使っていません",
             "meaning": {
               "zh-Hant": "沒有用",
               "zh-Hans": "没有用",
@@ -687,7 +692,7 @@
         "replies": [
           {
             "id": "yes",
-            "ja": "お願いします",
+            "text": "お願いします",
             "meaning": {
               "zh-Hant": "麻煩了（要寄放）",
               "zh-Hans": "麻烦了（要寄存）",
@@ -702,7 +707,7 @@
           },
           {
             "id": "no",
-            "ja": "大丈夫です",
+            "text": "大丈夫です",
             "meaning": {
               "zh-Hant": "不用了",
               "zh-Hans": "不用了",
@@ -717,7 +722,7 @@
           },
           {
             "id": "uesama",
-            "ja": "上様で大丈夫です",
+            "text": "上様で大丈夫です",
             "meaning": {
               "zh-Hant": "寫上様就好",
               "zh-Hans": "写上様就好",
