@@ -1,7 +1,12 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "taxi",
   "revision": 1,
+  "destination": "japan",
+  "audience": {
+    "primary": "travel",
+    "also": []
+  },
   "access": "lifetime",
   "title": {
     "zh-Hant": "計程車",
@@ -87,7 +92,7 @@
         }
       ],
       "response": {
-        "ja": "お願いします／大丈夫です",
+        "text": "お願いします／大丈夫です",
         "audio": "taxi.luggage.response.mp3",
         "voice": "Orus"
       },
@@ -173,7 +178,7 @@
         }
       ],
       "response": {
-        "ja": "ここまでお願いします",
+        "text": "ここまでお願いします",
         "audio": "taxi.destination.response.mp3",
         "voice": "Orus"
       },
@@ -260,7 +265,7 @@
         }
       ],
       "response": {
-        "ja": "はい",
+        "text": "はい",
         "audio": "taxi.seatbelt.response.mp3",
         "voice": "Orus"
       },
@@ -344,7 +349,7 @@
         }
       ],
       "response": {
-        "ja": "お願いします／下の道でお願いします",
+        "text": "お願いします／下の道でお願いします",
         "audio": "taxi.highway.response.mp3",
         "voice": "Orus"
       },
@@ -428,7 +433,7 @@
         }
       ],
       "response": {
-        "ja": "ここで大丈夫です",
+        "text": "ここで大丈夫です",
         "audio": "taxi.stop-here.response.mp3",
         "voice": "Orus"
       },
@@ -462,19 +467,19 @@
             "buttons": [
               {
                 "choiceId": "credit",
-                "ja": "クレジットカード"
+                "text": "クレジットカード"
               },
               {
                 "choiceId": "ic",
-                "ja": "交通系IC"
+                "text": "交通系IC"
               },
               {
                 "choiceId": "qr",
-                "ja": "QRコード決済"
+                "text": "QRコード決済"
               },
               {
                 "choiceId": "cash",
-                "ja": "現金"
+                "text": "現金"
               }
             ]
           },
@@ -494,19 +499,19 @@
             "buttons": [
               {
                 "choiceId": "qr",
-                "ja": "QR・バーコード"
+                "text": "QR・バーコード"
               },
               {
                 "choiceId": "credit",
-                "ja": "カード（タッチ・差し込み）"
+                "text": "カード（タッチ・差し込み）"
               },
               {
                 "choiceId": "cash",
-                "ja": "現金（乗務員へ）"
+                "text": "現金（乗務員へ）"
               },
               {
                 "choiceId": "ic",
-                "ja": "交通系IC・電子マネー"
+                "text": "交通系IC・電子マネー"
               }
             ]
           },
@@ -526,19 +531,19 @@
             "buttons": [
               {
                 "choiceId": "cash",
-                "ja": "現金"
+                "text": "現金"
               },
               {
                 "choiceId": "ic",
-                "ja": "IC"
+                "text": "IC"
               },
               {
                 "choiceId": "credit",
-                "ja": "カード"
+                "text": "カード"
               },
               {
                 "choiceId": "qr",
-                "ja": "コード決済"
+                "text": "コード決済"
               }
             ]
           },
@@ -584,7 +589,7 @@
         }
       ],
       "response": {
-        "ja": "カードで",
+        "text": "カードで",
         "audio": "taxi.payment.response.mp3",
         "voice": "Orus"
       },
@@ -670,7 +675,7 @@
         }
       ],
       "response": {
-        "ja": "お願いします／大丈夫です",
+        "text": "お願いします／大丈夫です",
         "audio": "taxi.receipt.response.mp3",
         "voice": "Orus"
       },
@@ -720,7 +725,7 @@
         "replies": [
           {
             "id": "yes",
-            "ja": "お願いします",
+            "text": "お願いします",
             "meaning": {
               "zh-Hant": "麻煩了（放後車廂）",
               "zh-Hans": "麻烦了（放后备箱）",
@@ -735,7 +740,7 @@
           },
           {
             "id": "no",
-            "ja": "大丈夫です",
+            "text": "大丈夫です",
             "meaning": {
               "zh-Hant": "不用了",
               "zh-Hans": "不用了",
@@ -750,7 +755,7 @@
           },
           {
             "id": "here",
-            "ja": "ここまでお願いします",
+            "text": "ここまでお願いします",
             "meaning": {
               "zh-Hant": "到這裡麻煩了（給他看手機）",
               "zh-Hans": "到这里麻烦了（给他看手机）",
@@ -770,7 +775,7 @@
         "replies": [
           {
             "id": "here",
-            "ja": "ここまでお願いします",
+            "text": "ここまでお願いします",
             "meaning": {
               "zh-Hant": "到這裡麻煩了（給他看手機上的地址）",
               "zh-Hans": "到这里麻烦了（给他看手机上的地址）",
@@ -785,7 +790,7 @@
           },
           {
             "id": "station",
-            "ja": "駅までお願いします",
+            "text": "駅までお願いします",
             "meaning": {
               "zh-Hant": "到車站",
               "zh-Hans": "到车站",
@@ -800,7 +805,7 @@
           },
           {
             "id": "local",
-            "ja": "下の道でお願いします",
+            "text": "下の道でお願いします",
             "meaning": {
               "zh-Hant": "走一般道路",
               "zh-Hans": "走普通道路",
@@ -820,7 +825,7 @@
         "replies": [
           {
             "id": "ok",
-            "ja": "はい",
+            "text": "はい",
             "meaning": {
               "zh-Hant": "好",
               "zh-Hans": "好",
@@ -835,7 +840,7 @@
           },
           {
             "id": "fine",
-            "ja": "大丈夫です",
+            "text": "大丈夫です",
             "meaning": {
               "zh-Hant": "不用了",
               "zh-Hans": "不用了",
@@ -850,7 +855,7 @@
           },
           {
             "id": "card",
-            "ja": "カードで",
+            "text": "カードで",
             "meaning": {
               "zh-Hant": "刷卡",
               "zh-Hans": "刷卡",
@@ -870,7 +875,7 @@
         "replies": [
           {
             "id": "local",
-            "ja": "下の道でお願いします",
+            "text": "下の道でお願いします",
             "meaning": {
               "zh-Hant": "走一般道路",
               "zh-Hans": "走普通道路",
@@ -885,7 +890,7 @@
           },
           {
             "id": "yes",
-            "ja": "お願いします",
+            "text": "お願いします",
             "meaning": {
               "zh-Hant": "麻煩了（走高速）",
               "zh-Hans": "麻烦了（走高速）",
@@ -900,7 +905,7 @@
           },
           {
             "id": "stop",
-            "ja": "ここで大丈夫です",
+            "text": "ここで大丈夫です",
             "meaning": {
               "zh-Hant": "停這裡就好",
               "zh-Hans": "停这里就好",
@@ -925,7 +930,7 @@
         "replies": [
           {
             "id": "ok",
-            "ja": "ここで大丈夫です",
+            "text": "ここで大丈夫です",
             "meaning": {
               "zh-Hant": "停這裡就好",
               "zh-Hans": "停这里就好",
@@ -940,7 +945,7 @@
           },
           {
             "id": "further",
-            "ja": "もう少し先でお願いします",
+            "text": "もう少し先でお願いします",
             "meaning": {
               "zh-Hant": "再往前一點",
               "zh-Hans": "再往前一点",
@@ -955,7 +960,7 @@
           },
           {
             "id": "receipt",
-            "ja": "領収書お願いします",
+            "text": "領収書お願いします",
             "meaning": {
               "zh-Hant": "我要收據",
               "zh-Hans": "我要收据",
@@ -997,7 +1002,7 @@
         "replies": [
           {
             "id": "yes",
-            "ja": "お願いします",
+            "text": "お願いします",
             "meaning": {
               "zh-Hant": "麻煩了（要收據）",
               "zh-Hans": "麻烦了（要收据）",
@@ -1012,7 +1017,7 @@
           },
           {
             "id": "no",
-            "ja": "大丈夫です",
+            "text": "大丈夫です",
             "meaning": {
               "zh-Hant": "不用了",
               "zh-Hans": "不用了",
@@ -1027,7 +1032,7 @@
           },
           {
             "id": "card",
-            "ja": "カードで",
+            "text": "カードで",
             "meaning": {
               "zh-Hant": "刷卡",
               "zh-Hans": "刷卡",

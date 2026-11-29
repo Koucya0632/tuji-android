@@ -1,7 +1,12 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "fast-food",
   "revision": 1,
+  "destination": "japan",
+  "audience": {
+    "primary": "travel",
+    "also": []
+  },
   "access": "lifetime",
   "title": {
     "zh-Hant": "速食店",
@@ -87,7 +92,7 @@
         }
       ],
       "response": {
-        "ja": "店内で／持ち帰りで",
+        "text": "店内で／持ち帰りで",
         "audio": "fast-food.eat-in.response.mp3",
         "voice": "Orus"
       },
@@ -171,7 +176,7 @@
         }
       ],
       "response": {
-        "ja": "セットで／単品で",
+        "text": "セットで／単品で",
         "audio": "fast-food.set-or-single.response.mp3",
         "voice": "Orus"
       },
@@ -255,7 +260,7 @@
         }
       ],
       "response": {
-        "ja": "コーラで／これで",
+        "text": "コーラで／これで",
         "audio": "fast-food.set-drink.response.mp3",
         "voice": "Orus"
       },
@@ -341,7 +346,7 @@
         }
       ],
       "response": {
-        "ja": "Mで",
+        "text": "Mで",
         "audio": "fast-food.size.response.mp3",
         "voice": "Orus"
       },
@@ -425,7 +430,7 @@
         }
       ],
       "response": {
-        "ja": "バーベキューで／これで",
+        "text": "バーベキューで／これで",
         "audio": "fast-food.nugget-sauce.response.mp3",
         "voice": "Orus"
       },
@@ -511,7 +516,7 @@
         }
       ],
       "response": {
-        "ja": "はい",
+        "text": "はい",
         "audio": "fast-food.wait-for-number.response.mp3",
         "voice": "Orus"
       },
@@ -547,19 +552,19 @@
             "buttons": [
               {
                 "choiceId": "set",
-                "ja": "セットにする +¥300"
+                "text": "セットにする +¥300"
               },
               {
                 "choiceId": "large-set",
-                "ja": "Lセットにする +¥400"
+                "text": "Lセットにする +¥400"
               },
               {
                 "choiceId": "single",
-                "ja": "単品のまま"
+                "text": "単品のまま"
               },
               {
                 "choiceId": "back",
-                "ja": "戻る"
+                "text": "戻る"
               }
             ]
           },
@@ -579,19 +584,19 @@
             "buttons": [
               {
                 "choiceId": "single",
-                "ja": "単品で注文"
+                "text": "単品で注文"
               },
               {
                 "choiceId": "set",
-                "ja": "セットで注文"
+                "text": "セットで注文"
               },
               {
                 "choiceId": "large-set",
-                "ja": "Lセットで注文"
+                "text": "Lセットで注文"
               },
               {
                 "choiceId": "back",
-                "ja": "前の画面へ"
+                "text": "前の画面へ"
               }
             ]
           },
@@ -611,19 +616,19 @@
             "buttons": [
               {
                 "choiceId": "set",
-                "ja": "セットにする +¥300"
+                "text": "セットにする +¥300"
               },
               {
                 "choiceId": "large-set",
-                "ja": "Lセットにする +¥400"
+                "text": "Lセットにする +¥400"
               },
               {
                 "choiceId": "single",
-                "ja": "単品のまま"
+                "text": "単品のまま"
               },
               {
                 "choiceId": "back",
-                "ja": "戻る"
+                "text": "戻る"
               }
             ]
           },
@@ -669,7 +674,7 @@
         }
       ],
       "response": {
-        "ja": "単品のまま",
+        "text": "単品のまま",
         "audio": null,
         "voice": null
       },
@@ -753,7 +758,7 @@
         "replies": [
           {
             "id": "in",
-            "ja": "店内で",
+            "text": "店内で",
             "meaning": {
               "zh-Hant": "內用",
               "zh-Hans": "堂食",
@@ -768,7 +773,7 @@
           },
           {
             "id": "out",
-            "ja": "持ち帰りで",
+            "text": "持ち帰りで",
             "meaning": {
               "zh-Hant": "外帶",
               "zh-Hans": "打包",
@@ -783,7 +788,7 @@
           },
           {
             "id": "set",
-            "ja": "セットで",
+            "text": "セットで",
             "meaning": {
               "zh-Hant": "要套餐",
               "zh-Hans": "要套餐",
@@ -803,7 +808,7 @@
         "replies": [
           {
             "id": "set",
-            "ja": "セットで",
+            "text": "セットで",
             "meaning": {
               "zh-Hant": "要套餐",
               "zh-Hans": "要套餐",
@@ -818,7 +823,7 @@
           },
           {
             "id": "single",
-            "ja": "単品で",
+            "text": "単品で",
             "meaning": {
               "zh-Hant": "只要單點",
               "zh-Hans": "只要单点",
@@ -833,7 +838,7 @@
           },
           {
             "id": "cola",
-            "ja": "コーラで",
+            "text": "コーラで",
             "meaning": {
               "zh-Hant": "可樂",
               "zh-Hans": "可乐",
@@ -853,7 +858,7 @@
         "replies": [
           {
             "id": "cola",
-            "ja": "コーラで",
+            "text": "コーラで",
             "meaning": {
               "zh-Hant": "可樂",
               "zh-Hans": "可乐",
@@ -868,7 +873,7 @@
           },
           {
             "id": "coffee",
-            "ja": "コーヒーで",
+            "text": "コーヒーで",
             "meaning": {
               "zh-Hant": "咖啡",
               "zh-Hans": "咖啡",
@@ -883,7 +888,7 @@
           },
           {
             "id": "m",
-            "ja": "Mで",
+            "text": "Mで",
             "meaning": {
               "zh-Hant": "M 尺寸",
               "zh-Hans": "M 号",
@@ -903,7 +908,7 @@
         "replies": [
           {
             "id": "m",
-            "ja": "Mで",
+            "text": "Mで",
             "meaning": {
               "zh-Hant": "M 尺寸",
               "zh-Hans": "M 号",
@@ -918,7 +923,7 @@
           },
           {
             "id": "l",
-            "ja": "Lで",
+            "text": "Lで",
             "meaning": {
               "zh-Hant": "L 尺寸",
               "zh-Hans": "L 号",
@@ -933,7 +938,7 @@
           },
           {
             "id": "bbq",
-            "ja": "バーベキューで",
+            "text": "バーベキューで",
             "meaning": {
               "zh-Hant": "烤肉醬",
               "zh-Hans": "烧烤酱",
@@ -953,7 +958,7 @@
         "replies": [
           {
             "id": "bbq",
-            "ja": "バーベキューで",
+            "text": "バーベキューで",
             "meaning": {
               "zh-Hant": "烤肉醬",
               "zh-Hans": "烧烤酱",
@@ -968,7 +973,7 @@
           },
           {
             "id": "mustard",
-            "ja": "マスタードで",
+            "text": "マスタードで",
             "meaning": {
               "zh-Hant": "芥末醬",
               "zh-Hans": "黄芥末酱",
@@ -983,7 +988,7 @@
           },
           {
             "id": "in",
-            "ja": "店内で",
+            "text": "店内で",
             "meaning": {
               "zh-Hant": "內用",
               "zh-Hans": "堂食",
@@ -1015,7 +1020,7 @@
         "replies": [
           {
             "id": "ok",
-            "ja": "はい",
+            "text": "はい",
             "meaning": {
               "zh-Hant": "好",
               "zh-Hans": "好",
@@ -1030,7 +1035,7 @@
           },
           {
             "id": "seat",
-            "ja": "席で待ちます",
+            "text": "席で待ちます",
             "meaning": {
               "zh-Hant": "我回座位等",
               "zh-Hans": "我回座位等",
@@ -1045,7 +1050,7 @@
           },
           {
             "id": "single",
-            "ja": "単品で",
+            "text": "単品で",
             "meaning": {
               "zh-Hant": "只要單點",
               "zh-Hans": "只要单点",

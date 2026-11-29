@@ -1,7 +1,12 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "luggage-storage",
   "revision": 1,
+  "destination": "japan",
+  "audience": {
+    "primary": "travel",
+    "also": []
+  },
   "access": "lifetime",
   "title": {
     "zh-Hant": "寄放行李",
@@ -87,7 +92,7 @@
         }
       ],
       "response": {
-        "ja": "はい、済みました",
+        "text": "はい、済みました",
         "audio": "luggage-storage.checked-out.response.mp3",
         "voice": "Orus"
       },
@@ -173,7 +178,7 @@
         }
       ],
       "response": {
-        "ja": "2つです",
+        "text": "2つです",
         "audio": "luggage-storage.count.response.mp3",
         "voice": "Orus"
       },
@@ -259,7 +264,7 @@
         }
       ],
       "response": {
-        "ja": "入っていません",
+        "text": "入っていません",
         "audio": "luggage-storage.valuables.response.mp3",
         "voice": "Orus"
       },
@@ -343,7 +348,7 @@
         }
       ],
       "response": {
-        "ja": "5時ごろです",
+        "text": "5時ごろです",
         "audio": "luggage-storage.return-time.response.mp3",
         "voice": "Orus"
       },
@@ -427,7 +432,7 @@
         }
       ],
       "response": {
-        "ja": "ワンです",
+        "text": "ワンです",
         "audio": "luggage-storage.name.response.mp3",
         "voice": "Orus"
       },
@@ -473,7 +478,7 @@
         "replies": [
           {
             "id": "done",
-            "ja": "はい、済みました",
+            "text": "はい、済みました",
             "meaning": {
               "zh-Hant": "退好了",
               "zh-Hans": "退好了",
@@ -488,7 +493,7 @@
           },
           {
             "id": "not-yet",
-            "ja": "まだです",
+            "text": "まだです",
             "meaning": {
               "zh-Hant": "還沒",
               "zh-Hans": "还没",
@@ -503,7 +508,7 @@
           },
           {
             "id": "two",
-            "ja": "2つです",
+            "text": "2つです",
             "meaning": {
               "zh-Hant": "兩件",
               "zh-Hans": "两件",
@@ -523,7 +528,7 @@
         "replies": [
           {
             "id": "two",
-            "ja": "2つです",
+            "text": "2つです",
             "meaning": {
               "zh-Hant": "兩件",
               "zh-Hans": "两件",
@@ -538,7 +543,7 @@
           },
           {
             "id": "three",
-            "ja": "3つです",
+            "text": "3つです",
             "meaning": {
               "zh-Hant": "三件",
               "zh-Hans": "三件",
@@ -553,7 +558,7 @@
           },
           {
             "id": "five",
-            "ja": "5時ごろです",
+            "text": "5時ごろです",
             "meaning": {
               "zh-Hant": "5 點左右",
               "zh-Hans": "5 点左右",
@@ -573,7 +578,7 @@
         "replies": [
           {
             "id": "none",
-            "ja": "入っていません",
+            "text": "入っていません",
             "meaning": {
               "zh-Hant": "沒有",
               "zh-Hans": "没有",
@@ -588,7 +593,7 @@
           },
           {
             "id": "laptop",
-            "ja": "パソコンが入っています",
+            "text": "パソコンが入っています",
             "meaning": {
               "zh-Hant": "裡面有電腦",
               "zh-Hans": "里面有电脑",
@@ -603,7 +608,7 @@
           },
           {
             "id": "two",
-            "ja": "2つです",
+            "text": "2つです",
             "meaning": {
               "zh-Hant": "兩件",
               "zh-Hans": "两件",
@@ -623,7 +628,7 @@
         "replies": [
           {
             "id": "five",
-            "ja": "5時ごろです",
+            "text": "5時ごろです",
             "meaning": {
               "zh-Hant": "5 點左右",
               "zh-Hans": "5 点左右",
@@ -638,7 +643,7 @@
           },
           {
             "id": "nine",
-            "ja": "夜の9時ごろです",
+            "text": "夜の9時ごろです",
             "meaning": {
               "zh-Hant": "晚上 9 點左右",
               "zh-Hans": "晚上 9 点左右",
@@ -653,7 +658,7 @@
           },
           {
             "id": "wang",
-            "ja": "ワンです",
+            "text": "ワンです",
             "meaning": {
               "zh-Hant": "我姓王",
               "zh-Hans": "我姓王",
@@ -681,7 +686,7 @@
         "replies": [
           {
             "id": "wang",
-            "ja": "ワンです",
+            "text": "ワンです",
             "meaning": {
               "zh-Hant": "我姓王",
               "zh-Hans": "我姓王",
@@ -696,7 +701,7 @@
           },
           {
             "id": "room",
-            "ja": "805です",
+            "text": "805です",
             "meaning": {
               "zh-Hant": "805（房號）",
               "zh-Hans": "805（房号）",
@@ -711,7 +716,7 @@
           },
           {
             "id": "five",
-            "ja": "5時ごろです",
+            "text": "5時ごろです",
             "meaning": {
               "zh-Hant": "5 點左右",
               "zh-Hans": "5 点左右",

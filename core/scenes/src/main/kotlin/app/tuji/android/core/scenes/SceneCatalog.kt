@@ -1,5 +1,6 @@
 package app.tuji.android.core.scenes
 
+import app.tuji.android.core.model.Destination
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -28,6 +29,12 @@ class SceneCatalog(groups: List<SceneGroup>) {
     val scenes: List<PracticeScene> get() = groups.flatMap { it.scenes }
 
     fun scene(id: SceneId): PracticeScene? = scenes.firstOrNull { it.id == id }
+
+    /** The scenes of one 地區, its groups in the same order. A group with none of them is left out. */
+    fun scenesIn(destination: Destination): SceneCatalog =
+        SceneCatalog(groups.map { group -> group.copy(scenes = group.scenes.filter { it.destination == destination }) })
+
+    val isEmpty: Boolean get() = groups.isEmpty()
 
     companion object {
         val json = Json { ignoreUnknownKeys = true }

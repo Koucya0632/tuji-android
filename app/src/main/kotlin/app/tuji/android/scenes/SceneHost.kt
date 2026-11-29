@@ -10,6 +10,7 @@ import app.tuji.android.AppRoute
 import app.tuji.android.SceneRoute
 import app.tuji.android.ShellContext
 import app.tuji.android.core.model.MembershipTier
+import app.tuji.android.core.model.destination
 import app.tuji.android.core.scenes.SceneId
 import app.tuji.android.core.scenes.canPractise
 
@@ -21,6 +22,7 @@ fun SceneHost(route: SceneRoute, shell: ShellContext) {
     when (route) {
         SceneRoute.All -> SceneListScreen(
             scenes = scenes,
+            destination = shell.direction.destination,
             language = shell.uiLanguage,
             isMember = shell.sceneMember,
             onBack = page::pop,
@@ -37,7 +39,7 @@ fun SceneHost(route: SceneRoute, shell: ShellContext) {
             onBack = page::pop,
             onPractise = { routeId -> page.push(SceneRoute.Practice(route.sceneId, routeId)) },
             onUnlock = shell::openMembership,
-            relatedWords = shell::sceneWords,
+            relatedWords = { ids -> shell.sceneWords(SceneId(route.sceneId), ids) },
             onOpenWord = { page.openWord(it, fromScene = route.sceneId) },
         )
 
@@ -52,7 +54,7 @@ fun SceneHost(route: SceneRoute, shell: ShellContext) {
             onClose = page::pop,
             onDone = { page.move { select(AppRoute.Today) } },
             onUnlock = shell::openMembership,
-            relatedWords = shell::sceneWords,
+            relatedWords = { ids -> shell.sceneWords(SceneId(route.sceneId), ids) },
             onOpenWord = { page.openWord(it, fromScene = route.sceneId) },
         )
     }
@@ -67,14 +69,18 @@ fun SceneProgressAccount(shell: ShellContext) {
     }
 }
 
-/** 今天's scene card; null on a deck with no 場面. */
+/** Whether the learner's 地區 has any 場面 in this build. */
+private val ShellContext.hasScenes: Boolean get() = !app.scenes.catalog.scenesIn(direction.destination).isEmpty
+
+/** 今天's scene card; null for a 地區 with no 場面. */
 fun sceneTodayCard(shell: ShellContext): (@Composable (Modifier) -> Unit)? =
-    if (!shell.direction.hasScenes) {
+    if (!shell.hasScenes) {
         null
     } else {
         { modifier ->
             SceneTodayCard(
                 scenes = shell.app.scenes,
+                destination = shell.direction.destination,
                 language = shell.uiLanguage,
                 isMember = shell.sceneMember,
                 onOpenList = { shell.push(SceneRoute.All) },
@@ -84,15 +90,15 @@ fun sceneTodayCard(shell: ShellContext): (@Composable (Modifier) -> Unit)? =
         }
     }
 
-/** A theme page's 場面 row; null on a deck with no 場面. */
+/** A theme page's 場面 row; null for a 地區 with no 場面. */
 fun themeScenes(shell: ShellContext, categoryId: String, from: AppRoute): (@Composable () -> Unit)? =
-    if (!shell.direction.hasScenes) {
+    if (!shell.hasScenes) {
         null
     } else {
         {
             val words = shell.learning.catalog.words
             val topicOf = remember(words) { words.mapNotNull { w -> w.category?.let { w.id to it } }.toMap() }
-            TopicSceneEntries(shell.app.scenes, categoryId, topicOf, shell.uiLanguage) {
+            TopicSceneEntries(shell.app.scenes, shell.direction.destination, categoryId, topicOf, shell.uiLanguage) {
                 shell.openScene(it, shell.from(from)::push)
             }
         }
@@ -101,9 +107,9 @@ fun themeScenes(shell: ShellContext, categoryId: String, from: AppRoute): (@Comp
 /** A word page's 場面 section, leaving out the one it was opened from. */
 @Composable
 fun WordScenes(shell: ShellContext, wordId: String, fromScene: String?, from: AppRoute, modifier: Modifier) {
-    if (!shell.direction.hasScenes) return
+    if (!shell.hasScenes) return
     Box(modifier) {
-        WordSceneSection(shell.app.scenes, wordId, fromScene?.let(::SceneId), shell.uiLanguage, shell.sceneMember) {
+        WordSceneSection(shell.app.scenes, shell.direction.destination, wordId, fromScene?.let(::SceneId), shell.uiLanguage, shell.sceneMember) {
             shell.openScene(it, shell.from(from)::push)
         }
     }
@@ -134,5 +140,7 @@ private fun ToMembership(route: SceneRoute, shell: ShellContext) {
 }
 
 /** A 場面's word ids, as the catalogue's words this account may open. */
-private fun ShellContext.sceneWords(ids: List<String>): List<SceneWord> =
-    SceneWords.resolve(ids, learning.catalog.words, studyable, direction)
+private fun ShellContext.sceneWords(scene: SceneId, ids: List<String>): List<SceneWord> {
+    val destination = app.scenes.catalog.scene(scene)?.destination ?: return emptyList()
+    return SceneWords.resolve(ids, learning.catalog.words, studyable, scene = destination, learner = direction.destination)
+}

@@ -1,7 +1,12 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "department-tax-refund",
   "revision": 1,
+  "destination": "japan",
+  "audience": {
+    "primary": "travel",
+    "also": []
+  },
   "access": "lifetime",
   "title": {
     "zh-Hant": "百貨公司退稅",
@@ -87,7 +92,7 @@
         }
       ],
       "response": {
-        "ja": "わかりました",
+        "text": "わかりました",
         "audio": "department-tax-refund.queue-ticket.response.mp3",
         "voice": "Orus"
       },
@@ -175,7 +180,7 @@
         }
       ],
       "response": {
-        "ja": "はい、どうぞ",
+        "text": "はい、どうぞ",
         "audio": "department-tax-refund.passport.response.mp3",
         "voice": "Orus"
       },
@@ -262,7 +267,7 @@
         }
       ],
       "response": {
-        "ja": "はい、これです",
+        "text": "はい、これです",
         "audio": "department-tax-refund.receipts.response.mp3",
         "voice": "Orus"
       },
@@ -349,7 +354,7 @@
         }
       ],
       "response": {
-        "ja": "十五日です",
+        "text": "十五日です",
         "audio": "department-tax-refund.departure-date.response.mp3",
         "voice": "Orus"
       },
@@ -384,19 +389,19 @@
             "buttons": [
               {
                 "choiceId": "other",
-                "ja": "その他"
+                "text": "その他"
               },
               {
                 "choiceId": "credit",
-                "ja": "クレジットカード"
+                "text": "クレジットカード"
               },
               {
                 "choiceId": "staff",
-                "ja": "係員呼出"
+                "text": "係員呼出"
               },
               {
                 "choiceId": "back",
-                "ja": "戻る"
+                "text": "戻る"
               }
             ]
           },
@@ -416,19 +421,19 @@
             "buttons": [
               {
                 "choiceId": "credit",
-                "ja": "カードで返金"
+                "text": "カードで返金"
               },
               {
                 "choiceId": "other",
-                "ja": "その他の方法"
+                "text": "その他の方法"
               },
               {
                 "choiceId": "back",
-                "ja": "戻る"
+                "text": "戻る"
               },
               {
                 "choiceId": "staff",
-                "ja": "スタッフを呼ぶ"
+                "text": "スタッフを呼ぶ"
               }
             ]
           },
@@ -448,19 +453,19 @@
             "buttons": [
               {
                 "choiceId": "other",
-                "ja": "その他"
+                "text": "その他"
               },
               {
                 "choiceId": "credit",
-                "ja": "クレジットカード"
+                "text": "クレジットカード"
               },
               {
                 "choiceId": "staff",
-                "ja": "係員呼出"
+                "text": "係員呼出"
               },
               {
                 "choiceId": "back",
-                "ja": "戻る"
+                "text": "戻る"
               }
             ]
           },
@@ -506,7 +511,7 @@
         }
       ],
       "response": {
-        "ja": "クレジットカード",
+        "text": "クレジットカード",
         "audio": null,
         "voice": null
       },
@@ -591,7 +596,7 @@
         }
       ],
       "response": {
-        "ja": "大丈夫です",
+        "text": "大丈夫です",
         "audio": "department-tax-refund.fee.response.mp3",
         "voice": "Orus"
       },
@@ -676,7 +681,7 @@
         }
       ],
       "response": {
-        "ja": "わかりました",
+        "text": "わかりました",
         "audio": "department-tax-refund.customs.response.mp3",
         "voice": "Orus"
       },
@@ -727,7 +732,7 @@
         "replies": [
           {
             "id": "ok",
-            "ja": "わかりました",
+            "text": "わかりました",
             "meaning": {
               "zh-Hant": "知道了",
               "zh-Hans": "知道了",
@@ -742,7 +747,7 @@
           },
           {
             "id": "hurry",
-            "ja": "急いでいます",
+            "text": "急いでいます",
             "meaning": {
               "zh-Hant": "我在趕時間",
               "zh-Hans": "我在赶时间",
@@ -757,7 +762,7 @@
           },
           {
             "id": "15th",
-            "ja": "十五日です",
+            "text": "十五日です",
             "meaning": {
               "zh-Hant": "15 號",
               "zh-Hans": "15 号",
@@ -783,7 +788,7 @@
         "replies": [
           {
             "id": "here",
-            "ja": "はい、どうぞ",
+            "text": "はい、どうぞ",
             "meaning": {
               "zh-Hant": "好，給你",
               "zh-Hans": "好，给你",
@@ -798,7 +803,7 @@
           },
           {
             "id": "hotel",
-            "ja": "ホテルにあります",
+            "text": "ホテルにあります",
             "meaning": {
               "zh-Hant": "放在飯店",
               "zh-Hans": "放在酒店",
@@ -813,7 +818,7 @@
           },
           {
             "id": "card",
-            "ja": "クレジットカード",
+            "text": "クレジットカード",
             "meaning": {
               "zh-Hant": "信用卡",
               "zh-Hans": "信用卡",
@@ -833,7 +838,7 @@
         "replies": [
           {
             "id": "here",
-            "ja": "はい、これです",
+            "text": "はい、これです",
             "meaning": {
               "zh-Hant": "好，就是這些",
               "zh-Hans": "好，就是这些",
@@ -848,7 +853,7 @@
           },
           {
             "id": "lost",
-            "ja": "捨てました",
+            "text": "捨てました",
             "meaning": {
               "zh-Hant": "丟掉了",
               "zh-Hans": "扔掉了",
@@ -863,7 +868,7 @@
           },
           {
             "id": "15th",
-            "ja": "十五日です",
+            "text": "十五日です",
             "meaning": {
               "zh-Hant": "15 號",
               "zh-Hans": "15 号",
@@ -883,7 +888,7 @@
         "replies": [
           {
             "id": "15th",
-            "ja": "十五日です",
+            "text": "十五日です",
             "meaning": {
               "zh-Hant": "15 號",
               "zh-Hans": "15 号",
@@ -898,7 +903,7 @@
           },
           {
             "id": "5th",
-            "ja": "五日です",
+            "text": "五日です",
             "meaning": {
               "zh-Hant": "5 號",
               "zh-Hans": "5 号",
@@ -913,7 +918,7 @@
           },
           {
             "id": "here",
-            "ja": "はい、これです",
+            "text": "はい、これです",
             "meaning": {
               "zh-Hant": "好，就是這些",
               "zh-Hans": "好，就是这些",
@@ -941,7 +946,7 @@
         "replies": [
           {
             "id": "ok",
-            "ja": "大丈夫です",
+            "text": "大丈夫です",
             "meaning": {
               "zh-Hant": "可以",
               "zh-Hans": "可以",
@@ -956,7 +961,7 @@
           },
           {
             "id": "stop",
-            "ja": "じゃあ、やめておきます",
+            "text": "じゃあ、やめておきます",
             "meaning": {
               "zh-Hant": "那就不辦了",
               "zh-Hans": "那就不办了",
@@ -971,7 +976,7 @@
           },
           {
             "id": "card",
-            "ja": "クレジットカード",
+            "text": "クレジットカード",
             "meaning": {
               "zh-Hant": "信用卡",
               "zh-Hans": "信用卡",
@@ -991,7 +996,7 @@
         "replies": [
           {
             "id": "ok",
-            "ja": "わかりました",
+            "text": "わかりました",
             "meaning": {
               "zh-Hant": "知道了",
               "zh-Hans": "知道了",
@@ -1006,7 +1011,7 @@
           },
           {
             "id": "no",
-            "ja": "大丈夫です",
+            "text": "大丈夫です",
             "meaning": {
               "zh-Hant": "不用了",
               "zh-Hans": "不用了",
@@ -1021,7 +1026,7 @@
           },
           {
             "id": "15th",
-            "ja": "十五日です",
+            "text": "十五日です",
             "meaning": {
               "zh-Hant": "15 號",
               "zh-Hans": "15 号",

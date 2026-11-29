@@ -87,12 +87,12 @@ class FeatureTourFlowTest {
 
     @Test fun `finishing opens new words, which is what the closing card offers`() {
         assertEquals(AppRoute.Today, FeatureTourFlow.tabAfterFinishing)
-        assertEquals(app.tuji.android.StudyRoute(app.tuji.android.core.model.StudyMode.New), FeatureTourFlow.forDirection(hasScenes = false).routeAfterFinishing)
+        assertEquals(app.tuji.android.StudyRoute(app.tuji.android.core.model.StudyMode.New), FeatureTourFlow.forDestination(app.tuji.android.core.model.Destination.AUSTRALIA).routeAfterFinishing)
     }
 
     /** A Japanese learner tries a free scene first; the word steps are still in it. */
     @Test fun `a Japanese learner's tour opens on the scene card and ends in 便利商店結帳`() {
-        val flow = FeatureTourFlow.forDirection(hasScenes = true)
+        val flow = FeatureTourFlow.forDestination(app.tuji.android.core.model.Destination.JAPAN)
         assertEquals(TourTarget.Scene, flow.steps.first().target)
         assertTrue(flow.steps.any { it.target == TourTarget.HeroCtas })
         assertEquals(null, flow.steps.last().target)

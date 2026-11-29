@@ -1,7 +1,12 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "izakaya",
   "revision": 1,
+  "destination": "japan",
+  "audience": {
+    "primary": "travel",
+    "also": []
+  },
   "access": "lifetime",
   "title": {
     "zh-Hant": "居酒屋",
@@ -87,7 +92,7 @@
         }
       ],
       "response": {
-        "ja": "予約していません／予約しています",
+        "text": "予約していません／予約しています",
         "audio": "izakaya.reservation.response.mp3",
         "voice": "Orus"
       },
@@ -171,7 +176,7 @@
         }
       ],
       "response": {
-        "ja": "はい、大丈夫です",
+        "text": "はい、大丈夫です",
         "audio": "izakaya.time-limit.response.mp3",
         "voice": "Orus"
       },
@@ -255,7 +260,7 @@
         }
       ],
       "response": {
-        "ja": "なしで／お願いします",
+        "text": "なしで／お願いします",
         "audio": "izakaya.all-you-can-drink.response.mp3",
         "voice": "Orus"
       },
@@ -339,7 +344,7 @@
         }
       ],
       "response": {
-        "ja": "生ビールで／ウーロン茶で",
+        "text": "生ビールで／ウーロン茶で",
         "audio": "izakaya.first-drinks.response.mp3",
         "voice": "Orus"
       },
@@ -427,7 +432,7 @@
         }
       ],
       "response": {
-        "ja": "ありがとうございます",
+        "text": "ありがとうございます",
         "audio": "izakaya.otoshi.response.mp3",
         "voice": "Orus"
       },
@@ -461,15 +466,15 @@
             "buttons": [
               {
                 "choiceId": "yes",
-                "ja": "はい"
+                "text": "はい"
               },
               {
                 "choiceId": "no",
-                "ja": "いいえ"
+                "text": "いいえ"
               },
               {
                 "choiceId": "back",
-                "ja": "戻る"
+                "text": "戻る"
               }
             ]
           },
@@ -489,15 +494,15 @@
             "buttons": [
               {
                 "choiceId": "back",
-                "ja": "キャンセル"
+                "text": "キャンセル"
               },
               {
                 "choiceId": "no",
-                "ja": "いいえ"
+                "text": "いいえ"
               },
               {
                 "choiceId": "yes",
-                "ja": "はい"
+                "text": "はい"
               }
             ]
           },
@@ -517,15 +522,15 @@
             "buttons": [
               {
                 "choiceId": "yes",
-                "ja": "はい"
+                "text": "はい"
               },
               {
                 "choiceId": "no",
-                "ja": "いいえ"
+                "text": "いいえ"
               },
               {
                 "choiceId": "back",
-                "ja": "戻る"
+                "text": "戻る"
               }
             ]
           },
@@ -562,7 +567,7 @@
         }
       ],
       "response": {
-        "ja": "はい",
+        "text": "はい",
         "audio": null,
         "voice": null
       },
@@ -650,7 +655,7 @@
         }
       ],
       "response": {
-        "ja": "大丈夫です／これをお願いします",
+        "text": "大丈夫です／これをお願いします",
         "audio": "izakaya.last-order.response.mp3",
         "voice": "Orus"
       },
@@ -698,7 +703,7 @@
         "replies": [
           {
             "id": "none",
-            "ja": "予約していません",
+            "text": "予約していません",
             "meaning": {
               "zh-Hant": "沒有訂位",
               "zh-Hans": "没有订位",
@@ -713,7 +718,7 @@
           },
           {
             "id": "booked",
-            "ja": "予約しています",
+            "text": "予約しています",
             "meaning": {
               "zh-Hant": "有訂位",
               "zh-Hans": "有订位",
@@ -728,7 +733,7 @@
           },
           {
             "id": "ok",
-            "ja": "はい、大丈夫です",
+            "text": "はい、大丈夫です",
             "meaning": {
               "zh-Hant": "好，沒問題",
               "zh-Hans": "好，没问题",
@@ -748,7 +753,7 @@
         "replies": [
           {
             "id": "ok",
-            "ja": "はい、大丈夫です",
+            "text": "はい、大丈夫です",
             "meaning": {
               "zh-Hant": "好，沒問題",
               "zh-Hans": "好，没问题",
@@ -763,7 +768,7 @@
           },
           {
             "id": "leave",
-            "ja": "じゃあ、やめておきます",
+            "text": "じゃあ、やめておきます",
             "meaning": {
               "zh-Hant": "那就算了",
               "zh-Hans": "那就算了",
@@ -778,7 +783,7 @@
           },
           {
             "id": "no-plan",
-            "ja": "なしで",
+            "text": "なしで",
             "meaning": {
               "zh-Hant": "不用（喝到飽）",
               "zh-Hans": "不用（畅饮）",
@@ -798,7 +803,7 @@
         "replies": [
           {
             "id": "no-plan",
-            "ja": "なしで",
+            "text": "なしで",
             "meaning": {
               "zh-Hant": "不用（喝到飽）",
               "zh-Hans": "不用（畅饮）",
@@ -813,7 +818,7 @@
           },
           {
             "id": "plan",
-            "ja": "お願いします",
+            "text": "お願いします",
             "meaning": {
               "zh-Hant": "麻煩了（要喝到飽）",
               "zh-Hans": "麻烦了（要畅饮）",
@@ -828,7 +833,7 @@
           },
           {
             "id": "beer",
-            "ja": "生ビールで",
+            "text": "生ビールで",
             "meaning": {
               "zh-Hant": "生啤酒",
               "zh-Hans": "生啤",
@@ -848,7 +853,7 @@
         "replies": [
           {
             "id": "beer",
-            "ja": "生ビールで",
+            "text": "生ビールで",
             "meaning": {
               "zh-Hant": "生啤酒",
               "zh-Hans": "生啤",
@@ -863,7 +868,7 @@
           },
           {
             "id": "oolong",
-            "ja": "ウーロン茶で",
+            "text": "ウーロン茶で",
             "meaning": {
               "zh-Hant": "烏龍茶",
               "zh-Hans": "乌龙茶",
@@ -878,7 +883,7 @@
           },
           {
             "id": "no-plan",
-            "ja": "なしで",
+            "text": "なしで",
             "meaning": {
               "zh-Hant": "不用（喝到飽）",
               "zh-Hans": "不用（畅饮）",
@@ -898,7 +903,7 @@
         "replies": [
           {
             "id": "thanks",
-            "ja": "ありがとうございます",
+            "text": "ありがとうございます",
             "meaning": {
               "zh-Hant": "謝謝",
               "zh-Hans": "谢谢",
@@ -913,7 +918,7 @@
           },
           {
             "id": "not-ordered",
-            "ja": "頼んでいません",
+            "text": "頼んでいません",
             "meaning": {
               "zh-Hant": "我沒有點這個",
               "zh-Hans": "我没有点这个",
@@ -928,7 +933,7 @@
           },
           {
             "id": "beer",
-            "ja": "生ビールで",
+            "text": "生ビールで",
             "meaning": {
               "zh-Hant": "生啤酒",
               "zh-Hans": "生啤",
@@ -971,7 +976,7 @@
         "replies": [
           {
             "id": "no",
-            "ja": "大丈夫です",
+            "text": "大丈夫です",
             "meaning": {
               "zh-Hant": "不用了",
               "zh-Hans": "不用了",
@@ -986,7 +991,7 @@
           },
           {
             "id": "this",
-            "ja": "これをお願いします",
+            "text": "これをお願いします",
             "meaning": {
               "zh-Hant": "我要這個（指著菜單）",
               "zh-Hans": "我要这个（指着菜单）",
@@ -1001,7 +1006,7 @@
           },
           {
             "id": "none",
-            "ja": "予約していません",
+            "text": "予約していません",
             "meaning": {
               "zh-Hant": "沒有訂位",
               "zh-Hans": "没有订位",

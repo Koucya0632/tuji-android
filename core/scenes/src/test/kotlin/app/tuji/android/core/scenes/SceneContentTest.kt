@@ -1,6 +1,11 @@
 package app.tuji.android.core.scenes
 
+import app.tuji.android.core.model.Destination
+import app.tuji.android.core.model.UiLanguage
 import java.io.File
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -20,6 +25,55 @@ class SceneContentTest {
         val files = dir.listFiles { f -> f.extension == "json" && f.name != "index.json" }!!.map { it.nameWithoutExtension }.toSet()
         assertEquals(files, catalog.scenes.map { it.id.raw }.toSet())
         assertEquals(22, catalog.scenes.size)
+        assertTrue(catalog.scenes.all { it.schemaVersion == 3 })
+    }
+
+    /** The scene list filters groups by 地區, so a group is one 地區's. */
+    @Test fun `the scenes of a group share a destination`() {
+        catalog.groups.forEach { assertEquals(it.id, 1, it.scenes.map { s -> s.destination }.toSet().size) }
+    }
+
+    /** Japanese 場面 are explained in 繁中, 簡中 and English; Australian ones in 繁中 and 簡中. */
+    @Test fun `every copy is written in its destination's languages`() {
+        catalog.scenes.forEach { scene ->
+            val needsEnglish = when (scene.destination) {
+                Destination.JAPAN -> true
+                Destination.AUSTRALIA -> false
+            }
+            val texts = listOf(scene.title, scene.summary) + scene.questions.flatMap { q -> listOf(q.goal, q.explanation) + q.choices.map { it.text } }
+            texts.forEach { text ->
+                assertTrue(scene.id.raw, text.all.all { it.isNotBlank() })
+                assertTrue("${scene.id.raw}: ${text.zhHant} has no English", !needsEnglish || text.en != null)
+            }
+            scene.questions.forEach { assertTrue(it.id.raw, it.response.text.isNotEmpty()) }
+            assertFalse(scene.id.raw, scene.audience.primary in scene.audience.also)
+            assertEquals(scene.id.raw, scene.audience.also.toSet().size, scene.audience.also.size)
+        }
+    }
+
+    @Test fun `a scene outside the known destinations does not decode`() {
+        val raw = read("cafe.json")
+        val other = SceneCatalog.json.parseToJsonElement(raw).jsonObject.toMutableMap()
+        other["destination"] = JsonPrimitive("korea")
+        val failed = runCatching { SceneCatalog.json.decodeFromString(PracticeScene.serializer(), kotlinx.serialization.json.JsonObject(other).toString()) }
+        assertTrue(failed.exceptionOrNull() is SerializationException)
+        other["destination"] = JsonPrimitive("australia")
+        val australian = SceneCatalog.json.decodeFromString(PracticeScene.serializer(), kotlinx.serialization.json.JsonObject(other).toString())
+        assertEquals(Destination.AUSTRALIA, australian.destination)
+    }
+
+    /** An Australian scene explained in Chinese only reads its 繁中 in an English or Japanese interface. */
+    @Test fun `copy without English reads Traditional Chinese`() {
+        val text = LocalizedText("加熱", "加热")
+        assertEquals("加热", text.resolved(UiLanguage.ZhHans))
+        assertEquals("加熱", text.resolved(UiLanguage.En))
+        assertEquals("加熱", text.resolved(UiLanguage.Ja))
+        assertEquals(listOf("加熱", "加热"), text.all)
+    }
+
+    @Test fun `each destination gets its own scenes`() {
+        assertEquals(catalog.scenes.size, catalog.scenesIn(Destination.JAPAN).scenes.size)
+        assertTrue(catalog.scenesIn(Destination.AUSTRALIA).isEmpty)
     }
 
     @Test fun `every scene has five to seven 問句`() {
@@ -50,7 +104,7 @@ class SceneContentTest {
                 q.response.clip?.let { assertTrue(it.audio, File(audio, it.audio).exists()) }
             }
             scene.stage?.steps?.values?.flatMap { it.replies.orEmpty() }?.filter { it.isSpoken }?.forEach {
-                assertTrue("${it.ja} has no ${it.clip}", File(audio, it.clip).exists())
+                assertTrue("${it.text} has no ${it.clip}", File(audio, it.clip).exists())
             }
         }
     }
@@ -65,11 +119,12 @@ class SceneContentTest {
         }
     }
 
-    @Test fun `every scene glosses every Japanese line it says`() {
-        catalog.scenes.forEach { scene ->
+    /** Australian scenes have no 點詞翻譯 yet. */
+    @Test fun `every Japanese scene glosses every line it says`() {
+        catalog.scenes.filter { it.destination == Destination.JAPAN }.forEach { scene ->
             assertNotNull(scene.id.raw, scene.glossTable)
-            val lines = scene.questions.flatMap { q -> q.phrasings.mapNotNull { it.spoken?.text } + q.response.ja } +
-                scene.stage?.steps?.values?.flatMap { it.replies.orEmpty() }?.filter { it.isSpoken }?.map { it.ja }.orEmpty()
+            val lines = scene.questions.flatMap { q -> q.phrasings.mapNotNull { it.spoken?.text } + q.response.text } +
+                scene.stage?.steps?.values?.flatMap { it.replies.orEmpty() }?.filter { it.isSpoken }?.map { it.text }.orEmpty()
             lines.forEach { assertNotNull("${scene.id.raw}: $it", scene.gloss(it)) }
         }
     }
@@ -82,7 +137,7 @@ class SceneContentTest {
         }
     }
 
-    /** The clip name is the Japanese's SHA-256, as tuji-ios and the audio pipeline name it. */
+    /** The clip name is the SHA-256 of what it says, as tuji-ios and the audio pipeline name it. */
     @Test fun `a reply's clip is named like iOS names it`() {
         val reply = StageReply("x", "はい", LocalizedText("", "", ""), true, LocalizedText("", "", ""))
         assertEquals("reply-8f90d85ec13a.mp3", reply.clip)

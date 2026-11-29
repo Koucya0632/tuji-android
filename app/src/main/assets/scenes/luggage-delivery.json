@@ -1,7 +1,12 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "luggage-delivery",
   "revision": 1,
+  "destination": "japan",
+  "audience": {
+    "primary": "travel",
+    "also": []
+  },
   "access": "lifetime",
   "title": {
     "zh-Hant": "寄送行李到機場",
@@ -87,7 +92,7 @@
         }
       ],
       "response": {
-        "ja": "2つです",
+        "text": "2つです",
         "audio": "luggage-delivery.count.response.mp3",
         "voice": "Orus"
       },
@@ -173,7 +178,7 @@
         }
       ],
       "response": {
-        "ja": "入っていません",
+        "text": "入っていません",
         "audio": "luggage-delivery.contents.response.mp3",
         "voice": "Orus"
       },
@@ -258,7 +263,7 @@
         }
       ],
       "response": {
-        "ja": "成田です",
+        "text": "成田です",
         "audio": "luggage-delivery.airport.response.mp3",
         "voice": "Orus"
       },
@@ -344,7 +349,7 @@
         }
       ],
       "response": {
-        "ja": "15日です",
+        "text": "15日です",
         "audio": "luggage-delivery.date.response.mp3",
         "voice": "Orus"
       },
@@ -429,7 +434,7 @@
         }
       ],
       "response": {
-        "ja": "これです",
+        "text": "これです",
         "audio": "luggage-delivery.flight.response.mp3",
         "voice": "Orus"
       },
@@ -515,7 +520,7 @@
         }
       ],
       "response": {
-        "ja": "はい",
+        "text": "はい",
         "audio": "luggage-delivery.form.response.mp3",
         "voice": "Orus"
       },
@@ -564,7 +569,7 @@
         "replies": [
           {
             "id": "two",
-            "ja": "2つです",
+            "text": "2つです",
             "meaning": {
               "zh-Hant": "兩件",
               "zh-Hans": "两件",
@@ -579,7 +584,7 @@
           },
           {
             "id": "one",
-            "ja": "1つです",
+            "text": "1つです",
             "meaning": {
               "zh-Hant": "一件",
               "zh-Hans": "一件",
@@ -594,7 +599,7 @@
           },
           {
             "id": "narita",
-            "ja": "成田です",
+            "text": "成田です",
             "meaning": {
               "zh-Hant": "成田",
               "zh-Hans": "成田",
@@ -614,7 +619,7 @@
         "replies": [
           {
             "id": "none",
-            "ja": "入っていません",
+            "text": "入っていません",
             "meaning": {
               "zh-Hant": "沒有",
               "zh-Hans": "没有",
@@ -629,7 +634,7 @@
           },
           {
             "id": "laptop",
-            "ja": "パソコンが入っています",
+            "text": "パソコンが入っています",
             "meaning": {
               "zh-Hant": "裡面有電腦",
               "zh-Hans": "里面有电脑",
@@ -644,7 +649,7 @@
           },
           {
             "id": "two",
-            "ja": "2つです",
+            "text": "2つです",
             "meaning": {
               "zh-Hant": "兩件",
               "zh-Hans": "两件",
@@ -664,7 +669,7 @@
         "replies": [
           {
             "id": "narita",
-            "ja": "成田です",
+            "text": "成田です",
             "meaning": {
               "zh-Hant": "成田",
               "zh-Hans": "成田",
@@ -679,7 +684,7 @@
           },
           {
             "id": "haneda",
-            "ja": "羽田です",
+            "text": "羽田です",
             "meaning": {
               "zh-Hant": "羽田",
               "zh-Hans": "羽田",
@@ -694,7 +699,7 @@
           },
           {
             "id": "15th",
-            "ja": "15日です",
+            "text": "15日です",
             "meaning": {
               "zh-Hant": "15 號",
               "zh-Hans": "15 号",
@@ -714,7 +719,7 @@
         "replies": [
           {
             "id": "15th",
-            "ja": "15日です",
+            "text": "15日です",
             "meaning": {
               "zh-Hant": "15 號",
               "zh-Hans": "15 号",
@@ -729,7 +734,7 @@
           },
           {
             "id": "16th",
-            "ja": "16日です",
+            "text": "16日です",
             "meaning": {
               "zh-Hant": "16 號",
               "zh-Hans": "16 号",
@@ -744,7 +749,7 @@
           },
           {
             "id": "narita",
-            "ja": "成田です",
+            "text": "成田です",
             "meaning": {
               "zh-Hant": "成田",
               "zh-Hans": "成田",
@@ -764,7 +769,7 @@
         "replies": [
           {
             "id": "this",
-            "ja": "これです",
+            "text": "これです",
             "meaning": {
               "zh-Hant": "這個（給他看電子機票）",
               "zh-Hans": "这个（给他看电子机票）",
@@ -779,7 +784,7 @@
           },
           {
             "id": "wang",
-            "ja": "ワンです",
+            "text": "ワンです",
             "meaning": {
               "zh-Hant": "我姓王",
               "zh-Hans": "我姓王",
@@ -794,7 +799,7 @@
           },
           {
             "id": "15th",
-            "ja": "15日です",
+            "text": "15日です",
             "meaning": {
               "zh-Hant": "15 號",
               "zh-Hans": "15 号",
@@ -823,7 +828,7 @@
         "replies": [
           {
             "id": "ok",
-            "ja": "はい",
+            "text": "はい",
             "meaning": {
               "zh-Hant": "好",
               "zh-Hans": "好",
@@ -838,7 +843,7 @@
           },
           {
             "id": "write",
-            "ja": "書いてもらえますか",
+            "text": "書いてもらえますか",
             "meaning": {
               "zh-Hant": "可以幫我寫嗎",
               "zh-Hans": "可以帮我写吗",
@@ -853,7 +858,7 @@
           },
           {
             "id": "narita",
-            "ja": "成田です",
+            "text": "成田です",
             "meaning": {
               "zh-Hant": "成田",
               "zh-Hans": "成田",

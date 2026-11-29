@@ -68,7 +68,7 @@ data class StageCard(val title: String, val lines: List<String>)
 @Serializable
 data class StageReply(
     val id: String,
-    val ja: String,
+    val text: String,
     val meaning: LocalizedText,
     val fits: Boolean,
     /** What the traveller sees happen. */
@@ -81,12 +81,12 @@ data class StageReply(
     val isSpoken: Boolean get() = says ?: true
 
     /**
-     * Its clip's file name, named by the Japanese so every scene that uses the
+     * Its clip's file name, named by what it says so every scene that uses the
      * same reply shares one (`generate-scene-audio.mjs` names it alike).
      */
     val clip: String
         get() {
-            val digest = MessageDigest.getInstance("SHA-256").digest(ja.toByteArray(Charsets.UTF_8))
+            val digest = MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8))
             return "reply-" + digest.joinToString("") { "%02x".format(it) }.take(12) + ".mp3"
         }
 }

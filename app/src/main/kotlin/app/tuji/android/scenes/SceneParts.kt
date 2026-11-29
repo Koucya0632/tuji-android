@@ -358,7 +358,7 @@ internal fun ScreenMockView(screen: ScreenMock, tried: Set<String>, correctId: S
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
-                                    button.ja,
+                                    button.text,
                                     style = TujiType.bodyStrong,
                                     color = if (isCorrect) TujiColor.Paper else MachineColor.Bezel,
                                     textAlign = TextAlign.Center,

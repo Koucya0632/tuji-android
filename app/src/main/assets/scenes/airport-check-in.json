@@ -1,7 +1,12 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "airport-check-in",
   "revision": 1,
+  "destination": "japan",
+  "audience": {
+    "primary": "travel",
+    "also": []
+  },
   "access": "lifetime",
   "title": {
     "zh-Hant": "機場報到櫃台",
@@ -87,7 +92,7 @@
         }
       ],
       "response": {
-        "ja": "はい、お願いします",
+        "text": "はい、お願いします",
         "audio": "airport-check-in.passport.response.mp3",
         "voice": "Orus"
       },
@@ -174,7 +179,7 @@
         }
       ],
       "response": {
-        "ja": "一つです／ありません",
+        "text": "一つです／ありません",
         "audio": "airport-check-in.checked-bags.response.mp3",
         "voice": "Orus"
       },
@@ -262,7 +267,7 @@
         }
       ],
       "response": {
-        "ja": "入っていません／入っています",
+        "text": "入っていません／入っています",
         "audio": "airport-check-in.dangerous-goods.response.mp3",
         "voice": "Orus"
       },
@@ -348,7 +353,7 @@
         }
       ],
       "response": {
-        "ja": "ありません／あります",
+        "text": "ありません／あります",
         "audio": "airport-check-in.fragile.response.mp3",
         "voice": "Orus"
       },
@@ -432,7 +437,7 @@
         }
       ],
       "response": {
-        "ja": "窓側で／どちらでも大丈夫です",
+        "text": "窓側で／どちらでも大丈夫です",
         "audio": "airport-check-in.seat.response.mp3",
         "voice": "Orus"
       },
@@ -466,19 +471,19 @@
             "buttons": [
               {
                 "choiceId": "flight",
-                "ja": "便名 123便"
+                "text": "便名 123便"
               },
               {
                 "choiceId": "gate",
-                "ja": "搭乗口 12"
+                "text": "搭乗口 12"
               },
               {
                 "choiceId": "boarding",
-                "ja": "搭乗開始 10:05"
+                "text": "搭乗開始 10:05"
               },
               {
                 "choiceId": "seat",
-                "ja": "座席 23A"
+                "text": "座席 23A"
               }
             ]
           },
@@ -498,19 +503,19 @@
             "buttons": [
               {
                 "choiceId": "seat",
-                "ja": "座席 SEAT 23A"
+                "text": "座席 SEAT 23A"
               },
               {
                 "choiceId": "gate",
-                "ja": "搭乗口 GATE 12"
+                "text": "搭乗口 GATE 12"
               },
               {
                 "choiceId": "boarding",
-                "ja": "搭乗開始 BOARDING 10:05"
+                "text": "搭乗開始 BOARDING 10:05"
               },
               {
                 "choiceId": "flight",
-                "ja": "便名 FLIGHT 123"
+                "text": "便名 FLIGHT 123"
               }
             ]
           },
@@ -530,19 +535,19 @@
             "buttons": [
               {
                 "choiceId": "boarding",
-                "ja": "搭乗開始時刻 10:05"
+                "text": "搭乗開始時刻 10:05"
               },
               {
                 "choiceId": "seat",
-                "ja": "座席番号 23A"
+                "text": "座席番号 23A"
               },
               {
                 "choiceId": "flight",
-                "ja": "123便"
+                "text": "123便"
               },
               {
                 "choiceId": "gate",
-                "ja": "搭乗ゲート 12"
+                "text": "搭乗ゲート 12"
               }
             ]
           },
@@ -588,7 +593,7 @@
         }
       ],
       "response": {
-        "ja": "12番ですね、わかりました",
+        "text": "12番ですね、わかりました",
         "audio": "airport-check-in.gate.response.mp3",
         "voice": "Orus"
       },
@@ -638,7 +643,7 @@
         "replies": [
           {
             "id": "ok",
-            "ja": "はい、お願いします",
+            "text": "はい、お願いします",
             "meaning": {
               "zh-Hant": "好，麻煩了（遞出護照）",
               "zh-Hans": "好，麻烦了（递出护照）",
@@ -653,7 +658,7 @@
           },
           {
             "id": "none",
-            "ja": "持っていません",
+            "text": "持っていません",
             "meaning": {
               "zh-Hant": "沒有帶",
               "zh-Hans": "没有带",
@@ -668,7 +673,7 @@
           },
           {
             "id": "window",
-            "ja": "窓側で",
+            "text": "窓側で",
             "meaning": {
               "zh-Hant": "靠窗",
               "zh-Hans": "靠窗",
@@ -688,7 +693,7 @@
         "replies": [
           {
             "id": "one",
-            "ja": "一つです",
+            "text": "一つです",
             "meaning": {
               "zh-Hant": "一件",
               "zh-Hans": "一件",
@@ -703,7 +708,7 @@
           },
           {
             "id": "none",
-            "ja": "ありません",
+            "text": "ありません",
             "meaning": {
               "zh-Hant": "沒有",
               "zh-Hans": "没有",
@@ -718,7 +723,7 @@
           },
           {
             "id": "window",
-            "ja": "窓側で",
+            "text": "窓側で",
             "meaning": {
               "zh-Hant": "靠窗",
               "zh-Hans": "靠窗",
@@ -738,7 +743,7 @@
         "replies": [
           {
             "id": "no",
-            "ja": "入っていません",
+            "text": "入っていません",
             "meaning": {
               "zh-Hant": "沒有放",
               "zh-Hans": "没有放",
@@ -753,7 +758,7 @@
           },
           {
             "id": "yes",
-            "ja": "入っています",
+            "text": "入っています",
             "meaning": {
               "zh-Hant": "有放",
               "zh-Hans": "有放",
@@ -768,7 +773,7 @@
           },
           {
             "id": "one",
-            "ja": "一つです",
+            "text": "一つです",
             "meaning": {
               "zh-Hant": "一件",
               "zh-Hans": "一件",
@@ -795,7 +800,7 @@
         "replies": [
           {
             "id": "no",
-            "ja": "ありません",
+            "text": "ありません",
             "meaning": {
               "zh-Hant": "沒有",
               "zh-Hans": "没有",
@@ -810,7 +815,7 @@
           },
           {
             "id": "yes",
-            "ja": "あります",
+            "text": "あります",
             "meaning": {
               "zh-Hant": "有",
               "zh-Hans": "有",
@@ -825,7 +830,7 @@
           },
           {
             "id": "window",
-            "ja": "窓側で",
+            "text": "窓側で",
             "meaning": {
               "zh-Hant": "靠窗",
               "zh-Hans": "靠窗",
@@ -845,7 +850,7 @@
         "replies": [
           {
             "id": "window",
-            "ja": "窓側で",
+            "text": "窓側で",
             "meaning": {
               "zh-Hant": "靠窗",
               "zh-Hans": "靠窗",
@@ -860,7 +865,7 @@
           },
           {
             "id": "aisle",
-            "ja": "通路側で",
+            "text": "通路側で",
             "meaning": {
               "zh-Hant": "靠走道",
               "zh-Hans": "靠过道",
@@ -875,7 +880,7 @@
           },
           {
             "id": "none",
-            "ja": "ありません",
+            "text": "ありません",
             "meaning": {
               "zh-Hant": "沒有",
               "zh-Hans": "没有",

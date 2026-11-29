@@ -16,13 +16,13 @@ class ScenePracticeTest {
          "phrasings":[${phrasing("$id.p1", "first")},${phrasing("$id.p2", "review")},${phrasing("$id.p3", "review", "fast", true)},${phrasing("$id.p4", "review")}],
          "choices":[{"id":"a","text":{"zh-Hant":"a","zh-Hans":"a","en":"a"},"correct":true},
                     {"id":"b","text":{"zh-Hant":"b","zh-Hans":"b","en":"b"},"correct":false}],
-         "response":{"ja":"お願いします","audio":null,"voice":null},
+         "response":{"text":"お願いします","audio":null,"voice":null},
          "explanation":{"zh-Hant":"e","zh-Hans":"e","en":"e"},"wordIds":[]}
     """.trimIndent()
 
     private val scene: PracticeScene = SceneCatalog.json.decodeFromString(
         PracticeScene.serializer(),
-        """{"schemaVersion":2,"id":"s","revision":1,"access":"free",
+        """{"schemaVersion":3,"id":"s","revision":1,"destination":"japan","audience":{"primary":"travel"},"access":"free",
             "title":{"zh-Hant":"t","zh-Hans":"t","en":"t"},"summary":{"zh-Hant":"s","zh-Hans":"s","en":"s"},
             "questions":[${listOf("s.q0", "s.q1", "s.q2").joinToString(",") { question(it) }}]}""",
     )

@@ -169,7 +169,7 @@ private fun StagedQuestion(
     val tried = (phase as? QuestionPhase.AnsweredWrong)?.tried.orEmpty()
     fun play(spoken: SpokenLine, rate: Float = 1f) {
         line = spoken
-        scenes.play(spoken, rate)
+        scenes.play(spoken, scene, rate)
     }
     LaunchedEffect(entered) {
         if ((entered || route == null) && line == null) step.phrasing.spoken?.let { play(it) }
@@ -240,7 +240,7 @@ private fun StagedQuestion(
                                         .border(3.dp, if (missed) TujiColor.Alert else TujiColor.Paper2)
                                         .tujiClickable(enabled = !missed) {
                                             chosen = reply
-                                            if (reply.isSpoken) scenes.say(reply)
+                                            if (reply.isSpoken) scenes.say(reply, scene)
                                             session.reply(reply)
                                         }
                                         .padding(horizontal = TujiSpace.S3, vertical = TujiSpace.S2),
@@ -248,7 +248,7 @@ private fun StagedQuestion(
                                 ) {
                                     val ink = if (missed) TujiColor.Ink3 else TujiColor.Ink
                                     if (reply.isSpoken) {
-                                        Text(reply.ja, style = TujiType.h3, color = ink)
+                                        Text(reply.text, style = TujiType.h3, color = ink)
                                         Text(reply.meaning.resolved(language), style = TujiType.bodySm, color = TujiColor.Ink2)
                                     } else {
                                         Text(reply.meaning.resolved(language), style = TujiType.h3, color = ink)
@@ -310,8 +310,8 @@ private fun StagedQuestion(
                     SceneWordList(related, onOpenWord)
                     Row(Modifier.defaultMinSize(minHeight = 44.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TujiSpace.S2)) {
                         Text(stringResource(R.string.scene_you_can_say), style = TujiType.label, color = TujiColor.Ink3)
-                        Box(Modifier.weight(1f)) { GlossedLine(question.response.ja, scene.gloss(question.response.ja), TujiType.bodyStrong) { glossed = it } }
-                        if (question.response.clip != null) ScenePlayButton(stringResource(R.string.scene_play_response), { scenes.play(question.response) }, filled = false)
+                        Box(Modifier.weight(1f)) { GlossedLine(question.response.text, scene.gloss(question.response.text), TujiType.bodyStrong) { glossed = it } }
+                        if (question.response.clip != null) ScenePlayButton(stringResource(R.string.scene_play_response), { scenes.play(question.response, scene) }, filled = false)
                     }
                     val last = session.position?.let { it.first == it.second } ?: true
                     SceneCall(stringResource(if (last) R.string.scene_see_result else R.string.scene_next), { session.next() })

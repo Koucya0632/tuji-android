@@ -38,6 +38,7 @@ import app.tuji.android.core.design.TujiNavBar
 import app.tuji.android.core.design.TujiSpace
 import app.tuji.android.core.design.TujiType
 import app.tuji.android.core.design.tujiClickable
+import app.tuji.android.core.model.Destination
 import app.tuji.android.core.model.UiLanguage
 import app.tuji.android.core.scenes.GlossToken
 import app.tuji.android.core.scenes.LocalDay
@@ -66,9 +67,9 @@ internal fun sceneStatusText(scene: PracticeScene, status: SceneStatus, book: Sc
 // MARK: - 場面練習 list
 
 @Composable
-fun SceneListScreen(scenes: Scenes, language: UiLanguage, isMember: Boolean, onBack: () -> Unit, onOpen: (SceneId) -> Unit) {
+fun SceneListScreen(scenes: Scenes, destination: Destination, language: UiLanguage, isMember: Boolean, onBack: () -> Unit, onOpen: (SceneId) -> Unit) {
     val book by scenes.progress.book.collectAsState()
-    val catalog = scenes.catalog
+    val catalog = scenes.catalog.scenesIn(destination)
     var filter by rememberSaveable { mutableStateOf<String?>(null) }
     val today = LocalDay.today()
     Column(Modifier.fillMaxSize().background(TujiColor.Paper)) {
@@ -267,16 +268,16 @@ private fun LookRow(
             if (line != null) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TujiSpace.S2)) {
                     Box(Modifier.weight(1f)) { GlossedLine(line.text, scene.gloss(line.text), TujiType.h3, onPick) }
-                    ScenePlayButton(stringResource(R.string.scene_play), { scenes.play(line) })
+                    ScenePlayButton(stringResource(R.string.scene_play), { scenes.play(line, scene) })
                 }
             } else {
                 question.firstPhrasing?.screen?.let { ScreenMockView(it, emptySet(), question.correctChoice?.id, null) }
             }
             Row(Modifier.defaultMinSize(minHeight = 44.dp).padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TujiSpace.S2)) {
                 Text(stringResource(R.string.scene_response), style = TujiType.label, color = TujiColor.Ink3, modifier = Modifier.width(28.dp))
-                Box(Modifier.weight(1f)) { GlossedLine(question.response.ja, scene.gloss(question.response.ja), TujiType.bodyStrong, onPick) }
+                Box(Modifier.weight(1f)) { GlossedLine(question.response.text, scene.gloss(question.response.text), TujiType.bodyStrong, onPick) }
                 if (question.response.clip != null) {
-                    ScenePlayButton(stringResource(R.string.scene_play_response), { scenes.play(question.response) }, filled = false)
+                    ScenePlayButton(stringResource(R.string.scene_play_response), { scenes.play(question.response, scene) }, filled = false)
                 }
             }
             if (question.kind == SceneQuestion.Kind.Screen) {

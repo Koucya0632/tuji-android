@@ -92,6 +92,7 @@ import app.tuji.android.core.design.rememberReduceMotion
 import app.tuji.android.core.design.rememberTujiHaptics
 import app.tuji.android.core.model.CheckInDecision
 import app.tuji.android.core.model.LaunchAccountState
+import app.tuji.android.core.model.destination
 import app.tuji.android.core.model.LaunchContext
 import app.tuji.android.core.model.LaunchDestination
 import app.tuji.android.core.model.LaunchRouting
@@ -120,7 +121,6 @@ import app.tuji.android.onboarding.LearningDirectionScreen
 import app.tuji.android.reminders.ReminderTexts
 import app.tuji.android.scenes.SceneHost
 import app.tuji.android.scenes.SceneProgressAccount
-import app.tuji.android.scenes.hasScenes
 import app.tuji.android.scenes.sceneTodayCard
 import app.tuji.android.spike.FuriganaSpikeScreen
 import app.tuji.android.study.StudySessionHost
@@ -801,7 +801,7 @@ private fun SignedInScreens(
     // below report where they are; the overlay reads that and nothing else in
     // the shell knows the tour exists.
     val anchors = rememberTourAnchors()
-    val tour = remember(direction) { FeatureTourFlow.forDirection(direction.hasScenes) }
+    val tour = remember(direction) { FeatureTourFlow.forDestination(direction.destination) }
     var tourStep by remember { mutableStateOf<Int?>(null) }
     // Mirrors of the store, which is a preference and not state the shell
     // recomposes for.

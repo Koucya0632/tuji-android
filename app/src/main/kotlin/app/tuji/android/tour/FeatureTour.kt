@@ -1,6 +1,7 @@
 package app.tuji.android.tour
 
 import app.tuji.android.AppRoute
+import app.tuji.android.core.model.Destination
 
 /** What a step points at. Screens mark themselves with `Modifier.tourAnchor`. */
 enum class TourTarget {
@@ -107,17 +108,22 @@ class FeatureTourFlow(
          */
         val tabAfterFinishing: AppRoute.Tab = AppRoute.Today
 
-        /** The scene the Japanese tour opens: free, and the one every trip starts with. */
-        const val TRIAL_SCENE = "konbini-checkout"
+        /**
+         * The scene the tour opens: free, and the one every trip starts with.
+         * None is picked for Australia yet, so its tour leaves 場面 out.
+         */
+        fun trialScene(destination: Destination): String? = when (destination) {
+            Destination.JAPAN -> "konbini-checkout"
+            Destination.AUSTRALIA -> null
+        }
 
         /**
-         * The tour for a learning direction. A Japanese learner has 場面練習,
-         * which is what a new user should try first: the tour opens on the
-         * scene card and closes in the free 便利商店結帳, with the word steps
-         * after it (tuji-ios `TourStep.sceneSteps`).
+         * The tour for a 地區. One with a 場面 to try opens on the scene card
+         * and closes in that scene, with the word steps after it (tuji-ios
+         * `TourStep.sceneSteps`).
          */
-        fun forDirection(hasScenes: Boolean): FeatureTourFlow {
-            if (!hasScenes) return FeatureTourFlow()
+        fun forDestination(destination: Destination): FeatureTourFlow {
+            val trial = trialScene(destination) ?: return FeatureTourFlow()
             val words = SCRIPT
             return FeatureTourFlow(
                 steps = listOf(
@@ -127,7 +133,7 @@ class FeatureTourFlow(
                     words[2].copy(id = 3),
                     TourStep(4, AppRoute.Today, null, null, TourCutoutShape.Square, TourLine.TryScene),
                 ),
-                routeAfterFinishing = app.tuji.android.SceneRoute.Practice(TRIAL_SCENE),
+                routeAfterFinishing = app.tuji.android.SceneRoute.Practice(trial),
             )
         }
 

@@ -1,7 +1,12 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "car-rental",
   "revision": 1,
+  "destination": "japan",
+  "audience": {
+    "primary": "travel",
+    "also": []
+  },
   "access": "lifetime",
   "title": {
     "zh-Hant": "租車取車",
@@ -87,7 +92,7 @@
         }
       ],
       "response": {
-        "ja": "予約の画面はこちらです",
+        "text": "予約の画面はこちらです",
         "audio": "car-rental.reservation.response.mp3",
         "voice": "Orus"
       },
@@ -172,7 +177,7 @@
         }
       ],
       "response": {
-        "ja": "はい、こちらです",
+        "text": "はい、こちらです",
         "audio": "car-rental.licence.response.mp3",
         "voice": "Orus"
       },
@@ -210,15 +215,15 @@
             "buttons": [
               {
                 "choiceId": "none",
-                "ja": "加入しない"
+                "text": "加入しない"
               },
               {
                 "choiceId": "cdw",
-                "ja": "免責補償のみ"
+                "text": "免責補償のみ"
               },
               {
                 "choiceId": "full",
-                "ja": "免責補償＋NOC補償"
+                "text": "免責補償＋NOC補償"
               }
             ]
           },
@@ -238,15 +243,15 @@
             "buttons": [
               {
                 "choiceId": "full",
-                "ja": "安心パック（免責補償＋NOC補償）"
+                "text": "安心パック（免責補償＋NOC補償）"
               },
               {
                 "choiceId": "cdw",
-                "ja": "免責補償"
+                "text": "免責補償"
               },
               {
                 "choiceId": "none",
-                "ja": "補償なし"
+                "text": "補償なし"
               }
             ]
           },
@@ -265,15 +270,15 @@
             "buttons": [
               {
                 "choiceId": "cdw",
-                "ja": "免責補償に加入する"
+                "text": "免責補償に加入する"
               },
               {
                 "choiceId": "full",
-                "ja": "NOC補償も付ける"
+                "text": "NOC補償も付ける"
               },
               {
                 "choiceId": "none",
-                "ja": "加入しない"
+                "text": "加入しない"
               }
             ]
           },
@@ -310,7 +315,7 @@
         }
       ],
       "response": {
-        "ja": "これでお願いします",
+        "text": "これでお願いします",
         "audio": "car-rental.coverage.response.mp3",
         "voice": "Orus"
       },
@@ -394,7 +399,7 @@
         }
       ],
       "response": {
-        "ja": "持っていません。お願いします／大丈夫です",
+        "text": "持っていません。お願いします／大丈夫です",
         "audio": "car-rental.etc-card.response.mp3",
         "voice": "Orus"
       },
@@ -428,15 +433,15 @@
             "buttons": [
               {
                 "choiceId": "add",
-                "ja": "傷を追加"
+                "text": "傷を追加"
               },
               {
                 "choiceId": "sign",
-                "ja": "確認してサイン"
+                "text": "確認してサイン"
               },
               {
                 "choiceId": "back",
-                "ja": "戻る"
+                "text": "戻る"
               }
             ]
           },
@@ -456,15 +461,15 @@
             "buttons": [
               {
                 "choiceId": "sign",
-                "ja": "確認しました"
+                "text": "確認しました"
               },
               {
                 "choiceId": "add",
-                "ja": "傷を追加する"
+                "text": "傷を追加する"
               },
               {
                 "choiceId": "back",
-                "ja": "やり直す"
+                "text": "やり直す"
               }
             ]
           },
@@ -484,15 +489,15 @@
             "buttons": [
               {
                 "choiceId": "back",
-                "ja": "前に戻る"
+                "text": "前に戻る"
               },
               {
                 "choiceId": "add",
-                "ja": "ほかの傷を記入"
+                "text": "ほかの傷を記入"
               },
               {
                 "choiceId": "sign",
-                "ja": "サインする"
+                "text": "サインする"
               }
             ]
           },
@@ -529,7 +534,7 @@
         }
       ],
       "response": {
-        "ja": "大丈夫です",
+        "text": "大丈夫です",
         "audio": "car-rental.damage-check.response.mp3",
         "voice": "Orus"
       },
@@ -615,7 +620,7 @@
         }
       ],
       "response": {
-        "ja": "わかりました",
+        "text": "わかりました",
         "audio": "car-rental.full-tank.response.mp3",
         "voice": "Orus"
       },
@@ -699,7 +704,7 @@
         }
       ],
       "response": {
-        "ja": "はい、大丈夫です",
+        "text": "はい、大丈夫です",
         "audio": "car-rental.return-time.response.mp3",
         "voice": "Orus"
       },
@@ -747,7 +752,7 @@
         "replies": [
           {
             "id": "screen",
-            "ja": "予約の画面はこちらです",
+            "text": "予約の画面はこちらです",
             "meaning": {
               "zh-Hant": "這是預約畫面",
               "zh-Hans": "这是预约页面",
@@ -762,7 +767,7 @@
           },
           {
             "id": "none",
-            "ja": "予約していません",
+            "text": "予約していません",
             "meaning": {
               "zh-Hant": "沒有預約",
               "zh-Hans": "没有预约",
@@ -777,7 +782,7 @@
           },
           {
             "id": "no-etc",
-            "ja": "持っていません。お願いします",
+            "text": "持っていません。お願いします",
             "meaning": {
               "zh-Hant": "沒有，麻煩借我",
               "zh-Hans": "没有，麻烦借我",
@@ -797,7 +802,7 @@
         "replies": [
           {
             "id": "here",
-            "ja": "はい、こちらです",
+            "text": "はい、こちらです",
             "meaning": {
               "zh-Hant": "好，在這裡",
               "zh-Hans": "好，在这里",
@@ -812,7 +817,7 @@
           },
           {
             "id": "none",
-            "ja": "持っていません",
+            "text": "持っていません",
             "meaning": {
               "zh-Hant": "沒有帶",
               "zh-Hans": "没有带",
@@ -827,7 +832,7 @@
           },
           {
             "id": "ok",
-            "ja": "わかりました",
+            "text": "わかりました",
             "meaning": {
               "zh-Hant": "知道了",
               "zh-Hans": "知道了",
@@ -855,7 +860,7 @@
         "replies": [
           {
             "id": "borrow",
-            "ja": "持っていません。お願いします",
+            "text": "持っていません。お願いします",
             "meaning": {
               "zh-Hant": "沒有，麻煩借我",
               "zh-Hans": "没有，麻烦借我",
@@ -870,7 +875,7 @@
           },
           {
             "id": "no",
-            "ja": "大丈夫です",
+            "text": "大丈夫です",
             "meaning": {
               "zh-Hant": "不用了",
               "zh-Hans": "不用了",
@@ -885,7 +890,7 @@
           },
           {
             "id": "screen",
-            "ja": "予約の画面はこちらです",
+            "text": "予約の画面はこちらです",
             "meaning": {
               "zh-Hant": "這是預約畫面",
               "zh-Hans": "这是预约页面",
@@ -913,7 +918,7 @@
         "replies": [
           {
             "id": "ok",
-            "ja": "わかりました",
+            "text": "わかりました",
             "meaning": {
               "zh-Hant": "知道了",
               "zh-Hans": "知道了",
@@ -928,7 +933,7 @@
           },
           {
             "id": "no",
-            "ja": "いりません",
+            "text": "いりません",
             "meaning": {
               "zh-Hant": "不需要",
               "zh-Hans": "不需要",
@@ -943,7 +948,7 @@
           },
           {
             "id": "no-etc",
-            "ja": "持っていません。お願いします",
+            "text": "持っていません。お願いします",
             "meaning": {
               "zh-Hant": "沒有，麻煩借我",
               "zh-Hans": "没有，麻烦借我",
@@ -971,7 +976,7 @@
         "replies": [
           {
             "id": "ok",
-            "ja": "はい、大丈夫です",
+            "text": "はい、大丈夫です",
             "meaning": {
               "zh-Hant": "好，沒問題",
               "zh-Hans": "好，没问题",
@@ -986,7 +991,7 @@
           },
           {
             "id": "4th",
-            "ja": "四日でお願いします",
+            "text": "四日でお願いします",
             "meaning": {
               "zh-Hant": "改成 4 號",
               "zh-Hans": "改成 4 号",
@@ -1001,7 +1006,7 @@
           },
           {
             "id": "understood",
-            "ja": "わかりました",
+            "text": "わかりました",
             "meaning": {
               "zh-Hant": "知道了",
               "zh-Hans": "知道了",

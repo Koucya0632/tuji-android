@@ -1,7 +1,12 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "clothing-store",
   "revision": 1,
+  "destination": "japan",
+  "audience": {
+    "primary": "travel",
+    "also": []
+  },
   "access": "lifetime",
   "title": {
     "zh-Hant": "服飾店試穿與結帳",
@@ -87,7 +92,7 @@
         }
       ],
       "response": {
-        "ja": "見ているだけです",
+        "text": "見ているだけです",
         "audio": "clothing-store.looking.response.mp3",
         "voice": "Orus"
       },
@@ -173,7 +178,7 @@
         }
       ],
       "response": {
-        "ja": "三点です",
+        "text": "三点です",
         "audio": "clothing-store.item-count.response.mp3",
         "voice": "Orus"
       },
@@ -259,7 +264,7 @@
         }
       ],
       "response": {
-        "ja": "はい",
+        "text": "はい",
         "audio": "clothing-store.shoes.response.mp3",
         "voice": "Orus"
       },
@@ -343,7 +348,7 @@
         }
       ],
       "response": {
-        "ja": "ちょうどいいです／ちょっと小さいです",
+        "text": "ちょうどいいです／ちょっと小さいです",
         "audio": "clothing-store.fit.response.mp3",
         "voice": "Orus"
       },
@@ -429,7 +434,7 @@
         }
       ],
       "response": {
-        "ja": "自宅用で／プレゼントで",
+        "text": "自宅用で／プレゼントで",
         "audio": "clothing-store.gift.response.mp3",
         "voice": "Orus"
       },
@@ -513,7 +518,7 @@
         }
       ],
       "response": {
-        "ja": "大丈夫です／お願いします",
+        "text": "大丈夫です／お願いします",
         "audio": "clothing-store.bag.response.mp3",
         "voice": "Orus"
       },
@@ -597,7 +602,7 @@
         }
       ],
       "response": {
-        "ja": "はい、一括で",
+        "text": "はい、一括で",
         "audio": "clothing-store.lump-sum.response.mp3",
         "voice": "Orus"
       },
@@ -645,7 +650,7 @@
         "replies": [
           {
             "id": "browsing",
-            "ja": "見ているだけです",
+            "text": "見ているだけです",
             "meaning": {
               "zh-Hant": "只是看看",
               "zh-Hans": "只是看看",
@@ -660,7 +665,7 @@
           },
           {
             "id": "shirt",
-            "ja": "シャツを探しています",
+            "text": "シャツを探しています",
             "meaning": {
               "zh-Hant": "我在找襯衫",
               "zh-Hans": "我在找衬衫",
@@ -675,7 +680,7 @@
           },
           {
             "id": "three",
-            "ja": "三点です",
+            "text": "三点です",
             "meaning": {
               "zh-Hant": "三件",
               "zh-Hans": "三件",
@@ -695,7 +700,7 @@
         "replies": [
           {
             "id": "three",
-            "ja": "三点です",
+            "text": "三点です",
             "meaning": {
               "zh-Hant": "三件",
               "zh-Hans": "三件",
@@ -710,7 +715,7 @@
           },
           {
             "id": "two",
-            "ja": "二点です",
+            "text": "二点です",
             "meaning": {
               "zh-Hant": "兩件",
               "zh-Hans": "两件",
@@ -725,7 +730,7 @@
           },
           {
             "id": "fits",
-            "ja": "ちょうどいいです",
+            "text": "ちょうどいいです",
             "meaning": {
               "zh-Hant": "剛好",
               "zh-Hans": "正好",
@@ -751,7 +756,7 @@
         "replies": [
           {
             "id": "yes",
-            "ja": "はい",
+            "text": "はい",
             "meaning": {
               "zh-Hant": "好",
               "zh-Hans": "好",
@@ -766,7 +771,7 @@
           },
           {
             "id": "keep-on",
-            "ja": "このままでいいですか",
+            "text": "このままでいいですか",
             "meaning": {
               "zh-Hant": "穿著鞋可以嗎",
               "zh-Hans": "穿着鞋可以吗",
@@ -781,7 +786,7 @@
           },
           {
             "id": "for-me",
-            "ja": "自宅用で",
+            "text": "自宅用で",
             "meaning": {
               "zh-Hant": "自己用",
               "zh-Hans": "自己用",
@@ -801,7 +806,7 @@
         "replies": [
           {
             "id": "fits",
-            "ja": "ちょうどいいです",
+            "text": "ちょうどいいです",
             "meaning": {
               "zh-Hant": "剛好",
               "zh-Hans": "正好",
@@ -816,7 +821,7 @@
           },
           {
             "id": "small",
-            "ja": "ちょっと小さいです",
+            "text": "ちょっと小さいです",
             "meaning": {
               "zh-Hant": "有點小",
               "zh-Hans": "有点小",
@@ -831,7 +836,7 @@
           },
           {
             "id": "lump",
-            "ja": "はい、一括で",
+            "text": "はい、一括で",
             "meaning": {
               "zh-Hant": "對，一次付清",
               "zh-Hans": "对，一次付清",
@@ -851,7 +856,7 @@
         "replies": [
           {
             "id": "for-me",
-            "ja": "自宅用で",
+            "text": "自宅用で",
             "meaning": {
               "zh-Hant": "自己用",
               "zh-Hans": "自己用",
@@ -866,7 +871,7 @@
           },
           {
             "id": "gift",
-            "ja": "プレゼントで",
+            "text": "プレゼントで",
             "meaning": {
               "zh-Hant": "送人的",
               "zh-Hans": "送人的",
@@ -881,7 +886,7 @@
           },
           {
             "id": "fits",
-            "ja": "ちょうどいいです",
+            "text": "ちょうどいいです",
             "meaning": {
               "zh-Hant": "剛好",
               "zh-Hans": "正好",
@@ -901,7 +906,7 @@
         "replies": [
           {
             "id": "no",
-            "ja": "大丈夫です",
+            "text": "大丈夫です",
             "meaning": {
               "zh-Hant": "不用了",
               "zh-Hans": "不用了",
@@ -916,7 +921,7 @@
           },
           {
             "id": "yes",
-            "ja": "お願いします",
+            "text": "お願いします",
             "meaning": {
               "zh-Hant": "麻煩了（要袋子）",
               "zh-Hans": "麻烦了（要袋子）",
@@ -931,7 +936,7 @@
           },
           {
             "id": "for-me",
-            "ja": "自宅用で",
+            "text": "自宅用で",
             "meaning": {
               "zh-Hant": "自己用",
               "zh-Hans": "自己用",
@@ -951,7 +956,7 @@
         "replies": [
           {
             "id": "lump",
-            "ja": "はい、一括で",
+            "text": "はい、一括で",
             "meaning": {
               "zh-Hant": "對，一次付清",
               "zh-Hans": "对，一次付清",
@@ -966,7 +971,7 @@
           },
           {
             "id": "two",
-            "ja": "二回で",
+            "text": "二回で",
             "meaning": {
               "zh-Hant": "分兩次",
               "zh-Hans": "分两次",
@@ -981,7 +986,7 @@
           },
           {
             "id": "no",
-            "ja": "大丈夫です",
+            "text": "大丈夫です",
             "meaning": {
               "zh-Hant": "不用了",
               "zh-Hans": "不用了",
