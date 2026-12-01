@@ -107,14 +107,34 @@ class ScenePracticeTest {
         assertNull(session.chosenReply(1))
     }
 
-    @Test fun `asking again plays an unheard phrasing and marks it heard`() {
+    @Test fun `asking again keeps the hardest phrasing for the review`() {
         val store = store()
         val session = ScenePracticeSession(scene, store, today = { nov8 })
         assertEquals("s.q0.p2.mp3", session.askAgain()?.audio)
-        assertEquals("s.q0.p3.mp3", session.askAgain()?.audio)
         assertEquals("s.q0.p4.mp3", session.askAgain()?.audio)
-        assertNull(session.askAgain())
-        assertEquals(3, store.book.value.progress(SceneQuestionId("s.q0")).usedPhrasingIds.size)
+        assertEquals("s.q0.p2.mp3", session.askAgain()?.audio)
+        assertEquals(
+            setOf(PhrasingId("s.q0.p2"), PhrasingId("s.q0.p4")),
+            store.book.value.progress(SceneQuestionId("s.q0")).usedPhrasingIds,
+        )
+        session.answer("a")
+        val review = ScenePractice.plan(scene, store.book.value, nov9).first { it.questionIndex == 0 }
+        assertEquals(PracticeMode.Review, review.mode)
+        assertEquals("s.q0.p3", review.phrasing.id.raw)
+    }
+
+    @Test fun `a review may ask for every phrasing left`() {
+        val store = store()
+        ScenePracticeSession(scene, store, today = { nov8 }).answer("a")
+        val review = ScenePracticeSession(scene, store, today = { nov9 })
+        while (review.currentQuestion?.id?.raw != "s.q0") {
+            review.answer("a")
+            review.next()
+        }
+        assertEquals("s.q0.p3", review.currentStep?.phrasing?.id?.raw)
+        assertEquals("s.q0.p2.mp3", review.askAgain()?.audio)
+        assertEquals("s.q0.p4.mp3", review.askAgain()?.audio)
+        assertEquals("s.q0.p1.mp3", review.askAgain()?.audio)
     }
 
     @Test fun `status walks not started, in progress, review due, complete`() {
