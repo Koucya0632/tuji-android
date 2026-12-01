@@ -60,7 +60,10 @@ internal fun sceneStatusText(scene: PracticeScene, status: SceneStatus, book: Sc
     SceneStatus.NotStarted -> stringResource(R.string.scene_count_minutes, scene.practiceCount, scene.minutes)
     is SceneStatus.InProgress -> stringResource(R.string.scene_at_question, scene.resumeNumber(book))
     is SceneStatus.ReviewDue -> stringResource(R.string.scene_review_today)
-    is SceneStatus.ReviewLater -> stringResource(R.string.scene_review_tomorrow)
+    is SceneStatus.ReviewLater -> {
+        val days = LocalDay.today().daysUntil(status.due)
+        if (days <= 1) stringResource(R.string.scene_review_tomorrow) else stringResource(R.string.scene_review_in_days, days)
+    }
     SceneStatus.Complete -> stringResource(R.string.scene_reviewed_all)
 }
 

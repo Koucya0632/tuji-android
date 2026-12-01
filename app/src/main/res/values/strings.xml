@@ -1202,6 +1202,8 @@
     <string name="scene_at_question">Up to question %1$d</string>
     <string name="scene_review_today">Today\'s review</string>
     <string name="scene_review_tomorrow">Review tomorrow</string>
+    <string name="scene_review_in_days">Review in %1$d days</string>
+    <string name="scene_back_tomorrow">Back tomorrow: %1$d</string>
     <string name="scene_reviewed_all">Reviewed</string>
     <string name="scene_lifetime">Lifetime Membership</string>
     <string name="scene_start">Start</string>

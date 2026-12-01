@@ -1,6 +1,7 @@
 package app.tuji.android.core.scenes
 
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -11,7 +12,9 @@ import kotlinx.serialization.encoding.Encoder
 
 // Where one account stands on each 問句, and what to practise next.
 //
-// A 問句 goes new → awaiting review (due the next local day) → reviewed, once.
+// A 問句 goes new → awaiting review (due the next local day) → reviewed, after
+// two reviews understood in a row: the next day, then three days on. One not
+// understood starts the two over, due the next day.
 // It is kept apart from the word SRS on purpose: a 問句 is learnt when you
 // understand it in the shop, not when a forgetting curve says so. Everything
 // here is a pure function of the progress book, the content and a day.
@@ -24,6 +27,9 @@ data class LocalDay(val date: LocalDate) : Comparable<LocalDay> {
     val day: Int get() = date.dayOfMonth
 
     fun addingDays(days: Int): LocalDay = LocalDay(date.plusDays(days.toLong()))
+
+    /** Whole days from this day to `later`. */
+    fun daysUntil(later: LocalDay): Int = ChronoUnit.DAYS.between(date, later.date).toInt()
 
     override fun compareTo(other: LocalDay): Int = date.compareTo(other.date)
 
@@ -56,8 +62,10 @@ sealed interface QuestionStage {
 @Serializable
 data class QuestionProgress(
     val stage: QuestionStage = QuestionStage.New,
-    /** Every phrasing this account has practised, so a review never repeats one. */
+    /** Every phrasing this account has practised, so a review prefers one not heard. */
     val usedPhrasingIds: Set<PhrasingId> = emptySet(),
+    /** Reviews understood in a row. A file from before this has none. */
+    val passes: Int = 0,
 )
 
 /** One account's whole 場面練習 record: the file `SceneProgressStore` keeps. */
@@ -76,7 +84,7 @@ enum class PracticeMode {
     /** Never practised. The clear phrasing, with slow playback and a transcript. */
     First,
 
-    /** Due today. A phrasing this account has not heard. */
+    /** Due today. Another phrasing: a clear one first, the hardest last. */
     Review,
 
     /** Nothing owed today; practised again without moving its stage. */
@@ -97,6 +105,12 @@ sealed interface SceneStatus {
 }
 
 object ScenePractice {
+    /** Reviews understood in a row that finish a 問句. */
+    const val PASSES_NEEDED = 2
+
+    /** Days from a review understood to the next one. */
+    const val DAYS_AFTER_PASS = 3
+
     fun mode(progress: QuestionProgress, today: LocalDay): PracticeMode = when (val stage = progress.stage) {
         QuestionStage.New -> PracticeMode.First
         is QuestionStage.AwaitingReview -> if (stage.due <= today) PracticeMode.Review else PracticeMode.Rehearsal
@@ -104,16 +118,23 @@ object ScenePractice {
     }
 
     /**
-     * First practice takes the `first` phrasing. A review takes a review phrasing
-     * this account has not used, the fast one with ambience first. A rehearsal
-     * before the review is due repeats the first phrasing, so it does not spend
-     * tomorrow's.
+     * First practice takes the `first` phrasing. The first review takes a
+     * clear review phrasing and the last one the fast phrasing with ambience;
+     * each prefers one this account has not heard, and repeats one rather than
+     * spend the other's. A rehearsal before the review is due repeats the first
+     * phrasing, so it does not spend tomorrow's.
      */
     fun phrasing(question: SceneQuestion, progress: QuestionProgress, mode: PracticeMode): Phrasing? {
         val first = question.firstPhrasing
         val usesFirst = mode == PracticeMode.First ||
             (mode == PracticeMode.Rehearsal && progress.stage !is QuestionStage.Reviewed)
         if (usesFirst) return first
+        if (mode == PracticeMode.Review) {
+            val all = question.phrasings.filter { it.role == Phrasing.Role.Review }
+            val last = progress.passes + 1 >= PASSES_NEEDED
+            val pool = all.filter { it.isHardest == last }.ifEmpty { all }
+            return pool.firstOrNull { it.id !in progress.usedPhrasingIds } ?: pool.firstOrNull() ?: first
+        }
         val reviews = question.phrasings
             .withIndex()
             .filter { it.value.role == Phrasing.Role.Review }
@@ -147,15 +168,25 @@ object ScenePractice {
         return steps.drop(start) + steps.take(start)
     }
 
-    /** The progress after `step` is answered. */
-    fun completing(progress: QuestionProgress, step: PracticeStep, today: LocalDay): QuestionProgress {
-        val used = progress.usedPhrasingIds + step.phrasing.id
-        val stage = when (step.mode) {
-            PracticeMode.First -> QuestionStage.AwaitingReview(today.addingDays(1))
-            PracticeMode.Review -> QuestionStage.Reviewed
-            PracticeMode.Rehearsal -> progress.stage
+    /**
+     * The progress after `step` is answered. `understood`: right the first time,
+     * without the subtitle or slow playback. Only a review asks for it.
+     */
+    fun completing(progress: QuestionProgress, step: PracticeStep, understood: Boolean, today: LocalDay): QuestionProgress {
+        val next = progress.copy(usedPhrasingIds = progress.usedPhrasingIds + step.phrasing.id)
+        return when (step.mode) {
+            PracticeMode.First -> next.copy(stage = QuestionStage.AwaitingReview(today.addingDays(1)))
+            PracticeMode.Review -> {
+                val passes = if (understood) progress.passes + 1 else 0
+                val stage = if (passes >= PASSES_NEEDED) {
+                    QuestionStage.Reviewed
+                } else {
+                    QuestionStage.AwaitingReview(today.addingDays(if (understood) DAYS_AFTER_PASS else 1))
+                }
+                next.copy(stage = stage, passes = passes)
+            }
+            PracticeMode.Rehearsal -> next
         }
-        return QuestionProgress(stage, used)
     }
 
     fun status(scene: PracticeScene, book: SceneProgressBook, today: LocalDay): SceneStatus {

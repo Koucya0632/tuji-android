@@ -1202,6 +1202,8 @@
     <string name="scene_at_question">練到第 %1$d 句</string>
     <string name="scene_review_today">今天複習</string>
     <string name="scene_review_tomorrow">明天複習</string>
+    <string name="scene_review_in_days">%1$d 天後複習</string>
+    <string name="scene_back_tomorrow">%1$d 句明天再複習</string>
     <string name="scene_reviewed_all">複習完了</string>
     <string name="scene_lifetime">永久會員</string>
     <string name="scene_start">開始練習</string>
