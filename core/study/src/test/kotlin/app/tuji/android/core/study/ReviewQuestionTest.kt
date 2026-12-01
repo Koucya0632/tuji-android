@@ -113,11 +113,18 @@ class ReviewQuestionTest {
     }
 
     @Test
-    fun `a rated answer settles only when it was correct`() {
-        // A wrong one goes back on the tail, so the bar must not count it.
-        val wrong = question().pick("dog", nowMs = t0 + 1_000).question
-            .applyRating(SRSRating.Again)!!
-        assertFalse(wrong.settled)
+    fun `a rated answer settles unless it was rated 重來`() {
+        // 重來 goes back on the tail, so the bar must not count it.
+        val missed = question().pick("dog", nowMs = t0 + 500).question
+            .pick("cat", nowMs = t0 + 1_000).question
+        val again = missed.applyRating(SRSRating.Again)!!
+        assertTrue(again.needsRetest)
+        assertFalse(again.settled)
+
+        // 困難 does not, even on a miss.
+        val misclicked = missed.applyRating(SRSRating.Hard)!!
+        assertFalse(misclicked.needsRetest)
+        assertTrue(misclicked.settled)
 
         val slowRight = question().pick("cat", nowMs = t0 + 9_000).question
             .applyRating(SRSRating.Hard)!!

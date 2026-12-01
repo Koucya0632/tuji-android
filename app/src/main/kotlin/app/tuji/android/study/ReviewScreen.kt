@@ -1021,7 +1021,7 @@ private fun CompleteView(
                         MasteryChangeRow(
                             item = item,
                             change = mastery[item.word.id],
-                            wasWrong = item.word.id in session.retriedIds,
+                            wasWrong = item.word.id in session.missedIds,
                             showChinese = showChinese,
                         )
                     }
