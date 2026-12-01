@@ -99,7 +99,7 @@ data class ImageChoiceOption(
 data class ReviewQuestion(
     val item: StudyQueueItem,
     /**
-     * A re-test of a word missed earlier this session. Re-tests never write SRS
+     * A re-test of a word rated 重來 earlier this session. Re-tests never write SRS
      * and never requeue again, which is why so many rules read it.
      */
     val isRetest: Boolean,
@@ -338,8 +338,8 @@ data class ReviewQuestion(
      *
      * What it hands [resolve] is **whether they got it first try**, not whether
      * this tap was right: everything downstream reads [wasCorrect] and none of
-     * it counts taps, so the rating table, the requeue and the payload stay
-     * exactly the wrong-answer path they have always been.
+     * it counts taps, so the rating table and the payload stay exactly the
+     * wrong-answer path they have always been.
      *
      * 聽句 is not on this path. Ruling out one of *two* pictures is the same act
      * as answering, so [pickImage] resolves on the first tap.
@@ -433,15 +433,25 @@ data class ReviewQuestion(
      * One rule for what used to be three increments under three different
      * conditions. A re-test settles the moment it resolves (it never requeues
      * and is never rated); anything else settles when a rating lands, and only
-     * if it was right — a wrong one goes back on the tail.
+     * if that rating does not put it back on the tail.
      */
     val settled: Boolean
         get() = when {
             phase != ReviewPhase.Review -> false
             isRetest -> true
             rated == null -> false
-            else -> wasCorrect
+            else -> !needsRetest
         }
+
+    /**
+     * Whether this word comes back once more this session.
+     *
+     * **The rating decides, not the pick.** It was `!wasCorrect`, so a miss
+     * rated 困難 — the button that says 按錯了，其實記得 — came back exactly as
+     * 重來 did and the two did the same thing.
+     */
+    val needsRetest: Boolean
+        get() = !isRetest && rated == SRSRating.Again
 
     fun markCounted(): ReviewQuestion = copy(counted = true)
 

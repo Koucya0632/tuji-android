@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The performing half. [ReviewSession] decides; this waits, writes, and tells
@@ -329,7 +330,8 @@ class ReviewViewModel(
      * the answer is already decided.
      *
      * A right answer also reads the word once. In 聽句 that cuts the sentence
-     * off, which is fine: the question is answered.
+     * off, which is fine: the question is answered. The other way round is not
+     * — see [scheduleAdvance].
      */
     private fun settled(step: ReviewSession.Step) {
         if (step.session.question?.wasCorrect == true) {
@@ -340,10 +342,27 @@ class ReviewViewModel(
         }
     }
 
+    /**
+     * Move on after [after] — later if the word is still being read and the
+     * next card would talk over it.
+     *
+     * There is one player and 聽句 plays its sentence unasked, so a 700ms flash
+     * followed by a listening card used to cut the word off halfway. The wait
+     * is on the *answered* card: heard over the next one's two pictures, the
+     * word would read as a clue. 選字 starts no audio, so the word plays on
+     * over it and nothing waits.
+     */
     private fun scheduleAdvance(after: Long) {
         beat?.cancel()
         beat = work.launch {
             if (after > 0) delay(after)
+            val reading = wordJob?.takeIf { it.isActive }
+            if (reading != null) {
+                val upcoming = prepared((current() ?: return@launch).session.advance(nowMs()))
+                if (!upcoming.finished && upcoming.question?.kind == ReviewQuestionKind.HearSentence) {
+                    withTimeoutOrNull(WORD_READING_LIMIT_MS) { reading.join() }
+                }
+            }
             val now = current() ?: return@launch
             val next = now.session.advance(nowMs())
             _state.value = if (next.finished) {
@@ -581,6 +600,10 @@ class ReviewViewModel(
         val clip = q.example?.audioUrls?.get(voice)
         val askedBy = q.item.card.id
 
+        // The sentence takes the player, and a play the player drops is never
+        // told so: the word's job would stay open for good, and the next
+        // advance would wait on a word nobody can hear.
+        stopWord()
         _state.value = studying(now.session.withQuestion(began), now.revealMode, now.flash)
 
         clipJob?.cancel()
@@ -606,12 +629,16 @@ class ReviewViewModel(
     private fun stopAudio() {
         clipJob?.cancel()
         clipJob = null
-        val speakingWord = wordJob?.isActive == true
+        stopWord()
+        audio.stop()
+    }
+
+    private fun stopWord() {
+        val speaking = wordJob?.isActive == true
         wordJob?.cancel()
         wordJob = null
         playingWord = false
-        audio.stop()
-        if (speakingWord) speech?.stop()
+        if (speaking) speech?.stop()
     }
 
     /** Which recording to ask for — the rule, not a second copy of it. */
@@ -620,6 +647,12 @@ class ReviewViewModel(
 
     private companion object {
         const val TAG = "TujiStudy"
+
+        /**
+         * How long past its beat an advance will wait for the word. A clip
+         * still downloading must not hold the session up.
+         */
+        const val WORD_READING_LIMIT_MS = 2_000L
     }
 }
 
