@@ -374,6 +374,10 @@ private fun SceneDoneScreen(
                     }
                     SceneRule()
                 }
+                val back = summary.results.count { it.comesBack }
+                if (back > 0) {
+                    Text(stringResource(R.string.scene_back_tomorrow, back), style = TujiType.label, color = TujiColor.Ink2, modifier = Modifier.padding(top = TujiSpace.S2))
+                }
             }
             if (!isMember) {
                 Column(Modifier.padding(top = 12.dp).border(1.dp, TujiColor.Rule).padding(TujiSpace.S3), verticalArrangement = Arrangement.spacedBy(12.dp)) {

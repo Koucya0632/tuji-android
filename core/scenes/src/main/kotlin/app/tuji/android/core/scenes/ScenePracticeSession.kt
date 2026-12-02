@@ -29,7 +29,13 @@ class ScenePracticeSession(
         data class Finished(val summary: Summary) : Phase
     }
 
-    data class QuestionResult(val question: SceneQuestion, val wrongTries: Int, val usedHint: Boolean = false) {
+    data class QuestionResult(
+        val question: SceneQuestion,
+        val wrongTries: Int,
+        val usedHint: Boolean = false,
+        /** A review not understood: it comes back tomorrow. */
+        val comesBack: Boolean = false,
+    ) {
         /** Worth another look on the summary: missed, or got with help. */
         val needsAnotherLook: Boolean get() = wrongTries > 0 || usedHint
     }
@@ -51,6 +57,9 @@ class ScenePracticeSession(
 
     private val wrongTries = mutableMapOf<Int, Int>()
     private val hinted = mutableSetOf<Int>()
+
+    /** Steps where the subtitle or slow playback was used: not understood. */
+    private val helped = mutableSetOf<Int>()
     private val replies = mutableMapOf<Int, String>()
 
     init {
@@ -83,11 +92,15 @@ class ScenePracticeSession(
     /** A machine run to its end. Only a finish reaches the session, once. */
     fun finish(outcome: MachineOutcome, fits: Boolean) = settle("machine:$outcome", fits)
 
-    /** Slow playback, the subtitle, or 「請再說一次」 on the 問句 on screen. */
-    fun noteHint() {
+    /** Slow playback or the subtitle on the 問句 on screen. A review answered with either is not understood. */
+    fun noteHint() = note { helped += it }
+
+    /** Marks the 問句 on screen as hinted, unless it is already answered. */
+    private fun note(also: (Int) -> Unit = {}) {
         val phase = _phase.value as? Phase.Practising ?: return
         if (phase.question is QuestionPhase.Revealed) return
         hinted += phase.step
+        also(phase.step)
     }
 
     /**
@@ -105,7 +118,8 @@ class ScenePracticeSession(
         val unheard = ordered.filter { it.id !in heard }
         val spendable = if (reviewAhead(step, question)) unheard.dropLast(1) else unheard
         val phrasing = spendable.firstOrNull() ?: ordered.firstOrNull { it.id in heard } ?: return null
-        noteHint()
+        // Asking again is what one does in the shop: a hint, not a miss.
+        note()
         store.update { book ->
             val progress = book.progress(question.id)
             book.copy(questions = book.questions + (question.id to progress.copy(usedPhrasingIds = progress.usedPhrasingIds + phrasing.id)))
@@ -113,9 +127,14 @@ class ScenePracticeSession(
         return phrasing.spoken
     }
 
-    /** A review of `question` comes after this step: it is neither the review itself nor a rehearsal of one already reviewed. */
-    private fun reviewAhead(step: PracticeStep, question: SceneQuestion): Boolean =
-        step.mode != PracticeMode.Review && store.book.value.progress(question.id).stage != QuestionStage.Reviewed
+    /** A harder review of `question` comes after this step: it is neither the last review nor a rehearsal of one already reviewed. */
+    private fun reviewAhead(step: PracticeStep, question: SceneQuestion): Boolean {
+        val progress = store.book.value.progress(question.id)
+        if (progress.stage == QuestionStage.Reviewed) return false
+        return step.mode != PracticeMode.Review || progress.passes + 1 < ScenePractice.PASSES_NEEDED
+    }
+
+    private fun understood(index: Int): Boolean = (wrongTries[index] ?: 0) == 0 && index !in helped
 
     private fun settle(key: String, correct: Boolean) {
         val phase = _phase.value as? Phase.Practising ?: return
@@ -143,7 +162,12 @@ class ScenePracticeSession(
         }
         store.update { it.copy(cursors = it.cursors - scene.id) }
         val all = steps.indices.map { index ->
-            QuestionResult(scene.questions[steps[index].questionIndex], wrongTries[index] ?: 0, index in hinted)
+            QuestionResult(
+                question = scene.questions[steps[index].questionIndex],
+                wrongTries = wrongTries[index] ?: 0,
+                usedHint = index in hinted,
+                comesBack = steps[index].mode == PracticeMode.Review && !understood(index),
+            )
         }
         _phase.value = Phase.Finished(
             Summary(
@@ -162,9 +186,10 @@ class ScenePracticeSession(
     private fun record(step: PracticeStep, question: SceneQuestion, nextStep: Int) {
         val following = steps.getOrNull(nextStep)?.questionIndex
         val day = today()
+        val understood = understood(nextStep - 1)
         store.update { book ->
             book.copy(
-                questions = book.questions + (question.id to ScenePractice.completing(book.progress(question.id), step, day)),
+                questions = book.questions + (question.id to ScenePractice.completing(book.progress(question.id), step, understood, day)),
                 cursors = if (following != null) book.cursors + (scene.id to following) else book.cursors - scene.id,
                 lastSceneId = scene.id,
             )

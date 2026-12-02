@@ -32,24 +32,53 @@ class ScenePracticeTest {
 
     private fun store() = SceneProgressStore(Files.createTempDirectory("scenes").toFile()).apply { use("acct") }
 
-    @Test fun `first practice uses the first phrasing, a review the fast one with ambience`() {
+    @Test fun `first practice uses the first phrasing, the first review a clear one, the last the fast one with ambience`() {
         val q = scene.questions[0]
         assertEquals("s.q0.p1", ScenePractice.phrasing(q, QuestionProgress(), PracticeMode.First)?.id?.raw)
         val due = QuestionProgress(QuestionStage.AwaitingReview(nov9), setOf(PhrasingId("s.q0.p1")))
-        assertEquals("s.q0.p3", ScenePractice.phrasing(q, due, PracticeMode.Review)?.id?.raw)
+        assertEquals("s.q0.p2", ScenePractice.phrasing(q, due, PracticeMode.Review)?.id?.raw)
+        assertEquals("s.q0.p3", ScenePractice.phrasing(q, due.copy(passes = 1), PracticeMode.Review)?.id?.raw)
     }
 
-    @Test fun `a review never repeats a heard phrasing, and a rehearsal before it is due does not spend one`() {
+    @Test fun `a review prefers an unheard phrasing but never spends the hardest early, and a rehearsal spends none`() {
         val q = scene.questions[0]
-        val heard = QuestionProgress(QuestionStage.Reviewed, setOf(PhrasingId("s.q0.p1"), PhrasingId("s.q0.p3")))
-        assertEquals("s.q0.p2", ScenePractice.phrasing(q, heard, PracticeMode.Review)?.id?.raw)
         val early = QuestionProgress(QuestionStage.AwaitingReview(nov9))
+        val heard = setOf(PhrasingId("s.q0.p1"), PhrasingId("s.q0.p2"))
+        assertEquals("s.q0.p4", ScenePractice.phrasing(q, early.copy(usedPhrasingIds = heard), PracticeMode.Review)?.id?.raw)
+        val allClear = heard + PhrasingId("s.q0.p4")
+        assertEquals("s.q0.p2", ScenePractice.phrasing(q, early.copy(usedPhrasingIds = allClear), PracticeMode.Review)?.id?.raw)
         assertEquals("s.q0.p1", ScenePractice.phrasing(q, early, PracticeMode.Rehearsal)?.id?.raw)
+    }
+
+    @Test fun `two reviews understood in a row finish a 問句, and a miss starts over`() {
+        val q = scene.questions[0]
+        val step = PracticeStep(0, PracticeMode.Review, q.phrasings[1])
+        fun review(progress: QuestionProgress, understood: Boolean) = ScenePractice.completing(progress, step, understood, nov9)
+        val once = review(QuestionProgress(QuestionStage.AwaitingReview(nov9)), true)
+        assertEquals(QuestionStage.AwaitingReview(LocalDay.of(2026, 11, 12)), once.stage)
+        assertEquals(1, once.passes)
+        assertEquals(QuestionStage.Reviewed, review(once, true).stage)
+        val missed = review(once, false)
+        assertEquals(QuestionStage.AwaitingReview(LocalDay.of(2026, 11, 10)), missed.stage)
+        assertEquals(0, missed.passes)
+        assertEquals(1, review(missed, true).passes)
+    }
+
+    @Test fun `days until counts calendar days`() {
+        assertEquals(3, LocalDay.of(2026, 12, 30).daysUntil(LocalDay.of(2027, 1, 2)))
+    }
+
+    @Test fun `a file from before passes still reads`() {
+        val old = """{"stage":{"type":"reviewed"},"usedPhrasingIds":["p"]}"""
+        assertEquals(
+            QuestionProgress(QuestionStage.Reviewed, setOf(PhrasingId("p"))),
+            SceneCatalog.json.decodeFromString(QuestionProgress.serializer(), old),
+        )
     }
 
     @Test fun `a review is due the next local day, and an overdue one is still due`() {
         val step = ScenePractice.plan(scene, SceneProgressBook(), nov8).first()
-        val after = ScenePractice.completing(QuestionProgress(), step, nov8)
+        val after = ScenePractice.completing(QuestionProgress(), step, false, nov8)
         assertEquals(QuestionStage.AwaitingReview(nov9), after.stage)
         assertEquals(PracticeMode.Rehearsal, ScenePractice.mode(after, nov8))
         assertEquals(PracticeMode.Review, ScenePractice.mode(after, nov9))
@@ -118,23 +147,55 @@ class ScenePracticeTest {
             store.book.value.progress(SceneQuestionId("s.q0")).usedPhrasingIds,
         )
         session.answer("a")
-        val review = ScenePractice.plan(scene, store.book.value, nov9).first { it.questionIndex == 0 }
-        assertEquals(PracticeMode.Review, review.mode)
-        assertEquals("s.q0.p3", review.phrasing.id.raw)
+
+        val first = reviewOn(store, nov9)
+        assertEquals(PracticeMode.Review, first.currentStep?.mode)
+        assertEquals("s.q0.p2", first.currentStep?.phrasing?.id?.raw)
+        repeat(4) { first.askAgain() }
+        assertTrue(PhrasingId("s.q0.p3") !in store.book.value.progress(q0).usedPhrasingIds)
+        // Asking again does not make it a miss.
+        first.answer("a")
+        assertEquals(1, store.book.value.progress(q0).passes)
+
+        val last = reviewOn(store, LocalDay.of(2026, 11, 12))
+        assertEquals("s.q0.p3", last.currentStep?.phrasing?.id?.raw)
+        last.answer("a")
+        assertEquals(QuestionStage.Reviewed, store.book.value.progress(q0).stage)
     }
 
-    @Test fun `a review may ask for every phrasing left`() {
+    @Test fun `the last review may ask for every phrasing left`() {
         val store = store()
         ScenePracticeSession(scene, store, today = { nov8 }).answer("a")
-        val review = ScenePracticeSession(scene, store, today = { nov9 })
-        while (review.currentQuestion?.id?.raw != "s.q0") {
+        reviewOn(store, nov9).answer("a")
+        assertEquals("s.q0.p4.mp3", reviewOn(store, LocalDay.of(2026, 11, 12)).askAgain()?.audio)
+    }
+
+    @Test fun `a review with help or a wrong try comes back tomorrow`() {
+        for (helped in listOf(true, false)) {
+            val store = store()
+            ScenePracticeSession(scene, store, today = { nov8 }).answer("a")
+            val review = reviewOn(store, nov9)
+            if (helped) review.noteHint() else review.answer("b")
             review.answer("a")
-            review.next()
+            // A hint after the answer changes nothing.
+            review.noteHint()
+            assertEquals(0, store.book.value.progress(q0).passes)
+            assertEquals(QuestionStage.AwaitingReview(LocalDay.of(2026, 11, 10)), store.book.value.progress(q0).stage)
+            while (review.phase.value is ScenePracticeSession.Phase.Practising) {
+                review.next()
+                review.answer("a")
+            }
+            val summary = (review.phase.value as ScenePracticeSession.Phase.Finished).summary
+            assertEquals(listOf(q0), summary.results.filter { it.comesBack }.map { it.question.id })
         }
-        assertEquals("s.q0.p3", review.currentStep?.phrasing?.id?.raw)
-        assertEquals("s.q0.p2.mp3", review.askAgain()?.audio)
-        assertEquals("s.q0.p4.mp3", review.askAgain()?.audio)
-        assertEquals("s.q0.p1.mp3", review.askAgain()?.audio)
+    }
+
+    private val q0 = SceneQuestionId("s.q0")
+
+    /** A pass on that day, on `s.q0`. */
+    private fun reviewOn(store: SceneProgressStore, day: LocalDay): ScenePracticeSession {
+        store.update { it.copy(cursors = emptyMap()) }
+        return ScenePracticeSession(scene, store, today = { day })
     }
 
     @Test fun `status walks not started, in progress, review due, complete`() {

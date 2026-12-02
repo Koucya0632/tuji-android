@@ -33,7 +33,6 @@ import app.tuji.android.core.scenes.SceneCardPick
 import app.tuji.android.core.scenes.SceneCards
 import app.tuji.android.core.scenes.SceneId
 import app.tuji.android.core.scenes.SceneLinks
-import app.tuji.android.core.scenes.SceneStatus
 import app.tuji.android.core.scenes.canPractise
 import app.tuji.android.core.scenes.minutes
 import app.tuji.android.core.scenes.practiceCount
@@ -83,7 +82,7 @@ fun SceneTodayCard(
                             Text(stringResource(R.string.scene_review_today), style = TujiType.label, color = TujiColor.Ink)
                         }
                         is SceneCardPick.State.AllDone -> OneLine(
-                            stringResource(if (state.status == SceneStatus.Complete) R.string.scene_reviewed_all else R.string.scene_review_tomorrow),
+                            sceneStatusText(pick.scene, state.status, book),
                             TujiType.bodySm,
                             TujiColor.Ink2,
                         )
