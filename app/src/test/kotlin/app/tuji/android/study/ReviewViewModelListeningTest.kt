@@ -349,6 +349,72 @@ class ReviewViewModelListeningTest {
         assertEquals(0, player.plays)
     }
 
+    // The word, and the card behind it
+
+    /**
+     * Answers a 選字 card right with [next] behind it, and stops past the flash
+     * beat with the word still being read.
+     */
+    private fun readingTheWord(
+        next: String,
+        player: FakePlayer,
+        scheduler: kotlinx.coroutines.test.TestCoroutineScheduler,
+    ): ReviewViewModel {
+        val vm = vm(listOf(item(offSlot), item(next)), audio = player, pool = withWordClip(offSlot))
+        vm.load(StudyMode.Review)
+        scheduler.advanceUntilIdle()
+        assertEquals(ReviewQuestionKind.PickWord, vm.studying().session.question!!.kind)
+        player.gate = CompletableDeferred()
+        vm.pick("窓")
+        scheduler.advanceTimeBy(1_000)
+        scheduler.runCurrent()
+        assertEquals("only the word has been played", 1, player.plays)
+        return vm
+    }
+
+    /** The reported bug: 聽句 plays unasked, and cut the word off halfway. */
+    @Test fun `a listening card waits for the word`() = runTest(dispatcher) {
+        val player = FakePlayer()
+        val vm = readingTheWord(slotted, player, testScheduler)
+        assertEquals("the answered card stays up", 0, vm.studying().session.index)
+
+        player.gate!!.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(1, vm.studying().session.index)
+        assertEquals(ReviewQuestionKind.HearSentence, vm.studying().session.question!!.kind)
+        assertEquals("then the sentence", 2, player.plays)
+    }
+
+    @Test fun `a 選字 card does not wait for the word`() = runTest(dispatcher) {
+        val player = FakePlayer()
+        val other = (0 until 500).map { "w$it" }
+            .first { it != offSlot && !ListeningQuestion.fallsOnSlot(it) }
+        val vm = readingTheWord(other, player, testScheduler)
+        assertEquals(1, vm.studying().session.index)
+        assertTrue("the word plays on over it", vm.studying().playingWord)
+        assertEquals(0, player.stops)
+        player.gate!!.complete(Unit)
+    }
+
+    @Test fun `the wait for the word is bounded`() = runTest(dispatcher) {
+        val player = FakePlayer()
+        val vm = readingTheWord(slotted, player, testScheduler)
+        testScheduler.advanceTimeBy(2_000)
+        testScheduler.runCurrent()
+        assertEquals("a clip still downloading must not hold the session up", 1, vm.studying().session.index)
+        assertFalse("the word lost the player", vm.studying().playingWord)
+        player.gate!!.complete(Unit)
+    }
+
+    @Test fun `leaving while the word is read does not advance`() = runTest(dispatcher) {
+        val player = FakePlayer()
+        val vm = readingTheWord(slotted, player, testScheduler)
+        vm.leave()
+        advanceUntilIdle()
+        assertEquals(0, vm.studying().session.index)
+        assertEquals(1, player.plays)
+    }
+
     @Test fun `leaving stops the audio`() = runTest(dispatcher) {
         val player = FakePlayer()
         val vm = vm(listOf(item(slotted)), audio = player)

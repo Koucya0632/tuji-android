@@ -51,7 +51,40 @@ class ReviewSessionTest {
         val rated = settled.session.rate(SRSRating.Again)
         assertEquals(listOf("a", "b", "a"), rated.session.queue.map { it.word.id })
         assertTrue("a" in rated.session.retriedIds)
-        assertEquals("a wrong answer is not done with", 0, rated.session.passedCount)
+        assertTrue("a" in rated.session.missedIds)
+        assertEquals("重來 is not done with", 0, rated.session.passedCount)
+    }
+
+    /**
+     * 困難 on a miss says 按錯了，其實記得. It used to send the word to the tail
+     * anyway, so the two buttons did the same thing.
+     */
+    @Test
+    fun `a miss rated 困難 does not come back`() {
+        val missed = session("a", "b").pick("wrong", nowMs = t0 + 500).session
+            .pick("a", nowMs = t0 + 1_000).session
+        val rated = missed.rate(SRSRating.Hard).session
+        assertEquals(listOf("a", "b"), rated.queue.map { it.word.id })
+        assertTrue(rated.retriedIds.isEmpty())
+        assertEquals("nothing will ask it again, so the bar counts it", 1, rated.passedCount)
+        assertEquals("the finish screen still says 答錯過", setOf("a"), rated.missedIds)
+    }
+
+    /** The rating decides here too. A hint alone never brings the word back. */
+    @Test
+    fun `a hinted hit comes back only when rated 重來`() {
+        val s = session("a", "b")
+        val hinted = s.withQuestion(s.question!!.toggleHint()).pick("a", nowMs = t0 + 1_000)
+        assertEquals(ReviewOutcome.Reveal(ReviewRevealMode.Rate), hinted.outcome)
+
+        val again = hinted.session.rate(SRSRating.Again).session
+        assertEquals(listOf("a", "b", "a"), again.queue.map { it.word.id })
+        assertEquals(0, again.passedCount)
+        assertTrue("they never picked a wrong option", again.missedIds.isEmpty())
+
+        val hard = hinted.session.rate(SRSRating.Hard).session
+        assertEquals(listOf("a", "b"), hard.queue.map { it.word.id })
+        assertEquals(1, hard.passedCount)
     }
 
     @Test
@@ -60,6 +93,7 @@ class ReviewSessionTest {
         assertTrue(settled.outcome is ReviewOutcome.Flash)
         assertEquals(2, settled.session.queue.size)
         assertTrue(settled.session.retriedIds.isEmpty())
+        assertTrue(settled.session.missedIds.isEmpty())
     }
 
     @Test

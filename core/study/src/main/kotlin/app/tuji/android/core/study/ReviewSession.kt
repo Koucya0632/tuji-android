@@ -55,11 +55,14 @@ data class ReviewSession(
     val question: ReviewQuestion? = null,
     /** One row per word on the completion screen, even when re-tested twice. */
     val answered: List<StudyQueueItem> = emptyList(),
-    /**
-     * Words already requeued once — this enforces "one extra re-test per word",
-     * and is also the completion screen's 答錯過 marker.
-     */
+    /** Words already requeued once — this enforces "one extra re-test per word". */
     val retriedIds: Set<String> = emptySet(),
+    /**
+     * Words answered wrong, whatever they were rated — the completion screen's
+     * 答錯過 marker. Not [retriedIds]: a miss rated 困難 does not come back, and
+     * a hinted hit rated 重來 does.
+     */
+    val missedIds: Set<String> = emptySet(),
     /** Distinct words fully done. Drives the progress bar. */
     val passedCount: Int = 0,
     /**
@@ -151,6 +154,7 @@ data class ReviewSession(
     private fun settle(resolution: ReviewResolution): Step {
         val q = question ?: return Step(this)
         var next = recordAnswered(q.item)
+        if (!q.wasCorrect) next = next.copy(missedIds = missedIds + q.item.word.id)
         return when (resolution) {
             is ReviewResolution.FlashRetestPassed -> {
                 next = next.countSettledWord()
@@ -167,7 +171,7 @@ data class ReviewSession(
             is ReviewResolution.Reveal -> {
                 // A retest is done either way — nothing rates it, so this is
                 // the only moment it can be counted. Everything else waits for
-                // the rating, because a wrong one puts the word back on the tail.
+                // the rating, because 重來 puts the word back on the tail.
                 Step(next.countSettledWord(), ReviewOutcome.Reveal(resolution.mode))
             }
         }
@@ -176,24 +180,24 @@ data class ReviewSession(
     /**
      * A manual rating from the reveal sheet.
      *
-     * **A wrong first attempt requeues the word once**, appended to the tail
-     * for an in-session re-test. The re-test itself never requeues again — it
-     * cannot reach here, because a wrong retest resolves to `ContinueOnly` and
-     * this path is only open for `Rate`.
+     * **重來 requeues the word once**, appended to the tail for an in-session
+     * re-test; 困難 does not, even on a miss. The re-test itself never requeues
+     * again — it cannot reach here, because a wrong retest resolves to
+     * `ContinueOnly` and this path is only open for `Rate`.
      */
     fun rate(rating: SRSRating): Step {
         val q = question ?: return Step(this)
         if (q.phase != ReviewPhase.Review || q.rated != null) return Step(this)
 
-        var next = this
-        if (!q.wasCorrect) {
+        val rated = applyRating(rating)
+        var next = rated.session
+        if (next.question?.needsRetest == true) {
             next = next.copy(
                 retriedIds = retriedIds + q.item.word.id,
                 queue = queue + q.item,
             )
         }
-        val rated = next.applyRating(rating)
-        return Step(rated.session.countSettledWord(), ReviewOutcome.Nothing, rated.write)
+        return Step(next.countSettledWord(), ReviewOutcome.Nothing, rated.write)
     }
 
     private fun applyRating(rating: SRSRating): Step {
