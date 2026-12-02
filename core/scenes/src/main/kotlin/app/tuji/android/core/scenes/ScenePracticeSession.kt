@@ -91,15 +91,20 @@ class ScenePracticeSession(
     }
 
     /**
-     * 「請再說一次」: another phrasing of the 問句 on screen. It is marked heard,
-     * so tomorrow's review picks one not yet played. Null when every other
-     * phrasing has been heard.
+     * 「請再說一次」: another phrasing of the 問句 on screen. A new one is marked
+     * heard. While a review is still ahead, the last unheard phrasing (the
+     * hardest, when it is unheard) is kept for it, and asking further repeats
+     * one already heard. Null when there is nothing else to say.
      */
     fun askAgain(): SpokenLine? {
         val step = currentStep ?: return null
         val question = currentQuestion ?: return null
         val heard = store.book.value.progress(question.id).usedPhrasingIds + step.phrasing.id
-        val phrasing = question.phrasings.firstOrNull { it.spoken != null && it.id !in heard } ?: return null
+        val others = question.phrasings.filter { it.spoken != null && it.id != step.phrasing.id }
+        val ordered = others.sortedBy { it.isHardest }
+        val unheard = ordered.filter { it.id !in heard }
+        val spendable = if (reviewAhead(step, question)) unheard.dropLast(1) else unheard
+        val phrasing = spendable.firstOrNull() ?: ordered.firstOrNull { it.id in heard } ?: return null
         noteHint()
         store.update { book ->
             val progress = book.progress(question.id)
@@ -107,6 +112,10 @@ class ScenePracticeSession(
         }
         return phrasing.spoken
     }
+
+    /** A review of `question` comes after this step: it is neither the review itself nor a rehearsal of one already reviewed. */
+    private fun reviewAhead(step: PracticeStep, question: SceneQuestion): Boolean =
+        step.mode != PracticeMode.Review && store.book.value.progress(question.id).stage != QuestionStage.Reviewed
 
     private fun settle(key: String, correct: Boolean) {
         val phase = _phase.value as? Phase.Practising ?: return
