@@ -85,4 +85,22 @@ class StorySuggestionTest {
         assertEquals(listOf("cup"), suggest({ offer(150) }, order = listOf("gone", "cup"), misses = mapOf("gone" to 2))?.wordIds)
         assertNull(suggest({ offer(150) }, order = listOf("gone"), misses = emptyMap()))
     }
+
+    @Test fun `the price reads the same but cannot break`() {
+        for (price in listOf("3–10 點", "3〜10ポイント", "3–10 pts")) {
+            val kept = StorySuggestion.unbreakable(price)
+            assertFalse(kept.contains(' '))
+            assertEquals(price, shown(kept))
+            assertEquals(price.length * 2 - 1, kept.length)
+        }
+    }
+
+    @Test fun `the line can only wrap between the words`() {
+        val line = StorySuggestion.detail(words = "With street sign", price = "3–10 pts")
+        assertEquals("With street sign · 3–10 pts", shown(line))
+        // The only ordinary spaces left are the words' own.
+        assertEquals(2, line.count { it == ' ' })
+    }
+
+    private fun shown(text: String) = text.replace("\u2060", "").replace('\u00A0', ' ')
 }
