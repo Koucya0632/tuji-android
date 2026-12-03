@@ -155,7 +155,7 @@ class NavStackTest {
         AssistantRoute.CreditStatement to true,
         AssistantRoute.Vocabulary to true,
         AssistantRoute.Grammar to true,
-        AssistantRoute.Story to true,
+        AssistantRoute.Story() to true,
         AssistantRoute.TopicChat(TopicChatEntry.Choose) to true,
         AssistantRoute.TopicChatHistory to true,
         AccountRoute.Membership to true,

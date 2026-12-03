@@ -872,7 +872,7 @@ private fun SignedInScreens(
                             when (feature) {
                                 AssistantHomeFeature.Lookup -> AssistantRoute.Vocabulary
                                 AssistantHomeFeature.Grammar -> AssistantRoute.Grammar
-                                AssistantHomeFeature.Story -> AssistantRoute.Story
+                                AssistantHomeFeature.Story -> AssistantRoute.Story()
                                 AssistantHomeFeature.TopicChat -> AssistantRoute.TopicChat(TopicChatEntry.Choose)
                             },
                         )

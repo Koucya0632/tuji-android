@@ -134,6 +134,11 @@ fun NewFlowScreen(
     accent: String = "us",
     /** Where 報錯 goes. Null draws no ⋯. */
     reporter: StudyReporter? = null,
+    /**
+     * 故事推薦, drawn under the check-in. A slot for the same reason: the shell
+     * decides whether a story can be started now, and draws nothing otherwise.
+     */
+    storySuggestion: @Composable (Modifier) -> Unit = {},
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val report = remember { StudyReportState() }
@@ -178,6 +183,7 @@ fun NewFlowScreen(
                 bottomPadding = insets.calculateBottomPadding(),
                 onClose = onClose,
                 checkIn = checkIn,
+                storySuggestion = storySuggestion,
             )
 
             is NewFlowViewModel.State.Studying -> if (!started) {
@@ -1259,6 +1265,7 @@ private fun NewDoneView(
     bottomPadding: Dp,
     onClose: () -> Unit,
     checkIn: @Composable (Modifier) -> Unit,
+    storySuggestion: @Composable (Modifier) -> Unit,
 ) {
     Column(Modifier.fillMaxSize()) {
         Column(
@@ -1278,6 +1285,7 @@ private fun NewDoneView(
             }
             checkIn(Modifier.padding(horizontal = TujiSpace.S4))
             UnsyncedAnswersNotice(unsynced, Modifier.padding(horizontal = TujiSpace.S4))
+            storySuggestion(Modifier)
             StudyWordGrid(items = queue, showChinese = showChinese, mistakeCounts = mistakes)
             Spacer(Modifier.height(TujiSpace.S5))
         }

@@ -1029,6 +1029,8 @@
     <string name="story_done">完了</string>
     <string name="story_search">単語を検索</string>
     <string name="story_no_match">その単語は見つかりません</string>
+    <!-- 故事推薦 on a study 完成頁: the usual price range of one story. -->
+    <string name="story_suggestion_price">%1$d〜%2$dポイント</string>
     <string name="assistant_feature_topic_chat">テーマで会話</string>
     <string name="assistant_feature_topic_chat_detail">図鑑のテーマを選んで、Moiraとおしゃべり</string>
     <string name="chat_current_topic">今のテーマ</string>

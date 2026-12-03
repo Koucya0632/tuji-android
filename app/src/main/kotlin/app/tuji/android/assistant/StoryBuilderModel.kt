@@ -113,6 +113,21 @@ class StoryBuilderModel(
         }
     }
 
+    /**
+     * Picks these ids in order, as the page opens: 故事推薦 arrives with the
+     * words of the session it came from. An id that is not a candidate is left
+     * out, and nothing beyond the limit is taken.
+     */
+    fun pick(ids: List<String>) {
+        if (ids.isEmpty()) return
+        val byId = candidates().associateBy { it.id }
+        update { s ->
+            ids.mapNotNull(byId::get).fold(s) { acc, word ->
+                if (acc.isPicked(word) || !acc.canPickMore) acc else acc.copy(picked = acc.picked + word)
+            }
+        }
+    }
+
     fun toggle(word: Word) {
         update { s ->
             when {
