@@ -151,8 +151,12 @@ sealed interface AssistantRoute : AppRoute.Page {
     /** AI 語法. */
     data object Grammar : AssistantRoute
 
-    /** 情境故事 — pick 圖鑑 items, a place and a difficulty; Moira writes a short dialogue around them. */
-    data object Story : AssistantRoute
+    /**
+     * 情境故事 — pick 圖鑑 items, a place and a difficulty; Moira writes a short
+     * dialogue around them. From 今天, and from a 完成頁's 故事推薦 with the
+     * session's words already in [picked].
+     */
+    data class Story(val picked: List<String> = emptyList()) : AssistantRoute
 
     /** 圖鑑主題對話 — from 今天, a theme page's 「用這個主題聊聊」, or 對話紀錄. */
     data class TopicChat(val entry: TopicChatEntry) : AssistantRoute
@@ -288,7 +292,7 @@ object TabShell {
         WordListRoute.All, is WordListRoute.Detail -> false
         // Moira's pages are places you study in, as on iOS (`studyFocus.enter()`).
         AssistantRoute.CreditStatement, AssistantRoute.Vocabulary, AssistantRoute.Grammar,
-        AssistantRoute.Story, is AssistantRoute.TopicChat, AssistantRoute.TopicChatHistory -> true
+        is AssistantRoute.Story, is AssistantRoute.TopicChat, AssistantRoute.TopicChatHistory -> true
         // A page read to the end — its last lines are the ones a bar would cover.
         AccountRoute.Membership -> true
         AccountRoute.Settings, AccountRoute.EditProfile, AccountRoute.BlockedAuthors,

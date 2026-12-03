@@ -156,6 +156,11 @@ fun ReviewScreen(
     remainingDue: Int = 0,
     /** 再來一輪. Null hides it (a 個人詞表 session, whose due count is not the list's). */
     onAnotherRound: (suspend () -> Unit)? = null,
+    /**
+     * 故事推薦, drawn under the check-in. A slot for the same reason: the shell
+     * decides whether a story can be started now, and draws nothing otherwise.
+     */
+    storySuggestion: @Composable (Modifier) -> Unit = {},
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val report = remember { StudyReportState() }
@@ -198,6 +203,7 @@ fun ReviewScreen(
                 remainingDue = if (onAnotherRound != null) remainingDue else 0,
                 onAnotherRound = onAnotherRound,
                 onClose = onClose,
+                storySuggestion = storySuggestion,
             )
 
             is ReviewViewModel.State.Studying -> {
@@ -961,6 +967,7 @@ private fun CompleteView(
     remainingDue: Int,
     onAnotherRound: (suspend () -> Unit)?,
     onClose: () -> Unit,
+    storySuggestion: @Composable (Modifier) -> Unit,
 ) {
     // The full celebration is for a queue actually cleared, so 完成 never
     // contradicts a 複習 button still lit on 今日.
@@ -998,6 +1005,8 @@ private fun CompleteView(
             }
             checkIn(Modifier.padding(horizontal = TujiSpace.S4))
             UnsyncedAnswersNotice(unsynced, Modifier.padding(horizontal = TujiSpace.S4))
+            // Not while words are still due: the next step is 再來一輪.
+            if (!hasMoreDue) storySuggestion(Modifier)
             if (session.answered.isNotEmpty()) {
                 Column(Modifier.fillMaxWidth()) {
                     Text(

@@ -8,7 +8,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tuji.android.AssistantRoute
 import app.tuji.android.AtlasRoute
 import app.tuji.android.ShellContext
+import app.tuji.android.TujiApplication
 import app.tuji.android.core.catalog.CategoryShelf
+import app.tuji.android.core.model.Word
 import app.tuji.android.core.study.ThemeStatus
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -60,19 +62,19 @@ fun AssistantHost(route: AssistantRoute, shell: ShellContext) {
             )
         }
 
-        AssistantRoute.Story -> {
+        is AssistantRoute.Story -> {
             val learning = shell.learning
-            val model = remember(direction) {
+            val model = remember(direction, route) {
                 StoryBuilderModel(
                     repository = app.story,
                     offerCache = app.assistantCaches.storyOffer,
                     // A lambda over the shell's latest, not this composition's: the
                     // candidates are read when the picker opens.
-                    candidates = { app.catalog.words + app.cardsSourceStore.personal.value.let { it.mine + it.taken } },
+                    candidates = { storyCandidates(app) },
                     uiLanguage = uiLanguageNow,
                     learning = direction.wire,
                     language = direction.targetLanguage,
-                )
+                ).also { it.pick(route.picked) }
             }
             val offerRevision by app.assistantCaches.storyOffer.revision.collectAsStateWithLifecycle()
             StoryScreen(
@@ -204,3 +206,11 @@ suspend fun prefetchAssistant(shell: ShellContext) {
         launch { app.assistantCaches.storyOffer.prefetch(uiLang) { app.story.storyOffer(uiLang) } }
     }
 }
+
+/**
+ * Items that can go into a story: the dictionary, the person's own cards, and
+ * the cards taken in. 故事推薦 offers from the same list, so what it offers is
+ * what the page will take.
+ */
+internal fun storyCandidates(app: TujiApplication): List<Word> =
+    app.catalog.words + app.cardsSourceStore.personal.value.let { it.mine + it.taken }

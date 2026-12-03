@@ -67,6 +67,12 @@ class StoryBuilderModelTest {
         chooseLevel("easy")
     }
 
+    @Test fun `words handed in by the story suggestion arrive picked, in order, three at most`() {
+        val model = model(FakeRepository(offer))
+        model.pick(listOf("w3", "gone", "w1", "w3", "w2", "w4"))
+        assertEquals(listOf("w3", "w1", "w2"), model.state.value.picked.map { it.id })
+    }
+
     @Test fun `three words at most`() {
         val model = model(FakeRepository(offer))
         words.forEach(model::toggle)

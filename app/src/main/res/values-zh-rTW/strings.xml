@@ -1029,6 +1029,8 @@
     <string name="story_done">完成</string>
     <string name="story_search">搜尋單字</string>
     <string name="story_no_match">找不到這個單字</string>
+    <!-- 故事推薦 on a study 完成頁: the usual price range of one story. -->
+    <string name="story_suggestion_price">%1$d–%2$d 點</string>
     <string name="assistant_feature_topic_chat">主題對話</string>
     <string name="assistant_feature_topic_chat_detail">選一個圖鑑主題，和 Moira 聊聊</string>
     <string name="chat_current_topic">目前主題</string>
