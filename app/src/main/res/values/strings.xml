@@ -1030,6 +1030,8 @@
     <string name="story_search">Search words</string>
     <string name="story_no_match">No matching words</string>
     <!-- 故事推薦 on a study 完成頁: the usual price range of one story. -->
+    <string name="story_suggestion_title">Story time with Moira?</string>
+    <string name="story_suggestion_words">With %1$s</string>
     <string name="story_suggestion_price">%1$d–%2$d pts</string>
     <string name="assistant_feature_topic_chat">Topic chat</string>
     <string name="assistant_feature_topic_chat_detail">Pick a topic and chat with Moira</string>

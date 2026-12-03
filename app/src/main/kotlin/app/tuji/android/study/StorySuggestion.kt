@@ -6,9 +6,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -21,7 +22,6 @@ import app.tuji.android.R
 import app.tuji.android.assistant.AssistantOfferCache
 import app.tuji.android.assistant.StoryBuilderModel
 import app.tuji.android.assistant.StoryOfferCache
-import app.tuji.android.core.design.TujiBorder
 import app.tuji.android.core.design.TujiColor
 import app.tuji.android.core.design.TujiGlyph
 import app.tuji.android.core.design.TujiSpace
@@ -72,6 +72,19 @@ object StorySuggestion {
     }
 
     /**
+     * The row's second line: the words, then the price, 「用 sidewalk · 3–10 點」.
+     *
+     * The price and the dot before it never break apart: wrapped, it read as
+     * 「3–」 ending one line and 「10 點」 starting the next, or as a line
+     * opening with 「·」. A long line wraps between the words instead.
+     */
+    fun detail(words: String, price: String): String = words + "\u00A0·\u00A0" + unbreakable(price)
+
+    /** [text] kept on one line: a word joiner between every character and no-break spaces. */
+    fun unbreakable(text: String): String =
+        text.replace(' ', '\u00A0').codePoints().toArray().joinToString("\u2060") { String(Character.toChars(it)) }
+
+    /**
      * Whether a story can be started now, judged by the offer kept for this
      * launch. One remembered from an earlier launch may be another account's
      * balance, so it does not count.
@@ -98,11 +111,11 @@ object StorySuggestion {
 }
 
 /**
- * The row itself: the feature's name, the picked words, the price range.
+ * The row itself: Moira asking, then the picked words and the price range.
  *
- * A plain row between two rules: no cat, no card. It appears after every
- * finished session that qualifies, so it has to sit in the page like the rest
- * of the page rather than ask for attention.
+ * It is where the page goes next, so it sits on a tint of the current colour.
+ * A plain row between two rules read as part of the word list and was passed
+ * over (2026-12-04). Still no cat and no card.
  *
  * @param words the session's words, to print the picked ones as they were studied.
  */
@@ -118,40 +131,32 @@ fun StorySuggestionRow(
     // 頓號 between the words, a comma in an English interface.
     val separator = if (uiLang == "en") ", " else "、"
     val headwords = offer.wordIds.mapNotNull { byId[it]?.word }.joinToString(separator)
-    Column(modifier.fillMaxWidth().testTag("study.storySuggestion")) {
-        Rule()
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 64.dp)
-                .tujiClickable { onOpen(offer.wordIds) }
-                .padding(horizontal = TujiSpace.S4, vertical = TujiSpace.S3),
-            horizontalArrangement = Arrangement.spacedBy(TujiSpace.S3),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(stringResource(R.string.assistant_feature_story), style = TujiType.label, color = TujiColor.Ink3)
-                Text(
-                    headwords,
-                    style = TujiType.h3,
-                    color = TujiColor.Ink,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+    Row(
+        modifier
+            .fillMaxWidth()
+            .testTag("study.storySuggestion")
+            .background(TujiColor.Current.copy(alpha = 0.2f))
+            .heightIn(min = 64.dp)
+            .tujiClickable { onOpen(offer.wordIds) }
+            .padding(horizontal = TujiSpace.S4, vertical = TujiSpace.S3),
+        horizontalArrangement = Arrangement.spacedBy(TujiSpace.S3),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(R.string.story_suggestion_title), style = TujiType.h3, color = TujiColor.Ink)
             Text(
-                stringResource(R.string.story_suggestion_price, offer.minPoints, offer.maxPoints),
+                StorySuggestion.detail(
+                    words = stringResource(R.string.story_suggestion_words, headwords),
+                    price = stringResource(R.string.story_suggestion_price, offer.minPoints, offer.maxPoints),
+                ),
                 style = TujiType.bodySm,
-                color = TujiColor.Ink3,
-                maxLines = 1,
+                color = TujiColor.Ink2,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
-            TujiGlyph.ArrowRight(size = 14.dp, tint = TujiColor.Ink3)
         }
-        Rule()
+        Box(Modifier.size(28.dp).background(TujiColor.Ink, CircleShape), contentAlignment = Alignment.Center) {
+            TujiGlyph.ArrowRight(size = 14.dp, tint = TujiColor.Paper)
+        }
     }
-}
-
-@Composable
-private fun Rule() {
-    Box(Modifier.fillMaxWidth().height(TujiBorder.Bw1).background(TujiColor.Rule))
 }
