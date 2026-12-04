@@ -102,5 +102,3 @@ ANDROID_SERIAL=<serial> ./scripts/launch-asset.sh
 
 - `docs/SPIKE-FURIGANA.md` — M0 的日文排版閘門，含結論與 `minSdk` 的決定
 - `docs/AUTH-SETUP.md` — 登入在控制台上的三步設定（GCP／Supabase），**沒做不會編譯失敗，只會在使用者按下去之後失敗**
-- `../docs/android/PLAY_LAUNCH_PLAN.md` — 上架計劃
-- `../docs/android/PLAY_COMPLIANCE_CHECKLIST.md` — 送審前逐項勾選
