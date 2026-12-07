@@ -62,6 +62,16 @@ class TtsSpeaker(context: Context) : WordSpeaking {
         }
     }
 
+    /** The rate goes with the utterance when it is queued; later ones are back at normal speed. */
+    override suspend fun speak(text: String, language: TargetLanguage, accent: String, rate: Float) {
+        engine.setSpeechRate(rate)
+        try {
+            speak(text, language, accent)
+        } finally {
+            engine.setSpeechRate(1f)
+        }
+    }
+
     override fun stop() {
         engine.stop()
     }
