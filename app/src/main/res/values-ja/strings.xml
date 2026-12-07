@@ -1224,6 +1224,12 @@
     <string name="scene_screens_vary">画面は店によって異なります</string>
     <string name="scene_speaker_clerk">店員</string>
     <string name="scene_speaker_staff">職員</string>
+    <string name="scene_speaker_customer">お客さん</string>
+    <string name="scene_speaker_manager">上司</string>
+    <!-- 走一遍's entry row on the 完成頁 and the 場面頁. -->
+    <string name="scene_walk_title">Moiraと一通りやってみる？</string>
+    <string name="scene_walk_line">Moiraは%1$s役。言い方を変えて聞きます</string>
+    <string name="scene_walk_price">1回%1$d〜%2$dポイント</string>
     <string name="scene_speaker_register">レジ</string>
     <string name="scene_speaker_screen">画面</string>
     <string name="scene_gloss_title">この言葉</string>

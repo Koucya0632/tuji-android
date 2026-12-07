@@ -77,4 +77,21 @@ class AppAnalyticsTest {
         assertEquals(listOf("app_open", "share_app", "share_app"), bodies.map { it["type"] }.sortedBy { it })
         assertEquals(1, bodies.map { it["sessionId"] }.toSet().size)
     }
+
+    @Test fun `a scene walk event carries the scene id as its category, and other events carry none`() = runTest {
+        val bodies = java.util.concurrent.ConcurrentLinkedQueue<Map<String, String>>()
+        val engine = MockEngine { request ->
+            val body = Json.parseToJsonElement((request.body as TextContent).text).jsonObject
+            bodies += body.mapValues { it.value.jsonPrimitive.content }
+            respond("""{"ok":true}""", HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
+        }
+        val analytics = AppAnalytics(TujiApiClient("https://example.test", engine = engine), this)
+        analytics.sceneWalk("scene_walk_done_shown", "konbini-checkout")
+        analytics.shareApp()
+        coroutineContext.job.children.toList().joinAll()
+        val walk = bodies.single { it["type"] == "scene_walk_done_shown" }
+        assertEquals("konbini-checkout", walk["category"])
+        assertEquals("android", walk["platform"])
+        assertFalse(bodies.single { it["type"] == "share_app" }.containsKey("category"))
+    }
 }

@@ -77,6 +77,8 @@ fun ScenePracticeScreen(
     onUnlock: () -> Unit,
     relatedWords: (List<String>) -> List<SceneWord> = { emptyList() },
     onOpenWord: (String) -> Unit = {},
+    /** 走一遍's row for the 完成頁, or nothing; the host decides whether it is there. */
+    walkRow: @Composable (PracticeScene, Modifier) -> Unit = { _, _ -> },
 ) {
     val scene = scenes.catalog.scene(sceneId) ?: return
     val session = remember(sceneId, routeId) { scenes.session(scene, routeId) }
@@ -102,6 +104,7 @@ fun ScenePracticeScreen(
                 onDone()
             },
             onUnlock = onUnlock,
+            walkRow = walkRow,
         )
         is Phase.Practising -> {
             val step = session.steps[now.step]
@@ -346,6 +349,7 @@ private fun SceneDoneScreen(
     onLook: () -> Unit,
     onDone: () -> Unit,
     onUnlock: () -> Unit,
+    walkRow: @Composable (PracticeScene, Modifier) -> Unit,
 ) {
     val book by scenes.progress.book.collectAsState()
     Column(Modifier.fillMaxSize().background(TujiColor.Paper)) {
@@ -389,6 +393,7 @@ private fun SceneDoneScreen(
                     ) { Text(stringResource(R.string.scene_see_lifetime), style = TujiType.bodyStrong, color = TujiColor.Paper) }
                 }
             }
+            walkRow(scene, Modifier.padding(top = TujiSpace.S3))
         }
         Column(Modifier.padding(horizontal = TujiSpace.S4).padding(bottom = TujiSpace.S3)) {
             Box(Modifier.fillMaxWidth().defaultMinSize(minHeight = 44.dp).tujiClickable(onClick = onLook), contentAlignment = Alignment.Center) {

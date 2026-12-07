@@ -8,11 +8,19 @@ import androidx.compose.ui.Modifier
 import app.tuji.android.AccountRoute
 import app.tuji.android.AppRoute
 import app.tuji.android.SceneRoute
+import app.tuji.android.SceneWalkOpen
 import app.tuji.android.ShellContext
 import app.tuji.android.core.model.MembershipTier
+import app.tuji.android.core.model.SceneWalkEntry
 import app.tuji.android.core.model.destination
 import app.tuji.android.core.scenes.SceneId
 import app.tuji.android.core.scenes.canPractise
+import app.tuji.android.scenewalk.SceneWalkSlot
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import app.tuji.android.core.design.TujiColor
+import app.tuji.android.core.design.TujiNavBar
 
 /** 場面練習's three pages. */
 @Composable
@@ -41,6 +49,11 @@ fun SceneHost(route: SceneRoute, shell: ShellContext) {
             onUnlock = shell::openMembership,
             relatedWords = { ids -> shell.sceneWords(SceneId(route.sceneId), ids) },
             onOpenWord = { page.openWord(it, fromScene = route.sceneId) },
+            walkRow = { scene, modifier ->
+                SceneWalkSlot(shell, scene, SceneWalkEntry.Detail, modifier = modifier, onOpen = {
+                    page.push(SceneRoute.Walk(SceneWalkOpen.Scene(route.sceneId, SceneWalkEntry.Detail)))
+                })
+            },
         )
 
         is SceneRoute.Practice -> if (shell.sceneLocked(SceneId(route.sceneId))) {
@@ -56,7 +69,17 @@ fun SceneHost(route: SceneRoute, shell: ShellContext) {
             onUnlock = shell::openMembership,
             relatedWords = { ids -> shell.sceneWords(SceneId(route.sceneId), ids) },
             onOpenWord = { page.openWord(it, fromScene = route.sceneId) },
+            walkRow = { scene, modifier ->
+                SceneWalkSlot(shell, scene, SceneWalkEntry.Done, modifier = modifier, onOpen = {
+                    // The walk takes the practice's place, so back goes to the 場面頁.
+                    scenes.endSession()
+                    page.replace(SceneRoute.Walk(SceneWalkOpen.Scene(route.sceneId, SceneWalkEntry.Done)))
+                })
+            },
         )
+
+        // Task 6 draws the walk itself; until then this stands in for it.
+        is SceneRoute.Walk -> SceneWalkPlaceholder(onBack = page::pop)
     }
 }
 
@@ -143,4 +166,12 @@ private fun ToMembership(route: SceneRoute, shell: ShellContext) {
 private fun ShellContext.sceneWords(scene: SceneId, ids: List<String>): List<SceneWord> {
     val destination = app.scenes.catalog.scene(scene)?.destination ?: return emptyList()
     return SceneWords.resolve(ids, learning.catalog.words, studyable, scene = destination, learner = direction.destination)
+}
+
+/** Stands in until the walk's own screen lands. */
+@Composable
+private fun SceneWalkPlaceholder(onBack: () -> Unit) {
+    Column(Modifier.fillMaxSize().background(TujiColor.Paper)) {
+        TujiNavBar(onLeading = onBack, leadingLabel = androidx.compose.ui.res.stringResource(app.tuji.android.R.string.scene_back))
+    }
 }

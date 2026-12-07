@@ -148,6 +148,7 @@ class NavStackTest {
         TravelRoute.City("tokyo", "japan") to false,
         TravelRoute.Spot("asakusa") to false,
         SceneRoute.Practice("konbini-checkout") to true,
+        SceneRoute.Walk(SceneWalkOpen.Scene("konbini-checkout", app.tuji.android.core.model.SceneWalkEntry.Done)) to true,
         SceneRoute.All to false,
         SceneRoute.Detail("konbini-checkout") to false,
         WordListRoute.All to false,

@@ -165,6 +165,8 @@ fun SceneDetailScreen(
     onUnlock: () -> Unit,
     relatedWords: (List<String>) -> List<SceneWord> = { emptyList() },
     onOpenWord: (String) -> Unit = {},
+    /** 走一遍's row under the start button, or nothing; the host decides whether it is there. */
+    walkRow: @Composable (PracticeScene, Modifier) -> Unit = { _, _ -> },
 ) {
     val scene = scenes.catalog.scene(sceneId) ?: return
     val book by scenes.progress.book.collectAsState()
@@ -217,6 +219,7 @@ fun SceneDetailScreen(
                     Text(stringResource(R.string.scene_needs_lifetime), style = TujiType.label, color = TujiColor.Paper.copy(alpha = 0.7f))
                 }
             }
+            walkRow(scene, Modifier)
             Column(Modifier.padding(horizontal = TujiSpace.S4).padding(top = 32.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(TujiSpace.S1)) {
                 Text(stringResource(R.string.scene_look), style = TujiType.h3, color = TujiColor.Ink)
                 Text(stringResource(R.string.scene_offline), style = TujiType.label, color = TujiColor.Ink2)
