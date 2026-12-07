@@ -29,8 +29,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import app.tuji.android.TujiApplication
@@ -75,7 +73,6 @@ fun ConversationStage(
         val stage = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
         val counterY = ConversationStageLayout.counterY(stage, background)
         val behind = behindCounter && counterY != null
-        val frame = ConversationStageLayout.spriteFrame(stage, counterY ?: stage.height, behind, pose)
         StageBackdropView(scenes, background, emptyList(), null, Modifier.fillMaxSize())
         Crossfade(
             targetState = pose,
@@ -86,14 +83,13 @@ fun ConversationStage(
             val canvas = ConversationStageLayout.canvas(shown, ConversationStageLayout.spriteFrame(stage, counterY ?: stage.height, behind, shown))
             // Cropped in the sprite's own space, before it is moved into place:
             // the counter hides her legs, so she reads as standing behind it.
-            val cropAt = if (behind) (counterY - canvas.top).coerceAtLeast(0f) else canvas.height
+            val cropAt = ConversationStageLayout.cropHeight(canvas, counterY, behind)
             with(density) {
                 Image(
                     painterResource(shown.res),
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
-                        .semantics { contentDescription = "Moira" }
                         .offset(canvas.left.toDp(), canvas.top.toDp())
                         .size(canvas.width.toDp(), canvas.height.toDp())
                         .drawWithContent { clipRect(bottom = cropAt) { this@drawWithContent.drawContent() } },
@@ -169,14 +165,14 @@ object ConversationStageLayout {
     private const val FIGURE_HEIGHT = 0.82f
 
     /** Head-to-feet height as a multiple of the frame's width. */
-    private const val FIGURE_ASPECT = FIGURE_HEIGHT / WIDEST_POSE
+    internal const val FIGURE_ASPECT = FIGURE_HEIGHT / WIDEST_POSE
 
     /**
      * How much of the figure, from the head down, shows when the counter hides
      * the rest: the head and the start of the chest, so the chin and neck meet
      * the counter's back edge.
      */
-    private const val VISIBLE_SHARE = 0.62f
+    internal const val VISIBLE_SHARE = 0.62f
 
     /** Where the counter's back edge falls in the stage, or null for a photo with no counter. */
     fun counterY(stage: Size, background: String): Float? {
@@ -187,23 +183,32 @@ object ConversationStageLayout {
     /**
      * Where the figure stands. `top` is the head-top line shared by every pose.
      * Behind the counter the frame ends at [counterY] (the rest is cropped);
-     * otherwise it ends at the figure's feet.
+     * otherwise it ends at the figure's feet. When the stage is tall enough
+     * that the figure, held to 0.6 of the width, cannot reach down to the
+     * counter from the usual head line, the head line moves down with her, so
+     * she still stands on the edge instead of floating above it.
      */
     fun spriteFrame(stage: Size, counterY: Float, behindCounter: Boolean, pose: MascotPose): Rect {
         val top = stage.height * 0.04f
         val maxWidth = stage.width * 0.6f
-        val width: Float
-        val height: Float
         if (behindCounter) {
-            height = maxOf(1f, counterY - top)
-            width = minOf(maxWidth, height / VISIBLE_SHARE / FIGURE_ASPECT)
-        } else {
-            val room = maxOf(1f, stage.height - top - stage.height * 0.02f)
-            width = minOf(maxWidth, room / FIGURE_ASPECT)
-            height = width * FIGURE_ASPECT
+            val height = minOf(maxOf(1f, counterY - top), maxWidth * FIGURE_ASPECT * VISIBLE_SHARE)
+            val width = minOf(maxWidth, height / VISIBLE_SHARE / FIGURE_ASPECT)
+            return Rect((stage.width - width) / 2f, counterY - height, (stage.width + width) / 2f, counterY)
         }
+        val room = maxOf(1f, stage.height - top - stage.height * 0.02f)
+        val width = minOf(maxWidth, room / FIGURE_ASPECT)
+        val height = width * FIGURE_ASPECT
         return Rect((stage.width - width) / 2f, top, (stage.width + width) / 2f, top + height)
     }
+
+    /**
+     * How much of the square image shows, from its top: down to the counter's
+     * edge when she stands behind it (that is, everything below is cropped),
+     * all of it otherwise.
+     */
+    fun cropHeight(canvas: Rect, counterY: Float?, behindCounter: Boolean): Float =
+        if (behindCounter && counterY != null) (counterY - canvas.top).coerceIn(0f, canvas.height) else canvas.height
 
     /** The square image that puts [pose]'s head top on `frame.top` and its body in the middle of the frame. */
     fun canvas(pose: MascotPose, frame: Rect): Rect {

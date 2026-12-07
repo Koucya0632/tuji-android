@@ -60,7 +60,7 @@ class ConversationStageBackdropTest {
 
     /** Whatever the photo, however it is fitted, the visible figure ends on the counter's back edge. */
     @Test fun `her visible bottom sits on the counter edge of every cropped backdrop`() {
-        val stage = Size(390f, 360f)
+        val stage = Size(390f, 500f)
         (releasedBackgrounds() - noCounter).forEach { name ->
             val counterY = ConversationStageLayout.counterY(stage, name)
             assertNotNull(name, counterY)
@@ -70,14 +70,20 @@ class ConversationStageBackdropTest {
         }
     }
 
-    /** The edge is a fraction of the photo, so a photo scaled up and shifted moves it with it. */
-    @Test fun `the counter edge follows how the photo is fitted into the stage`() {
+    /** Fixed values worked out by hand: 390x360 stage, 2:3 photo scaled to 390x585, then shifted toward its focus. */
+    @Test fun `the counter edge lands where the fitted photo puts it`() {
         val stage = Size(390f, 360f)
-        val y = ConversationStageLayout.counterY(stage, "scene-bg-cafe")!!
-        // 390x360 stage, 2:3 photo: scaled to 390 wide, 585 tall, focus y 0.62 -> origin = max(360-585, 180-0.62*585)
-        val drawn = 585f
-        val origin = minOf(0f, maxOf(stage.height - drawn, stage.height / 2 - 0.62f * drawn))
-        assertEquals(origin + 0.46f * drawn, y, 0.01f)
+        // cafe: focus y 0.62 -> origin -182.7, edge 0.46 -> -182.7 + 269.1
+        assertEquals(86.4f, ConversationStageLayout.counterY(stage, "scene-bg-cafe")!!, 0.01f)
+        // konbini: focus y 0.66 -> origin -206.1, edge 0.55 -> -206.1 + 321.75
+        assertEquals(115.65f, ConversationStageLayout.counterY(stage, "bg-konbini-register")!!, 0.01f)
+    }
+
+    /** Scaling the whole stage scales the edge with it: the edge is a place in the photo, not a pixel row. */
+    @Test fun `the edge stays at the same place in the photo when the stage is scaled`() {
+        val small = ConversationStageLayout.counterY(Size(195f, 180f), "scene-bg-post-office")!!
+        val big = ConversationStageLayout.counterY(Size(390f, 360f), "scene-bg-post-office")!!
+        assertEquals(big, small * 2f, 0.01f)
     }
 
     @Test fun `a backdrop with no edge is drawn uncropped even when asked to stand behind`() {
