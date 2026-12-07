@@ -1237,6 +1237,14 @@
     <string name="scene_walk_leave">先離開</string>
     <string name="scene_walk_ending">正在結束…</string>
     <string name="scene_walk_ended">這一趟走完了。</string>
+    <!-- 走一遍's recap. -->
+    <string name="scene_walk_recap_listening">要聽的</string>
+    <string name="scene_walk_recap_screen">要看畫面的</string>
+    <string name="scene_walk_recap_understood">一次聽懂</string>
+    <string name="scene_walk_recap_missed">要再聽</string>
+    <string name="scene_walk_recap_not_asked">這次沒問到</string>
+    <string name="scene_walk_recap_again">再走一遍</string>
+    <string name="scene_walk_recap_back">回場面</string>
     <string name="scene_walk_spent">已用 %1$d 點</string>
     <string name="scene_walk_log">履歷</string>
     <string name="scene_walk_you">你</string>

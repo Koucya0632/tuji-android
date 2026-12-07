@@ -68,11 +68,17 @@ object SceneWalkOffer {
         page: SceneWalkEntry,
         finished: Set<SceneId>,
     ): Boolean {
-        if (entry == null || !entry.current || entry.offer.available < entry.offer.maxPoints) return false
+        if (entry == null || !entry.current || !coversAReply(entry.offer)) return false
         if (scene.access == SceneAccess.Lifetime && !hasLifetime) return false
         if (page == SceneWalkEntry.Detail && scene.id !in finished) return false
         return true
     }
+
+    /**
+     * Whether the balance covers the dearest reply. The server starts a walk
+     * whatever the balance, and its first answer would only say 點數不夠了 again.
+     */
+    fun coversAReply(offer: TopicChatOffer): Boolean = offer.available >= offer.maxPoints
 
     /**
      * Whether the account counts as 永久會員 for a walk. Only [MembershipTier.Lifetime]:

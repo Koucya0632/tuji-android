@@ -229,7 +229,7 @@ fun SceneWalkScreen(
         val phase = ui.phase
         when {
             phase is SceneWalkModel.Phase.Failed -> FailedState(phase.failure, Modifier.weight(1f)) { scope.launch { model.load() } }
-            ui.isEnded -> EndedState(onClose, Modifier.weight(1f))
+            ui.isEnded -> SceneWalkRecapPage(model, ui, scene, uiLanguage, onClose, Modifier.weight(1f))
             else -> BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 val stageHeight = maxHeight * ConversationStageLayout.HEIGHT_FRACTION
                 Column(Modifier.fillMaxSize()) {
@@ -514,19 +514,6 @@ private fun FailedState(failure: Failure, modifier: Modifier, onRetry: () -> Uni
         if (SceneWalkLook.retryable(failure)) {
             TujiButton(text = stringResource(R.string.chat_try_again), onClick = onRetry)
         }
-    }
-}
-
-/** Stands in for the recap until it is built (Ruling A9). */
-@Composable
-private fun EndedState(onClose: () -> Unit, modifier: Modifier) {
-    Column(
-        modifier.fillMaxWidth().padding(TujiSpace.S5),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(TujiSpace.S3, Alignment.CenterVertically),
-    ) {
-        Text(stringResource(R.string.scene_walk_ended), style = TujiType.body, color = TujiColor.Ink2, textAlign = TextAlign.Center)
-        TujiButton(text = stringResource(R.string.form_close), onClick = onClose)
     }
 }
 

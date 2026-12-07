@@ -14,6 +14,7 @@ import app.tuji.android.core.model.FuriganaSegment
 import app.tuji.android.core.model.SceneWalkEntry
 import app.tuji.android.core.model.SceneWalkList
 import app.tuji.android.core.model.SceneWalkMessage
+import app.tuji.android.core.model.SceneWalkRecap
 import app.tuji.android.core.model.SceneWalkState
 import app.tuji.android.core.model.SceneWalkSummary
 import app.tuji.android.core.model.SceneWalkTurn
@@ -37,13 +38,19 @@ import kotlinx.coroutines.runBlocking
 // without the server or points: the previews below, and SceneWalkDemoActivity.
 // Debug builds only. iOS's `SceneWalkPreviews`.
 
-/** The five states the screen is checked in. */
+/** The states the screen is checked in. */
 internal enum class SceneWalkPreview(val wire: String) {
     Opening("opening"),
     Waiting("waiting"),
     Subtitles("subtitles"),
     Sending("sending"),
     OutOfPoints("outOfPoints"),
+
+    /** An ended walk: the recap, with points for another. */
+    Recap("recap"),
+
+    /** The recap of a walk that left the person without points for another: only 回場面. */
+    RecapNoPoints("recapNoPoints"),
     ;
 
     /**
@@ -52,11 +59,16 @@ internal enum class SceneWalkPreview(val wire: String) {
      */
     fun makeModel(speaker: WordSpeaking): SceneWalkModel {
         val repository = PreviewWalks(
-            state = if (this == Opening) PreviewWalks.opening else PreviewWalks.waiting,
+            state = when (this) {
+                Opening -> PreviewWalks.opening
+                Recap -> PreviewWalks.ended(available = 120)
+                RecapNoPoints -> PreviewWalks.ended(available = 2)
+                else -> PreviewWalks.waiting
+            },
             outOfPoints = this == OutOfPoints,
         )
         val model = SceneWalkModel(
-            open = SceneWalkOpen.Scene("cafe", SceneWalkEntry.Done),
+            open = SceneWalkOpen.Scene(if (this == Recap || this == RecapNoPoints) "conveyor-sushi" else "cafe", SceneWalkEntry.Done),
             repository = repository,
             speaker = speaker,
             uiLanguage = { "zh-Hant" },
@@ -64,7 +76,7 @@ internal enum class SceneWalkPreview(val wire: String) {
         )
         runBlocking { model.load() }
         when (this) {
-            Opening, Waiting -> Unit
+            Opening, Waiting, Recap, RecapNoPoints -> Unit
             Subtitles -> model.toggleSubtitles()
             Sending, OutOfPoints -> {
                 model.setDraft("アイスラテのMを、店内で。")
@@ -107,6 +119,14 @@ private fun SendingPreview() = TujiTheme(face = TujiFace.forUiLanguage("zh-Hant"
 @Preview(name = "點數不夠", heightDp = 860)
 @Composable
 private fun OutOfPointsPreview() = TujiTheme(face = TujiFace.forUiLanguage("zh-Hant")) { SceneWalkPreviewHost(SceneWalkPreview.OutOfPoints) }
+
+@Preview(name = "回顧", heightDp = 860)
+@Composable
+private fun RecapPreview() = TujiTheme(face = TujiFace.forUiLanguage("zh-Hant")) { SceneWalkPreviewHost(SceneWalkPreview.Recap) }
+
+@Preview(name = "回顧，沒有點數", heightDp = 860)
+@Composable
+private fun RecapNoPointsPreview() = TujiTheme(face = TujiFace.forUiLanguage("zh-Hant")) { SceneWalkPreviewHost(SceneWalkPreview.RecapNoPoints) }
 
 /** Says nothing, and says it at once. */
 private object PreviewSilence : WordSpeaking {
@@ -195,6 +215,26 @@ private class PreviewWalks(private var state: SceneWalkState, private val outOfP
                 option("袋は大丈夫です。", "不用袋子。"),
             ),
         )
+
+        /** A walk the server has ended, on the 場面 that has both kinds of 問句. */
+        fun ended(available: Int): SceneWalkState {
+            val over = waiting
+            return over.copy(
+                walk = over.walk.copy(sceneId = "conveyor-sushi", sceneTitle = "迴轉壽司", status = "ended"),
+                offer = over.offer.copy(available = available),
+                recap = SceneWalkRecap(
+                    listening = listOf(
+                        SceneWalkRecap.Listening("conveyor-sushi.number-called", asked = true, understood = true),
+                        SceneWalkRecap.Listening("conveyor-sushi.self-serve-tea", asked = true, understood = false),
+                        SceneWalkRecap.Listening("conveyor-sushi.order-arriving", asked = false, understood = false),
+                    ),
+                    screen = listOf(
+                        SceneWalkRecap.Screen("conveyor-sushi.reception", asked = true),
+                        SceneWalkRecap.Screen("conveyor-sushi.checkout", asked = false),
+                    ),
+                ),
+            )
+        }
 
         val opening = walk(answers = 0, spent = 2, messages = listOf(first))
 

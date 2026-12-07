@@ -16,13 +16,13 @@ import app.tuji.android.core.design.TujiTheme
 import app.tuji.android.core.model.UiLanguage
 
 /**
- * 走一遍's screen in one of the five states it is checked in, on a walk that
+ * 走一遍's screen in one of the states it is checked in, on a walk that
  * answers from memory, so it can be looked at without the server or points —
  * iOS's `SceneWalkPreview`. Debug builds only:
  *
  *     adb shell am start -n app.tuji.android.debug/app.tuji.android.scenewalk.SceneWalkDemoActivity --es state sending
  *
- * `state` is opening, waiting, subtitles, sending or outOfPoints; `lang` is a
+ * `state` is opening, waiting, subtitles, sending, outOfPoints, recap or recapNoPoints; `lang` is a
  * wire language (zh-Hant, the default, zh-Hans, en, ja).
  */
 class SceneWalkDemoActivity : ComponentActivity() {
