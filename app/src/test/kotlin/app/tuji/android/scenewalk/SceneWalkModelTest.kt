@@ -433,6 +433,39 @@ class SceneWalkModelTest {
         assertEquals(listOf(WalkSupport.Subtitles, WalkSupport.Slow), again.support)
     }
 
+    @Test fun `a charged reply found by polling tells the entry rows, and so does an end`() = runTest {
+        // Relaunched into a reply being written; it lands while polling.
+        val waiting = walkState(listOf(ai("a1", "温めますか？")), pending = TopicChatPending("earlier", "reply", "はい"))
+        val landed = walkState(listOf(ai("a1", "温めますか？"), user("u1", "はい", emptyList()), ai("a2", "お箸はおつけしますか？")))
+        fake.queuedReads += listOf(waiting, landed)
+        val model = model(SceneWalkOpen.Saved("walk-1"))
+        model.load()
+        advanceUntilIdle()
+        assertEquals("a2", model.now.latestTurn?.id)
+        assertEquals(1, balanceChanges)
+        // Reading the same walk again is not another charge.
+        model.refresh()
+        advanceUntilIdle()
+        assertEquals(1, balanceChanges)
+        model.end()
+        assertEquals(2, balanceChanges)
+    }
+
+    @Test fun `a stop that loses to the reply still tells the entry rows`() = runTest {
+        val model = ready()
+        fake.replyGate = CompletableDeferred()
+        model.setDraft("はい")
+        model.send()
+        runCurrent()
+        // The server committed (and charged) it before the stop arrived.
+        fake.state = walkState(listOf(ai("a1", "温めますか？"), user("u1", "はい", emptyList()), ai("a2", "お箸はおつけしますか？")))
+        model.stop()
+        advanceUntilIdle()
+        assertNull(model.now.outgoing)
+        assertEquals("a2", model.now.latestTurn?.id)
+        assertEquals(1, balanceChanges)
+    }
+
     @Test fun `stop, then send again under the same request id`() = runTest {
         val model = ready()
         fake.replyGate = CompletableDeferred()
@@ -723,6 +756,55 @@ class SceneWalkModelTest {
         advanceUntilIdle()
         assertEquals("a2", model.now.latestTurn?.id)
         assertEquals(listOf("温めますか？"), speech.plays.map { it.text })
+    }
+
+    @Test fun `coming back after leaving during the first load loads and speaks`() = runTest {
+        fake.startGate = CompletableDeferred()
+        val gate = fake.startGate!!
+        val model = model()
+        launch { model.load() }
+        runCurrent()
+        model.leave()
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(Phase.Idle, model.now.phase)
+        // Back in front (ON_START): nothing had loaded, so it loads now, and Moira speaks.
+        model.refresh()
+        advanceUntilIdle()
+        assertEquals(2, fake.starts.size)
+        assertEquals(Phase.Ready, model.now.phase)
+        assertEquals(listOf("温めますか？"), speech.plays.map { it.text })
+    }
+
+    @Test fun `loading again after leaving during the first load speaks`() = runTest {
+        fake.startGate = CompletableDeferred()
+        val gate = fake.startGate!!
+        val model = model()
+        launch { model.load() }
+        runCurrent()
+        model.leave()
+        gate.complete(Unit)
+        advanceUntilIdle()
+        model.load()
+        advanceUntilIdle()
+        assertEquals(Phase.Ready, model.now.phase)
+        assertEquals(listOf("温めますか？"), speech.plays.map { it.text })
+    }
+
+    @Test fun `the same model loaded again after leaving speaks and waits again`() = runTest {
+        val model = ready()
+        model.leave()
+        val waiting = walkState(listOf(ai("a1", "温めますか？")), pending = TopicChatPending("earlier", "reply", "はい"))
+        val landed = walkState(listOf(ai("a1", "温めますか？"), user("u1", "はい", emptyList()), ai("a2", "お箸はおつけしますか？")))
+        fake.queuedReads += listOf(waiting, landed)
+        model.load()
+        advanceUntilIdle()
+        assertEquals("a2", model.now.latestTurn?.id)
+        assertNull(model.now.outgoing)
+        assertEquals(listOf("温めますか？", "お箸はおつけしますか？"), speech.plays.map { it.text })
+        model.replay()
+        advanceUntilIdle()
+        assertEquals(3, speech.plays.size)
     }
 
     @Test fun `leaving stops the polling`() = runTest {

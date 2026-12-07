@@ -153,8 +153,14 @@ class SceneWalkModel(
 
     // MARK: - 進入
 
-    /** A 場面's entry carries on the walk it already has (`fresh: false`); only 再走一遍 starts a new one. */
+    /**
+     * A 場面's entry carries on the walk it already has (`fresh: false`); only
+     * 再走一遍 starts a new one. Undoes [leave]; a model that already has its
+     * walk reads it again instead ([refresh]).
+     */
     suspend fun load() {
+        left = false
+        if (now.phase == Phase.Ready) return refresh()
         if (now.phase != Phase.Idle && now.phase !is Phase.Failed) return
         update { it.copy(phase = Phase.Loading) }
         try {
@@ -184,11 +190,15 @@ class SceneWalkModel(
      * The screen is in front again: read the walk, and wait again if something
      * is still being written. A wait that ran out would otherwise leave the
      * walk 'writing' for good. Undoes [leave], so a screen that leaves when it
-     * goes to the background speaks again when it comes back.
+     * goes to the background speaks again when it comes back. Nothing loaded
+     * yet (the first load was let go by leaving): it loads.
      */
     suspend fun refresh() {
         left = false
-        if (now.state == null) return
+        if (now.state == null) {
+            if (now.phase == Phase.Idle || now.phase is Phase.Failed) load()
+            return
+        }
         reread()
         // Also when the read failed: what is shown is still being written.
         watchPending()
@@ -258,8 +268,6 @@ class SceneWalkModel(
                     walkId, outgoing.requestId, uiLanguage(), outgoing.text, outgoing.replyTo, outgoing.support,
                 )
                 ensureActive()
-                // Charged, or a resend of one that was: the entry rows read the balance again.
-                balanceChanged()
                 apply(state)
                 // Still being written (a resend of one that was): the wait's end settles it.
                 if (now.state?.pending == null) settleOutgoing(final = true)
@@ -463,6 +471,8 @@ class SceneWalkModel(
         update { it.copy(outgoing = null, work = Work.Ending, actionFailure = null) }
         try {
             apply(repository.end(walkId, makeRequestId(), uiLanguage()))
+            // As iOS: the entry rows read the balance again after a walk.
+            balanceChanged()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
@@ -611,6 +621,12 @@ class SceneWalkModel(
     /**
      * A new line from Moira: what was used for the last one is let go, 字幕 and
      * 示範 close, and she says it — once, however often the walk is read.
+     *
+     * One that answers the person's line means a reply was charged, however
+     * it reached this screen: its own response, a poll after a relaunch or a
+     * lost response, a stop that lost to it, or another device. The entry rows
+     * then read the balance again, so they stop offering a walk it no longer
+     * covers.
      */
     private fun syncLine() {
         val latest = now.latestTurn ?: return
@@ -619,9 +635,17 @@ class SceneWalkModel(
         val opened = lineId == null
         lineId = latest.id
         update { it.copy(used = emptySet(), subtitlesShown = false, exampleShown = false) }
+        if (!opened && answersTheLearner(latest)) balanceChanged()
         // A walk opened already over shows its recap; she does not say goodbye again.
         if (opened && now.isEnded) return
         say(line.line.text, 1f)
+    }
+
+    /** Whether [line] comes straight after one of the person's answers (an opening does not). */
+    private fun answersTheLearner(line: SceneWalkMessage): Boolean {
+        val messages = now.state?.messages ?: return false
+        val at = messages.indexOfLast { it.id == line.id }
+        return messages.getOrNull(at - 1)?.kind == "user"
     }
 
     private fun say(text: String, rate: Float) {
