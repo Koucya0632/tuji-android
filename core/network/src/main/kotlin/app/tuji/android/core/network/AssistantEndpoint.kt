@@ -86,4 +86,26 @@ sealed class AssistantEndpoint(override val descriptor: EndpointDescriptor) : En
     data class TopicChatAction(val id: String, val action: String) : AssistantEndpoint(
         EndpointDescriptor("/api/topic-chat/$id/$action", policy = EndpointPolicy.PrivateFreshSlow),
     )
+
+    /** 場面走一遍's records and the price range, labelled in [uiLanguage]. */
+    data class SceneWalks(val uiLanguage: String) : AssistantEndpoint(
+        EndpointDescriptor("/api/scene-walk", query = listOf("uiLanguage" to uiLanguage), policy = EndpointPolicy.PrivateFresh),
+    )
+
+    /** Starting a walk waits on a model call (the opening). */
+    data object SceneWalkStart : AssistantEndpoint(EndpointDescriptor("/api/scene-walk", policy = EndpointPolicy.PrivateFreshSlow))
+
+    /** One walk: GET reads it, DELETE removes it. */
+    data class SceneWalk(val id: String, val uiLanguage: String?) : AssistantEndpoint(
+        EndpointDescriptor(
+            "/api/scene-walk/$id",
+            query = listOfNotNull(uiLanguage?.let { "uiLanguage" to it }),
+            policy = EndpointPolicy.PrivateFresh,
+        ),
+    )
+
+    /** opening / reply / express / stop / end: each writes a turn with a model call. */
+    data class SceneWalkAction(val id: String, val action: String) : AssistantEndpoint(
+        EndpointDescriptor("/api/scene-walk/$id/$action", policy = EndpointPolicy.PrivateFreshSlow),
+    )
 }
