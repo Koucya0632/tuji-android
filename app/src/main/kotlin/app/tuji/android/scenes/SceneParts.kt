@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextLayoutResult
@@ -376,36 +377,69 @@ internal fun ScreenMockView(screen: ScreenMock, tried: Set<String>, correctId: S
 // MARK: - The stage
 
 /** Where things sit in one background photo, as fractions of its size (tuji-ios `StageBackdrop`). */
-internal data class StageBackdrop(val focusX: Float, val focusY: Float, val spots: List<Pair<Float, Float>>, val propWidth: Float, val card: Pair<Float, Float>) {
+internal data class StageBackdrop(
+    val focusX: Float,
+    val focusY: Float,
+    val spots: List<Pair<Float, Float>>,
+    val propWidth: Float,
+    val card: Pair<Float, Float>,
+    /**
+     * Where the counter's back edge meets what is behind it, as a fraction of
+     * the photo's height: someone standing behind the counter shows above this
+     * line and is hidden below it. Not the prop spot, which is mid-counter —
+     * cropping there slices her in half. null: no counter to stand behind (a
+     * kiosk, a table), so nobody is cropped. Measured on iOS; the photos are the
+     * same files.
+     */
+    val counterEdge: Float? = null,
+) {
     companion object {
-        private fun counter(x: Float, y: Float) = StageBackdrop(x, y - 0.06f, listOf(x to y), 0.24f, x to y)
+        private fun counter(x: Float, y: Float, edge: Float? = null) = StageBackdrop(x, y - 0.06f, listOf(x to y), 0.24f, x to y, edge)
 
         private val table = mapOf(
-            "bg-konbini-register" to StageBackdrop(0.5f, 0.66f, listOf(0.43f to 0.71f, 0.76f to 0.8f, 0.17f to 0.76f), 0.28f, 0.5f to 0.72f),
+            "bg-konbini-register" to StageBackdrop(0.5f, 0.66f, listOf(0.43f to 0.71f, 0.76f to 0.8f, 0.17f to 0.76f), 0.28f, 0.5f to 0.72f, counterEdge = 0.55f),
             "story-restaurant-dining" to StageBackdrop(0.74f, 0.45f, listOf(0.8f to 0.425f), 0.12f, 0.5f to 0.72f),
             "story-restaurant-checkout" to StageBackdrop(0.8f, 0.45f, listOf(0.86f to 0.392f), 0.075f, 0.5f to 0.72f),
             "story-restaurant-entrance" to StageBackdrop(0.5f, 0.45f, listOf(0.83f to 0.41f), 0.1f, 0.5f to 0.72f),
             "scene-bg-ramen-shop" to counter(0.68f, 0.74f),
-            "scene-bg-hotel-check-in" to counter(0.53f, 0.58f),
+            "scene-bg-hotel-check-in" to counter(0.53f, 0.58f, 0.46f),
             "scene-bg-taxi" to counter(0.5f, 0.78f),
             "scene-bg-fast-food" to counter(0.72f, 0.75f),
-            "scene-bg-ryokan" to counter(0.52f, 0.67f),
-            "scene-bg-cafe" to counter(0.5f, 0.68f),
-            "scene-bg-izakaya" to counter(0.49f, 0.68f),
-            "scene-bg-conveyor-sushi" to counter(0.48f, 0.72f),
-            "scene-bg-station-ticket-office" to counter(0.49f, 0.63f),
-            "scene-bg-airport-check-in" to counter(0.49f, 0.7f),
-            "scene-bg-car-rental" to counter(0.49f, 0.62f),
-            "scene-bg-drugstore-checkout" to counter(0.49f, 0.68f),
+            "scene-bg-ryokan" to counter(0.52f, 0.67f, 0.58f),
+            "scene-bg-cafe" to counter(0.5f, 0.68f, 0.46f),
+            "scene-bg-izakaya" to counter(0.49f, 0.68f, 0.47f),
+            "scene-bg-conveyor-sushi" to counter(0.48f, 0.72f, 0.60f),
+            "scene-bg-station-ticket-office" to counter(0.49f, 0.63f, 0.54f),
+            "scene-bg-airport-check-in" to counter(0.49f, 0.7f, 0.43f),
+            "scene-bg-car-rental" to counter(0.49f, 0.62f, 0.65f),
+            "scene-bg-drugstore-checkout" to counter(0.49f, 0.68f, 0.52f),
             "scene-bg-clothing-store" to counter(0.54f, 0.73f),
-            "scene-bg-electronics-store" to counter(0.47f, 0.69f),
-            "scene-bg-department-tax-refund" to counter(0.5f, 0.72f),
-            "scene-bg-post-office" to counter(0.58f, 0.7f),
-            "scene-bg-hair-salon" to counter(0.49f, 0.69f),
+            "scene-bg-electronics-store" to counter(0.47f, 0.69f, 0.56f),
+            "scene-bg-department-tax-refund" to counter(0.5f, 0.72f, 0.53f),
+            "scene-bg-post-office" to counter(0.58f, 0.7f, 0.58f),
+            "scene-bg-hair-salon" to counter(0.49f, 0.69f, 0.65f),
         )
 
         fun named(name: String) = table[name] ?: StageBackdrop(0.5f, 0.5f, listOf(0.5f to 0.8f), 0.25f, 0.5f to 0.72f)
     }
+}
+
+/**
+ * How a 2:3 photo sits in a box: scaled to fill, then shifted so its focus
+ * point is as near the middle as the photo's edges allow. Pure, so the stage can
+ * turn a photo fraction (a counter edge) into a position in the box.
+ */
+internal class StagePhoto(box: Size, backdrop: StageBackdrop) {
+    val scale = maxOf(box.width / 2f, box.height / 3f)
+    val drawnW = 2f * scale
+    val drawnH = 3f * scale
+    val originX = place(box.width, drawnW, backdrop.focusX)
+    val originY = place(box.height, drawnH, backdrop.focusY)
+
+    /** A fraction of the photo's height, as a y in the box. */
+    fun y(fraction: Float) = originY + fraction * drawnH
+
+    private fun place(length: Float, drawn: Float, focus: Float) = minOf(0f, maxOf(length - drawn, length / 2 - focus * drawn))
 }
 
 /**
@@ -420,13 +454,12 @@ internal fun StageBackdropView(scenes: Scenes, background: String, props: List<S
         val density = LocalDensity.current
         val boxW = constraints.maxWidth.toFloat()
         val boxH = constraints.maxHeight.toFloat()
-        val scale = maxOf(boxW / 2f, boxH / 3f)
-        val drawnW = 2f * scale
-        val drawnH = 3f * scale
         val backdrop = StageBackdrop.named(background)
-        fun place(length: Float, drawn: Float, focus: Float) = minOf(0f, maxOf(length - drawn, length / 2 - focus * drawn))
-        val originX = place(boxW, drawnW, backdrop.focusX)
-        val originY = place(boxH, drawnH, backdrop.focusY)
+        val photo = StagePhoto(Size(boxW, boxH), backdrop)
+        val drawnW = photo.drawnW
+        val drawnH = photo.drawnH
+        val originX = photo.originX
+        val originY = photo.originY
         with(density) {
             AsyncImage(
                 model = scenes.imageUri(background),

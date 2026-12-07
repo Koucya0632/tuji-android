@@ -6,6 +6,13 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import app.tuji.android.core.design.MascotPose
+import app.tuji.android.core.design.TujiType
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.ui.Modifier
@@ -30,15 +37,27 @@ import app.tuji.android.rememberDeviceLanguage
  *
  * Wrapped in the same nav bar as `StoryScreen`, so the stage gets the height it
  * has in the real flow.
+ *
+ * `--es stage trio` shows `ConversationStage` on the cafe, the konbini register
+ * and the post office, as iOS's preview does; `--es stage <photo name>` (say
+ * `scene-bg-hair-salon`) shows one backdrop full height, so every one can be
+ * looked at in turn; `--es stage grid` shows them all, small. Add
+ * `--ez front true` to stand her in front instead of behind the counter.
  */
 class StoryStageDemoActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val scene = intent.getStringExtra("scene") ?: "supermarket"
+        val stage = intent.getStringExtra("stage")
+        val behind = !intent.getBooleanExtra("front", false)
         val speech = (application as TujiApplication).speech
         setContent {
             TujiTheme(face = TujiFace.forUiLanguage(rememberDeviceLanguage().wire)) {
+                if (stage != null) {
+                    ConversationStageDemo(stage, behind)
+                    return@TujiTheme
+                }
                 Column(Modifier.fillMaxSize().background(TujiColor.Paper).safeDrawingPadding()) {
                     TujiNavBar(
                         onLeading = ::finish,
@@ -59,6 +78,48 @@ class StoryStageDemoActivity : ComponentActivity() {
                         modifier = Modifier.weight(1f),
                     )
                 }
+            }
+        }
+    }
+}
+
+/** Every photo the stage can stand Moira in, cropped ones first, then those with no counter. */
+private val BACKDROPS = listOf(
+    "bg-konbini-register", "scene-bg-cafe", "scene-bg-izakaya", "scene-bg-conveyor-sushi", "scene-bg-airport-check-in",
+    "scene-bg-car-rental", "scene-bg-station-ticket-office", "scene-bg-hotel-check-in", "scene-bg-ryokan",
+    "scene-bg-drugstore-checkout", "scene-bg-electronics-store", "scene-bg-department-tax-refund",
+    "scene-bg-post-office", "scene-bg-hair-salon",
+    "scene-bg-fast-food", "scene-bg-ramen-shop", "scene-bg-taxi", "scene-bg-clothing-store",
+    "story-restaurant-entrance", "story-restaurant-checkout", "story-restaurant-dining",
+)
+
+@Composable
+private fun ConversationStageDemo(which: String, behind: Boolean) {
+    val tag = "店員 · Moira"
+    Column(Modifier.fillMaxSize().background(TujiColor.Paper)) {
+        when (which) {
+            "trio" -> {
+                ConversationStage("scene-bg-cafe", MascotPose.Wave, tag, behind, Modifier.fillMaxWidth().aspectRatio(1.1f)) {
+                    Text("いらっしゃいませ。ご注文は？", style = TujiType.h3, color = TujiColor.Ink)
+                }
+                ConversationStage("bg-konbini-register", MascotPose.Think, tag, behind, Modifier.fillMaxWidth().aspectRatio(1.1f)) {
+                    Text("ポイントカードはお持ちですか？", style = TujiType.h3, color = TujiColor.Ink)
+                }
+                ConversationStage("scene-bg-post-office", MascotPose.Cheer, "職員 · Moira", behind, Modifier.fillMaxWidth().aspectRatio(1.1f)) {
+                    Text("ありがとうございました。", style = TujiType.h3, color = TujiColor.Ink)
+                }
+            }
+            "grid" -> BACKDROPS.chunked(3).forEach { row ->
+                Row(Modifier.fillMaxWidth()) {
+                    row.forEach { name ->
+                        ConversationStage(name, MascotPose.Wave, "Moira", behind, Modifier.weight(1f).aspectRatio(1.1f)) {
+                            Text(name.removePrefix("scene-bg-"), style = TujiType.label, color = TujiColor.Ink)
+                        }
+                    }
+                }
+            }
+            else -> ConversationStage(which, MascotPose.Wave, tag, behind, Modifier.fillMaxWidth().aspectRatio(1.1f)) {
+                Text("いらっしゃいませ。ご注文は？", style = TujiType.h3, color = TujiColor.Ink)
             }
         }
     }
