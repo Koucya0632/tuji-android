@@ -63,7 +63,8 @@ class ScenePracticeSession(
     private val replies = mutableMapOf<Int, String>()
 
     init {
-        if (steps.isNotEmpty()) show(0)
+        // Nothing to practise: the session opens on the done page, which counts as reaching it.
+        if (steps.isEmpty()) markFinished() else show(0)
     }
 
     val currentStep: PracticeStep? get() = (_phase.value as? Phase.Practising)?.let { steps[it.step] }
@@ -160,7 +161,7 @@ class ScenePracticeSession(
             show(phase.step + 1)
             return
         }
-        store.update { it.copy(cursors = it.cursors - scene.id) }
+        store.update { it.copy(cursors = it.cursors - scene.id, finishedScenes = it.finishedScenes + scene.id) }
         val all = steps.indices.map { index ->
             QuestionResult(
                 question = scene.questions[steps[index].questionIndex],
@@ -176,6 +177,8 @@ class ScenePracticeSession(
             ),
         )
     }
+
+    private fun markFinished() = store.update { it.copy(finishedScenes = it.finishedScenes + scene.id) }
 
     private fun show(index: Int) {
         _phase.value = Phase.Practising(index, QuestionPhase.Presenting)
