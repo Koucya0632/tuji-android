@@ -776,7 +776,7 @@ private fun TopicDividerRow(name: String) {
 }
 
 @Composable
-private fun UserTurnRow(text: String, modifier: Modifier = Modifier) {
+internal fun UserTurnRow(text: String, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().padding(start = TujiSpace.S5), contentAlignment = Alignment.CenterEnd) {
         Text(
             text,

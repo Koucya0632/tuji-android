@@ -218,6 +218,17 @@ data class NavStack(val entries: List<AppRoute> = listOf(AppRoute.Today)) {
     fun pop(): NavStack = if (canGoBack) copy(entries = entries.dropLast(1)) else this
 
     /**
+     * The top page goes and [route] takes its place, with [below] under it, so
+     * back from [route] lands on [below] however the replaced page was reached.
+     * [below] is added only when it is not there already. iOS's
+     * `TabNavigator.replaceTop(with:over:)`.
+     */
+    fun replaceTop(route: AppRoute, below: AppRoute): NavStack {
+        val under = pop()
+        return (if (under.current == below) under else under.push(below)).push(route)
+    }
+
+    /**
      * Switch tabs.
      *
      * A tab already in the stack is *unwound to*, not pushed again: the gesture

@@ -2,6 +2,7 @@ package app.tuji.android
 
 import app.tuji.android.assistant.TopicChatEntry
 import app.tuji.android.core.catalog.CardsSource
+import app.tuji.android.core.model.SceneWalkEntry
 import app.tuji.android.core.model.StudyMode
 import app.tuji.android.study.StudySource
 import org.junit.Assert.assertEquals
@@ -239,6 +240,24 @@ class NavStackTest {
     @Test fun `拍照's 圖鑑管理 link opens it over 圖鑑`() {
         val nav = TabShell.captureToManage(NavStack().push(ManageRoute.Capture()))
         assertEquals(listOf(AppRoute.Today, AppRoute.Atlas, ManageRoute.Home), nav.entries)
+    }
+
+    // ── 走一遍 in place of a 完成頁 ──
+
+    @Test fun `a walk from the tour's 完成頁 goes back to the 場面頁, not 今天`() {
+        // The tour opens the practice straight on 今天, with no 場面頁 under it.
+        val walk = SceneRoute.Walk(SceneWalkOpen.Scene("konbini-checkout", SceneWalkEntry.Done))
+        val nav = NavStack().push(SceneRoute.Practice("konbini-checkout"))
+            .replaceTop(walk, SceneRoute.Detail("konbini-checkout"))
+        assertEquals(listOf(AppRoute.Today, SceneRoute.Detail("konbini-checkout"), walk), nav.entries)
+    }
+
+    @Test fun `a walk from a practice opened on its 場面頁 keeps that one 場面頁`() {
+        val walk = SceneRoute.Walk(SceneWalkOpen.Scene("konbini-checkout", SceneWalkEntry.Done))
+        val nav = NavStack().push(SceneRoute.All).push(SceneRoute.Detail("konbini-checkout"))
+            .push(SceneRoute.Practice("konbini-checkout"))
+            .replaceTop(walk, SceneRoute.Detail("konbini-checkout"))
+        assertEquals(listOf(AppRoute.Today, SceneRoute.All, SceneRoute.Detail("konbini-checkout"), walk), nav.entries)
     }
 
     // ── Which page a card opens ──

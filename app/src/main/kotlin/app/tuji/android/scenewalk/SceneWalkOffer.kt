@@ -98,7 +98,7 @@ object SceneWalkOffer {
 
 /** 「她演店員」's 店員 in the interface language. */
 @Composable
-private fun partnerName(partner: WalkPartner): String = stringResource(
+internal fun partnerName(partner: WalkPartner): String = stringResource(
     when (partner) {
         WalkPartner.Clerk -> R.string.scene_speaker_clerk
         WalkPartner.Staff -> R.string.scene_speaker_staff

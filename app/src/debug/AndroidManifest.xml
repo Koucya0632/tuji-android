@@ -8,5 +8,13 @@
             android:name="app.tuji.android.assistant.StoryStageDemoActivity"
             android:exported="true"
             android:theme="@style/Theme.Tuji" />
+        <!-- 走一遍's screen in one state, on a walk that answers from memory.
+             Start it with the string extra `state` (opening, waiting, subtitles,
+             sending, outOfPoints); see the class. -->
+        <activity
+            android:name="app.tuji.android.scenewalk.SceneWalkDemoActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.Tuji" />
     </application>
 </manifest>
