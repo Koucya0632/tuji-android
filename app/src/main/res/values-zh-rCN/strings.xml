@@ -1094,7 +1094,7 @@
     <string name="chat_failure_outdated">对话已经往前了，请回答最新的问题。</string>
     <string name="chat_failure_assist_limit">这一题不能再换或简化了，直接回答看看吧。</string>
     <string name="chat_failure_ended">这段对话已经结束。</string>
-    <string name="chat_failure_failed">Moira 这次没有回好，再试一次。没有扣点。</string>
+    <string name="chat_failure_failed">Moira 这次没有回好，再试一次。不会重复扣点。</string>
     <string name="chat_topic_divider">主题：%1$s</string>
     <string name="chat_stopped">已停止，这则没有送到 Moira。</string>
     <string name="chat_resend">再送一次</string>

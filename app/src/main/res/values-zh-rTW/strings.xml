@@ -1094,7 +1094,7 @@
     <string name="chat_failure_outdated">對話已經往前了，請回答最新的問題。</string>
     <string name="chat_failure_assist_limit">這一題不能再換或簡化了，直接回答看看吧。</string>
     <string name="chat_failure_ended">這段對話已經結束。</string>
-    <string name="chat_failure_failed">Moira 這次沒有回好，再試一次。沒有扣點。</string>
+    <string name="chat_failure_failed">Moira 這次沒有回好，再試一次。不會重複扣點。</string>
     <string name="chat_topic_divider">主題：%1$s</string>
     <string name="chat_stopped">已停止，這則沒有送到 Moira。</string>
     <string name="chat_resend">再送一次</string>
