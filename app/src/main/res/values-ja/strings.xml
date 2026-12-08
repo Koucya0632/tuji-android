@@ -1010,10 +1010,10 @@
     <string name="story_price">実際の使用量に応じて缶詰ポイントを使います（通常%1$d〜%2$dポイント）。</string>
     <string name="story_failure_points">缶詰ポイントが足りません。ポイントは使われていません。</string>
     <string name="story_failure_busy">少し早すぎます。しばらくしてからもう一度お試しください。ポイントは使われていません。</string>
-    <string name="story_failure_offline">ネットにつながらないため、ストーリーを作れませんでした。ポイントは使われていません。</string>
+    <string name="story_failure_offline">ネットにつながらないため、ストーリーを作れませんでした。ポイントは二重に使われません。</string>
     <string name="story_failure_unavailable">今はストーリーを作れません。ポイントは使われていません。</string>
     <string name="story_failure_items">選んだ単語が変わりました。もう一度選んでください。ポイントは使われていません。</string>
-    <string name="story_failure_failed">うまく作れませんでした。もう一度お試しください。ポイントは使われていません。</string>
+    <string name="story_failure_failed">うまく作れませんでした。もう一度お試しください。ポイントは二重に使われません。</string>
     <string name="story_load_failed">読み込めませんでした。しばらくしてからお試しください。</string>
     <string name="story_another">別の場面で</string>
     <string name="story_writing">Moiraがストーリーを書いています…</string>

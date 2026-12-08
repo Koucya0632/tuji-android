@@ -1010,10 +1010,10 @@
     <string name="story_price">Charged by actual use, usually %1$d–%2$d Can Points.</string>
     <string name="story_failure_points">Not enough Can Points for this story. Nothing was charged.</string>
     <string name="story_failure_busy">That was a bit fast. Try again in a moment. Nothing was charged.</string>
-    <string name="story_failure_offline">No connection, so the story couldn\'t be written. Nothing was charged.</string>
+    <string name="story_failure_offline">No connection, so the story couldn\'t be written. You won\'t be charged twice.</string>
     <string name="story_failure_unavailable">Stories aren\'t available right now. Nothing was charged.</string>
     <string name="story_failure_items">Some of the words you picked have changed. Please pick again. Nothing was charged.</string>
-    <string name="story_failure_failed">That story didn\'t work out. Try again. Nothing was charged.</string>
+    <string name="story_failure_failed">That story didn\'t work out. Try again. You won\'t be charged twice.</string>
     <string name="story_load_failed">Couldn\'t load. Please try again later.</string>
     <string name="story_another">New scene</string>
     <string name="story_writing">Moira is writing your story…</string>
