@@ -6,12 +6,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tuji.android.AssistantRoute
+import app.tuji.android.SceneRoute
+import app.tuji.android.SceneWalkOpen
 import app.tuji.android.AtlasRoute
 import app.tuji.android.ShellContext
 import app.tuji.android.TujiApplication
 import app.tuji.android.core.catalog.CategoryShelf
 import app.tuji.android.core.model.Word
 import app.tuji.android.core.study.ThemeStatus
+import app.tuji.android.scenewalk.ChatHistoryWalks
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
@@ -161,10 +164,15 @@ fun AssistantHost(route: AssistantRoute, shell: ShellContext) {
                     scope = chatScope,
                 )
             }
+            // The walks are the page's own: a walk list that fails never hides the topic chats.
+            val walks = remember { ChatHistoryWalks(app.sceneWalk, uiLanguageNow) }
             TopicChatHistoryScreen(
                 model = model,
+                walks = walks,
                 onBack = page::pop,
                 onOpen = { page.push(AssistantRoute.TopicChat(TopicChatEntry.Saved(it))) },
+                // The walk's ✕ pops, which lands back on this page.
+                onOpenWalk = { page.push(SceneRoute.Walk(SceneWalkOpen.Saved(it))) },
             )
         }
     }

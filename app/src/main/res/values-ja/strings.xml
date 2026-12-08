@@ -1141,6 +1141,7 @@
     <string name="chat_answer_other">答え方：その他</string>
     <string name="chat_history_empty">保存された会話はまだありません。</string>
     <string name="chat_history_active">実行中</string>
+    <string name="chat_history_walk">一通りやってみる · %1$s</string>
     <string name="chat_history_answers">%1$d 回答えました</string>
     <string name="theme_topic_chat">このテーマで話そう</string>
     <string name="theme_topic_chat_detail">Moira が先に話すので、言葉を入れ替えてまねしてみよう</string>

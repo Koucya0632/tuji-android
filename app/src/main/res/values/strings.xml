@@ -1141,6 +1141,7 @@
     <string name="chat_answer_other">Answer type: other</string>
     <string name="chat_history_empty">No saved chats yet.</string>
     <string name="chat_history_active">In progress</string>
+    <string name="chat_history_walk">Walk-through · %1$s</string>
     <string name="chat_history_answers">%1$d answers</string>
     <string name="theme_topic_chat">Chat about this topic</string>
     <string name="theme_topic_chat_detail">Moira starts. Follow along and swap in your own words.</string>

@@ -1141,6 +1141,7 @@
     <string name="chat_answer_other">答法：其他</string>
     <string name="chat_history_empty">还没有保存的对话。</string>
     <string name="chat_history_active">进行中</string>
+    <string name="chat_history_walk">走一遍 · %1$s</string>
     <string name="chat_history_answers">回答 %1$d 次</string>
     <string name="theme_topic_chat">用这个主题聊聊</string>
     <string name="theme_topic_chat_detail">Moira 先开口，你跟着换个词说说看</string>
