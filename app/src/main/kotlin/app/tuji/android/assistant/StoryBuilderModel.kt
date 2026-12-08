@@ -31,7 +31,8 @@ import java.util.UUID
  * The story arrives in pieces: the page is the story's from the tap, [State.story]
  * fills in once its title and intro exist, and [State.writing] stays
  * [Writing.InProgress] while the segments come in. A failure leaves what arrived on
- * the page — or, when nothing did, the choices with the reason — charged nothing.
+ * the page — or, when nothing did, the choices with the reason. A retry with the
+ * same choices reuses the request id, so it is charged once.
  */
 class StoryBuilderModel(
     private val repository: StoryWriting,
@@ -43,7 +44,11 @@ class StoryBuilderModel(
     private val language: TargetLanguage,
     private val makeRequestId: () -> String = { UUID.randomUUID().toString().lowercase() },
 ) {
-    /** Why the last attempt did not produce a story. Every case charged nothing. */
+    /**
+     * Why the last attempt did not produce a story. [Offline] and [Failed] can come
+     * after the server charged: it finishes and charges a story whose reader has
+     * gone. The others are refused before anything runs.
+     */
     enum class Failure { InsufficientPoints, Busy, Offline, Unavailable, ItemsChanged, Failed }
 
     sealed interface Writing {

@@ -1010,10 +1010,10 @@
     <string name="story_price">依實際用量扣罐頭點數，通常 %1$d–%2$d 點。</string>
     <string name="story_failure_points">罐頭點數不夠寫這個故事。沒有扣點。</string>
     <string name="story_failure_busy">寫得有點快，等一下再試。沒有扣點。</string>
-    <string name="story_failure_offline">連不上網路，寫不了故事。沒有扣點。</string>
+    <string name="story_failure_offline">連不上網路，寫不了故事。不會重複扣點。</string>
     <string name="story_failure_unavailable">現在不能寫故事。沒有扣點。</string>
     <string name="story_failure_items">選的單字有變動，請重新選一次。沒有扣點。</string>
-    <string name="story_failure_failed">這次沒寫好，再試一次。沒有扣點。</string>
+    <string name="story_failure_failed">這次沒寫好，再試一次。不會重複扣點。</string>
     <string name="story_load_failed">載入失敗，請稍後再試</string>
     <string name="story_another">換個情境</string>
     <string name="story_writing">Moira 正在寫故事…</string>
