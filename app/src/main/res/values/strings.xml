@@ -1094,7 +1094,7 @@
     <string name="chat_failure_outdated">The chat has moved on. Answer the latest question.</string>
     <string name="chat_failure_assist_limit">This question can\'t be changed or simplified any more — try answering it.</string>
     <string name="chat_failure_ended">This chat has ended.</string>
-    <string name="chat_failure_failed">Moira couldn\'t reply this time. Try again. Nothing was charged.</string>
+    <string name="chat_failure_failed">Moira couldn\'t reply this time. Try again. You won\'t be charged twice.</string>
     <string name="chat_topic_divider">Topic: %1$s</string>
     <string name="chat_stopped">Stopped. This didn\'t reach Moira.</string>
     <string name="chat_resend">Send again</string>

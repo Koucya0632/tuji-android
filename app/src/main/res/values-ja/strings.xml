@@ -1094,7 +1094,7 @@
     <string name="chat_failure_outdated">会話が先に進みました。最新の質問に答えてね。</string>
     <string name="chat_failure_assist_limit">この質問はこれ以上変えたり簡単にしたりできません。そのまま答えてみよう。</string>
     <string name="chat_failure_ended">この会話は終了しています。</string>
-    <string name="chat_failure_failed">Moira がうまく返事できませんでした。もう一度試してね。ポイントは使われていません。</string>
+    <string name="chat_failure_failed">Moira がうまく返事できませんでした。もう一度試してね。ポイントは二重に使われません。</string>
     <string name="chat_topic_divider">テーマ：%1$s</string>
     <string name="chat_stopped">止めました。この返事は Moira に届いていません。</string>
     <string name="chat_resend">もう一度送る</string>
