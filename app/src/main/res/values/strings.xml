@@ -1255,7 +1255,7 @@
     <string name="scene_walk_out_of_points">Out of points</string>
     <string name="scene_walk_end_recap">End and see the recap</string>
     <string name="scene_walk_answer_offline">Can\'t connect. Your answer is still here, so you can send it again.</string>
-    <string name="scene_walk_answer_failed">Moira couldn\'t reply this time. Try again. Nothing was charged.</string>
+    <string name="scene_walk_answer_failed">Moira couldn\'t reply this time. Try again. You won\'t be charged twice.</string>
     <string name="scene_walk_stopped">Stopped. This didn\'t reach Moira.</string>
     <string name="scene_walk_undelivered">This didn\'t reach Moira.</string>
     <string name="scene_walk_opening">Moira is starting…</string>
@@ -1269,6 +1269,7 @@
     <string name="scene_walk_express_note">Type what you want to say. Moira puts it in Japanese.</string>
     <string name="scene_walk_express_placeholder">What do you want to say?</string>
     <string name="scene_walk_assists_left">%1$d left</string>
+    <string name="scene_walk_assist_limit">You\'ve used both for this line. You get two more after you answer.</string>
     <string name="scene_walk_express">Say it for me</string>
     <string name="scene_walk_see_example">See an example answer</string>
     <string name="scene_speaker_register">Register</string>

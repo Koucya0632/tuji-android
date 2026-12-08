@@ -103,8 +103,11 @@ internal fun SceneWalkRecapPage(
         model.end()
         val after = model.ui.value
         // Not settled: the recap still shows, and this is the only trace of why.
-        if (after.state?.walk?.isActive == true) {
-            Log.w(TAG, "could not settle the walk after Moira's goodbye: ${after.actionFailure}")
+        // No failure means this end did not run (another was on its way, or
+        // 再走一遍 moved on): nothing to log.
+        val failure = after.actionFailure
+        if (after.state?.walk?.isActive == true && failure != null) {
+            Log.w(TAG, "could not settle the walk after Moira's goodbye: $failure")
             model.clearActionFailure()
         }
     }
@@ -219,7 +222,7 @@ private fun RecapRow(goal: String, label: String?, asked: Boolean, emphasis: Boo
         Row(
             Modifier.fillMaxWidth().padding(vertical = TujiSpace.S3),
             horizontalArrangement = Arrangement.spacedBy(TujiSpace.S3),
-                    ) {
+        ) {
             Text(goal, style = TujiType.body, color = if (asked) TujiColor.Ink else TujiColor.Ink3, modifier = Modifier.weight(1f).alignByBaseline())
             if (label != null) {
                 Text(

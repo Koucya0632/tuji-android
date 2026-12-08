@@ -1255,7 +1255,7 @@
     <string name="scene_walk_out_of_points">ポイントが足りません</string>
     <string name="scene_walk_end_recap">終わって振り返りを見る</string>
     <string name="scene_walk_answer_offline">ネットにつながりません。返事は残っているので、もう一度送れます。</string>
-    <string name="scene_walk_answer_failed">Moira がうまく返事できませんでした。もう一度試してね。ポイントは使われていません。</string>
+    <string name="scene_walk_answer_failed">Moira がうまく返事できませんでした。もう一度試してね。ポイントは二重に使われません。</string>
     <string name="scene_walk_stopped">止めました。この返事は Moira に届いていません。</string>
     <string name="scene_walk_undelivered">この返事は Moira に届いていません。</string>
     <string name="scene_walk_opening">Moira が話し始めています…</string>
@@ -1269,6 +1269,7 @@
     <string name="scene_walk_express_note">言いたいことを打てば、Moiraが日本語にします。</string>
     <string name="scene_walk_express_placeholder">何と言いたい？</string>
     <string name="scene_walk_assists_left">あと%1$d回</string>
+    <string name="scene_walk_assist_limit">この一言では2回とも使いました。返事をすると、また2回使えます。</string>
     <string name="scene_walk_express">言い方を手伝って</string>
     <string name="scene_walk_see_example">答えのお手本を見る</string>
     <string name="scene_speaker_register">レジ</string>

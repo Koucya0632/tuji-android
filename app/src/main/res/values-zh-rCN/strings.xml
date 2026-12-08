@@ -1255,7 +1255,7 @@
     <string name="scene_walk_out_of_points">点数不够了</string>
     <string name="scene_walk_end_recap">结束并看回顾</string>
     <string name="scene_walk_answer_offline">连不上网络。你的回答还在，可以再送一次。</string>
-    <string name="scene_walk_answer_failed">Moira 这次没有回好，再试一次。没有扣点。</string>
+    <string name="scene_walk_answer_failed">Moira 这次没有回好，再试一次。不会重复扣点。</string>
     <string name="scene_walk_stopped">已停止，这则没有送到 Moira。</string>
     <string name="scene_walk_undelivered">这则没有送到 Moira。</string>
     <string name="scene_walk_opening">Moira 正在开场…</string>
@@ -1269,6 +1269,7 @@
     <string name="scene_walk_express_note">用中文打想说的，Moira 帮你说成日文。</string>
     <string name="scene_walk_express_placeholder">想说什么？</string>
     <string name="scene_walk_assists_left">剩 %1$d 次</string>
+    <string name="scene_walk_assist_limit">这句的两次用完了，回答之后又有两次。</string>
     <string name="scene_walk_express">帮我表达</string>
     <string name="scene_walk_see_example">看示范回答</string>
     <string name="scene_speaker_register">收银机</string>

@@ -16,8 +16,10 @@ import app.tuji.android.scenewalk.SceneWalkModel.Ui
 import app.tuji.android.scenewalk.SceneWalkModel.Work
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 /**
  * What the 走一遍 screen shows for a state: the rules the screen draws by,
@@ -90,6 +92,47 @@ class SceneWalkLookTest {
         assertEquals(R.string.scene_walk_undelivered, SceneWalkLook.answerSentence(Failure.Undelivered))
         assertEquals(R.string.scene_walk_answer_offline, SceneWalkLook.answerSentence(Failure.Offline))
         assertEquals(R.string.scene_walk_out_of_points, SceneWalkLook.answerSentence(Failure.InsufficientPoints))
+    }
+
+    @Test fun `every failed answer has its sentence`() {
+        val sentences = mapOf(
+            Failure.Offline to R.string.scene_walk_answer_offline,
+            Failure.Undelivered to R.string.scene_walk_undelivered,
+            Failure.InsufficientPoints to R.string.scene_walk_out_of_points,
+            Failure.SceneUnavailable to R.string.scene_walk_failure_scene,
+            // Among them a reply that landed, was charged, and then came back
+            // broken (an unreadable body, a 5xx after the commit).
+            Failure.Failed to R.string.scene_walk_answer_failed,
+            Failure.RateLimited to R.string.scene_walk_answer_failed,
+            Failure.Busy to R.string.scene_walk_answer_failed,
+            Failure.SignedOut to R.string.scene_walk_answer_failed,
+            Failure.Unavailable to R.string.scene_walk_answer_failed,
+            Failure.Outdated to R.string.scene_walk_answer_failed,
+            Failure.AssistLimit to R.string.scene_walk_answer_failed,
+            Failure.Ended to R.string.scene_walk_answer_failed,
+        )
+        assertEquals(Failure.entries.toSet(), sentences.keys)
+        Failure.entries.forEach { assertEquals(it.name, sentences.getValue(it), SceneWalkLook.answerSentence(it)) }
+    }
+
+    /**
+     * The one test here on words, because the words are the finding: a failed
+     * answer may have been charged, so its sentence may promise only what a
+     * resend under the same request id keeps — no second charge — never that
+     * nothing was charged.
+     */
+    @Test fun `a failed answer never says nothing was charged`() {
+        val claims = listOf("沒有扣點", "没有扣点", "Nothing was charged", "No points were charged", "使われていません")
+        for (folder in listOf("values", "values-zh-rTW", "values-zh-rCN", "values-ja")) {
+            val xml = File("src/main/res/$folder/strings.xml").readText()
+            val sentence = Regex("<string name=\"scene_walk_answer_failed\">(.*?)</string>").find(xml)?.groupValues?.get(1)
+            assertNotNull(folder, sentence)
+            claims.forEach { assertFalse("$folder: $sentence", it in sentence!!) }
+        }
+    }
+
+    @Test fun `a spent 幫我表達 says so, not that the walk is out of reach`() {
+        assertEquals(R.string.scene_walk_assist_limit, SceneWalkLook.failureSentence(Failure.AssistLimit))
     }
 
     @Test fun `a walk out of points or out of reach is not offered again`() {

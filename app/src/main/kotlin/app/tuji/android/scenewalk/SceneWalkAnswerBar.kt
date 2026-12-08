@@ -78,6 +78,8 @@ internal fun SceneWalkAnswerBar(
     language: TargetLanguage,
     /** Why the last 結束 did not go through. */
     endFailure: Failure?,
+    /** Why a 幫我表達 did not come back after its sheet had closed. */
+    assistFailure: Failure?,
     scope: CoroutineScope,
     onFieldFocus: (Boolean) -> Unit,
     /** Before the mic opens: Moira and 跟讀 go quiet. */
@@ -115,6 +117,7 @@ internal fun SceneWalkAnswerBar(
             Notices(
                 ui = ui,
                 endFailure = endFailure,
+                assistFailure = assistFailure,
                 retry = model::retryOutgoing,
                 retryOpening = { scope.launch { model.retryOpening() } },
                 end = end,
@@ -170,10 +173,18 @@ internal fun SceneWalkAnswerBar(
 
 /**
  * The answer on its way or the one that did not get there, an opening that did
- * not arrive, a 結束 that did not go through, and one that is going through.
+ * not arrive, a 結束 or 幫我表達 that did not go through, and a 結束 that is
+ * going through.
  */
 @Composable
-private fun Notices(ui: Ui, endFailure: Failure?, retry: () -> Unit, retryOpening: () -> Unit, end: () -> Unit) {
+private fun Notices(
+    ui: Ui,
+    endFailure: Failure?,
+    assistFailure: Failure?,
+    retry: () -> Unit,
+    retryOpening: () -> Unit,
+    end: () -> Unit,
+) {
     val tryAgain = stringResource(R.string.chat_try_again)
     // Out of points: the walk stays, to end it and read the recap. Nothing to buy here.
     val endAndRecap = stringResource(R.string.scene_walk_end_recap)
@@ -200,6 +211,10 @@ private fun Notices(ui: Ui, endFailure: Failure?, retry: () -> Unit, retryOpenin
     // Its button ends: trying a 結束 again must end, never send anything.
     if (endFailure != null && ui.work == null) {
         Notice(stringResource(SceneWalkLook.failureSentence(endFailure))) { NoticeAction(stringResource(R.string.scene_walk_end), end) }
+    }
+    // Its sheet had closed; 幫我接話 is there to try again.
+    if (assistFailure != null && ui.work == null) {
+        Notice(stringResource(SceneWalkLook.failureSentence(assistFailure))) {}
     }
     if (ui.work == Work.Ending) {
         Row(

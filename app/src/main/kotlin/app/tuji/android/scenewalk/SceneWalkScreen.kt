@@ -127,6 +127,8 @@ fun SceneWalkScreen(
     var confirmingClose by rememberSaveable { mutableStateOf(false) }
     /** Why the last 結束 did not go through, until the line moves on or an answer goes out. */
     var endFailure by remember { mutableStateOf<Failure?>(null) }
+    /** Why a 幫我表達 whose sheet was already closed did not come back; the same lifetime. */
+    var assistFailure by remember { mutableStateOf<Failure?>(null) }
     val dictation = remember { Dictation(context, scope) }
     val recorder = remember { ShadowingRecorder(context, scope) }
     val shadowing by recorder.state.collectAsStateWithLifecycle()
@@ -156,13 +158,17 @@ fun SceneWalkScreen(
         }
     }
     LaunchedEffect(latest?.id) {
-        // A new line: 跟讀 on the last one is over, and so is a 結束 that did not go through.
+        // A new line: 跟讀 on the last one is over, and so is a 結束 or 幫我表達 that did not go through.
         recorder.cancel()
         endFailure = null
+        assistFailure = null
     }
     LaunchedEffect(ui.isWriting) {
-        // Answering instead of ending: the failed 結束 is no longer the last thing.
-        if (ui.isWriting) endFailure = null
+        // Answering instead: the failed 結束 or 幫我表達 is no longer the last thing.
+        if (ui.isWriting) {
+            endFailure = null
+            assistFailure = null
+        }
     }
 
     fun stopDictation() {
@@ -195,9 +201,14 @@ fun SceneWalkScreen(
     }
 
     fun close() {
-        if (state == null || ui.isEnded) onClose() else confirmingClose = true
+        when {
+            state == null || ui.isEnded -> onClose()
+            // 正在結束… is showing: asking again would offer what is already happening.
+            ui.work == Work.Ending -> Unit
+            else -> confirmingClose = true
+        }
     }
-    BackHandler(enabled = state != null && !ui.isEnded) { confirmingClose = true }
+    BackHandler(enabled = state != null && !ui.isEnded) { if (ui.work != Work.Ending) confirmingClose = true }
 
     val line: @Composable () -> Unit = {
         WalkLine(
@@ -277,6 +288,7 @@ fun SceneWalkScreen(
                         dictation = dictation,
                         language = language,
                         endFailure = endFailure,
+                        assistFailure = assistFailure,
                         scope = scope,
                         onFieldFocus = { focused ->
                             fieldFocused = focused
@@ -290,6 +302,7 @@ fun SceneWalkScreen(
                         assist = {
                             stopDictation()
                             focus.clearFocus()
+                            assistFailure = null
                             assisting = true
                         },
                         end = ::end,
@@ -300,7 +313,14 @@ fun SceneWalkScreen(
     }
 
     if (assisting) {
-        SceneWalkAssistSheet(model = model, ui = ui, answerable = answerable, scope = scope, onDismiss = { assisting = false })
+        SceneWalkAssistSheet(
+            model = model,
+            ui = ui,
+            answerable = answerable,
+            scope = scope,
+            onDismiss = { assisting = false },
+            onLateFailure = { assistFailure = it },
+        )
     }
     if (readingLog) {
         SceneWalkLogSheet(messages = log, partner = nameTag, onDismiss = { readingLog = false })
@@ -415,15 +435,19 @@ internal object SceneWalkLook {
         Failure.Offline -> R.string.scene_walk_failure_offline
         Failure.InsufficientPoints -> R.string.scene_walk_out_of_points
         Failure.SceneUnavailable -> R.string.scene_walk_failure_scene
+        // Only 幫我表達 meets it: this line's two are spent, and come back after the next answer.
+        Failure.AssistLimit -> R.string.scene_walk_assist_limit
         Failure.RateLimited, Failure.Busy, Failure.SignedOut, Failure.Unavailable, Failure.Outdated,
-        Failure.AssistLimit, Failure.Ended, Failure.Failed, Failure.Undelivered,
+        Failure.Ended, Failure.Failed, Failure.Undelivered,
         -> R.string.scene_walk_failure_unavailable
     }
 
     /**
      * Why an answer did not get there. It is still there to send again under
-     * the same request id. An undelivered one says nothing about points: in a
-     * race it may have landed after all.
+     * the same request id. None says nothing was charged: an undelivered one
+     * may have landed in a race, and a failed one may have landed and been
+     * charged before its response broke. A failed one says only what the
+     * resend keeps: it is never charged twice.
      */
     @StringRes
     fun answerSentence(failure: Failure): Int = when (failure) {

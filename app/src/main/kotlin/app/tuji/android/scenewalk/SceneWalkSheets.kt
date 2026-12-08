@@ -15,6 +15,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,6 +48,7 @@ import app.tuji.android.scenewalk.SceneWalkModel.Ui
 import app.tuji.android.scenewalk.SceneWalkModel.Work
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicBoolean
 
 // 場面走一遍 — what opens over the walk: 幫我接話 and 履歷. iOS's `SceneWalkSheets`.
 
@@ -56,13 +58,25 @@ import kotlinx.coroutines.launch
  * 簡單一點 are not here: what the other person asks is the 場面's.
  *
  * [scope] is the screen's: closing the sheet does not drop a 幫我表達 on its way.
+ * One that comes back after the sheet closed neither closes a sheet opened
+ * since nor loses its failure: that goes to [onLateFailure], for the screen.
  */
 @Composable
-internal fun SceneWalkAssistSheet(model: SceneWalkModel, ui: Ui, answerable: Boolean, scope: CoroutineScope, onDismiss: () -> Unit) {
+internal fun SceneWalkAssistSheet(
+    model: SceneWalkModel,
+    ui: Ui,
+    answerable: Boolean,
+    scope: CoroutineScope,
+    onDismiss: () -> Unit,
+    onLateFailure: (Failure) -> Unit,
+) {
     val focus = LocalFocusManager.current
     var idea by rememberSaveable { mutableStateOf("") }
     /** Why the last 幫我表達 did not come back. */
     var failure by remember { mutableStateOf<Failure?>(null) }
+    /** This sheet is still the one open: false once it has closed, whatever opens next. */
+    val open = remember { AtomicBoolean(true) }
+    DisposableEffect(Unit) { onDispose { open.set(false) } }
     val writing = ui.work == Work.Express
     val assistsLeft = ui.state?.assistsLeft ?: 0
     val canExpress = idea.isNotBlank() && answerable && ui.canExpress && !writing
@@ -75,11 +89,11 @@ internal fun SceneWalkAssistSheet(model: SceneWalkModel, ui: Ui, answerable: Boo
         scope.launch {
             model.express(idea)
             val refused = model.ui.value.actionFailure
-            if (refused != null) {
-                failure = refused
-                model.clearActionFailure()
-            } else {
-                onDismiss()
+            if (refused != null) model.clearActionFailure()
+            when {
+                !open.get() -> refused?.let(onLateFailure)
+                refused != null -> failure = refused
+                else -> onDismiss()
             }
         }
     }
