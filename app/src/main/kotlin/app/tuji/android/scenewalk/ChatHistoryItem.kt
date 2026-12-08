@@ -57,8 +57,12 @@ class ChatHistoryWalks(private val repository: SceneWalking, private val uiLangu
     private val _walks = MutableStateFlow<List<SceneWalkSummary>>(emptyList())
     val walks: StateFlow<List<SceneWalkSummary>> = _walks
 
+    /** Gone on the server: a list read before the delete and answered after it must not bring one back. */
+    private val deleted = mutableSetOf<String>()
+
     suspend fun load(): Boolean = try {
-        _walks.value = repository.list(uiLanguage()).walks
+        val listed = repository.list(uiLanguage()).walks
+        _walks.value = listed.filter { it.id !in deleted }
         true
     } catch (e: CancellationException) {
         throw e
@@ -69,6 +73,7 @@ class ChatHistoryWalks(private val repository: SceneWalking, private val uiLangu
     /** True when the server deleted it and the row is gone; on a failure the row stays. */
     suspend fun delete(id: String): Boolean = try {
         repository.delete(id)
+        deleted += id
         _walks.value = _walks.value.filter { it.id != id }
         true
     } catch (e: CancellationException) {

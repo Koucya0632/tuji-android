@@ -20,6 +20,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.util.UUID
 
@@ -81,6 +82,13 @@ class SceneWalkModel(
         val support: List<WalkSupport>,
         val replyTo: String,
         val status: Status,
+        /**
+         * Sent before under this request id: a 再送一次, or a reply found
+         * being written. It may have landed between the server's two reads
+         * and still be refused as outdated, so its text never goes back to
+         * the draft — sent again, it would be a second answer, charged again.
+         */
+        val resent: Boolean = false,
     ) {
         sealed interface Status {
             data object Sending : Status
@@ -207,7 +215,7 @@ class SceneWalkModel(
 
     // MARK: - 回答
 
-    fun setDraft(value: String) = update { it.copy(draft = value) }
+    fun setDraft(value: String) = update { it.copy(draft = capped(value)) }
 
     /** A 回應 is sent as it is. */
     fun choose(option: ChatOption) {
@@ -254,7 +262,7 @@ class SceneWalkModel(
         val pending = s.state?.pending
         if (pending != null && pending.requestId != outgoing.requestId) return
         val support = WalkSupport.entries.filter { it in outgoing.support || it in s.used }
-        update { it.copy(outgoing = outgoing.copy(support = support, status = Outgoing.Status.Sending)) }
+        update { it.copy(outgoing = outgoing.copy(support = support, status = Outgoing.Status.Sending, resent = true)) }
         runOutgoing()
     }
 
@@ -282,15 +290,17 @@ class SceneWalkModel(
     private suspend fun refused(outgoing: Outgoing, failure: Failure) {
         when (failure) {
             Failure.Outdated, Failure.Ended -> {
-                // Moira's line moved on, or the walk ended, before this landed;
-                // nothing was charged. What the person typed goes back to the
-                // draft rather than nowhere, and nothing goes until the walk as
-                // it now is has been read.
+                // Moira's line moved on, or the walk ended, before this landed.
+                // On its first send nothing under this request id can have
+                // landed, so what the person typed goes back to the draft
+                // rather than nowhere. A resend may have landed between the
+                // server's two reads ([Outgoing.resent]): its text stays out.
+                // Nothing goes until the walk as it now is has been read.
                 update {
                     it.copy(
                         outgoing = null,
                         rereading = true,
-                        draft = if (outgoing.typed && it.draft.isEmpty()) outgoing.text else it.draft,
+                        draft = if (outgoing.typed && !outgoing.resent && it.draft.isEmpty()) outgoing.text else it.draft,
                     )
                 }
                 try {
@@ -356,15 +366,28 @@ class SceneWalkModel(
         if (outgoing.status != Outgoing.Status.Sending) return
         cancelReply()
         markOutgoing(outgoing.requestId, Outgoing.Status.Stopped)
-        try {
+        val stopped = try {
             repository.stop(walkId, outgoing.requestId)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Throwable) {
             // The read says what became of it.
+            false
         }
         reread()
+        // Nothing was there to stop, and the read shows it neither being
+        // written nor answered: the reply may not have begun yet. It then
+        // begins after the stop, lands and is charged, so look once more a
+        // little later rather than leave 「已停止」 standing over it.
+        if (!stopped && !left && unsettled(outgoing.requestId)) {
+            delay(pollIntervalMillis)
+            if (!left) reread()
+        }
     }
+
+    /** Still shown as not landed, and not being written either. */
+    private fun unsettled(requestId: String): Boolean =
+        now.outgoing?.requestId == requestId && now.state?.pending?.requestId != requestId
 
     private fun cancelReply() {
         replyJob?.cancel()
@@ -381,7 +404,7 @@ class SceneWalkModel(
     /** The whole transcript so far, in place of the last one. Japanese joins without a space. */
     fun dictated(heard: String) {
         val base = dictationBase ?: return
-        update { it.copy(draft = base + heard) }
+        update { it.copy(draft = capped(base + heard)) }
     }
 
     /** Typing, or anything else that takes the draft over, ends 語音輸入's hold on it. */
@@ -463,14 +486,22 @@ class SceneWalkModel(
      * Ends the walk, free. Whatever is still being written will not land, so it
      * is never charged. The state that comes back carries the recap. Works with
      * no points left.
+     *
+     * A 幫我表達 or an opening still on its way is waited for, so 結束 is never
+     * a press that does nothing. An end that fails leaves the answer as it was:
+     * one on its way carries on, and 點數不夠了 still says why nothing more goes.
      */
     suspend fun end() {
         val walkId = now.state?.walk?.id ?: return
-        if (now.work != null) return
-        cancelReply()
-        update { it.copy(outgoing = null, work = Work.Ending, actionFailure = null) }
+        if (now.work != null && now.work != Work.Ending) ui.first { it.work == null || it.work == Work.Ending }
+        // Another 結束 got there first, or 再走一遍 moved to a new walk meanwhile.
+        if (now.work != null || now.state?.walk?.id != walkId) return
+        update { it.copy(work = Work.Ending, actionFailure = null) }
         try {
-            apply(repository.end(walkId, makeRequestId(), uiLanguage()))
+            val ended = repository.end(walkId, makeRequestId(), uiLanguage())
+            cancelReply()
+            update { it.copy(outgoing = null) }
+            apply(ended)
             // As iOS: the entry rows read the balance again after a walk.
             balanceChanged()
         } catch (e: CancellationException) {
@@ -586,8 +617,11 @@ class SceneWalkModel(
      * A reply the server is writing that this model did not send — the app was
      * closed mid-answer, or the screen was left and opened again. It becomes
      * the answer on its way: it shows as waiting, 停止 reaches it by its request
-     * id, and if it does not land it goes again as itself. What it leaned on
-     * was not kept, so a resend carries only what is used from now on.
+     * id, and if it does not land it goes again as itself ([Outgoing.resent]).
+     *
+     * What it leaned on was not kept, so a resend carries what is used from now
+     * on, plus what its words show: 請再說一次's sentence is `again` (never an
+     * answer to the 問句), and one of the line's 回應 is `option`.
      */
     private fun adoptPending() {
         val s = now
@@ -596,7 +630,11 @@ class SceneWalkModel(
         val text = pending.text
         val turn = s.latestTurn
         if (pending.kind != "reply" || text == null || turn == null) return
-        update { it.copy(outgoing = Outgoing(pending.requestId, text, emptyList(), turn.id, Outgoing.Status.Sending)) }
+        val tapped = turn.ai?.options?.any { it.answer.text == text } == true
+        val support = WalkSupport.entries.filter {
+            (it == WalkSupport.Again && text == AGAIN_TEXT) || (it == WalkSupport.Option && tapped)
+        }
+        update { it.copy(outgoing = Outgoing(pending.requestId, text, support, turn.id, Outgoing.Status.Sending, resent = true)) }
     }
 
     /**
@@ -686,6 +724,16 @@ class SceneWalkModel(
 
         /** Longer than the server's 150 s pending expiry (tuji-web `PENDING_EXPIRY_SECONDS`). */
         const val POLL_LIMIT_MILLIS = 180_000L
+
+        /** The server's cap on an answer (tuji-web `walkReplyInput.text`); a longer one is refused every time. */
+        const val MAX_ANSWER_LENGTH = 300
+
+        /** [text] cut to [MAX_ANSWER_LENGTH], never between the two halves of an emoji. */
+        fun capped(text: String): String {
+            if (text.length <= MAX_ANSWER_LENGTH) return text
+            val end = if (Character.isHighSurrogate(text[MAX_ANSWER_LENGTH - 1])) MAX_ANSWER_LENGTH - 1 else MAX_ANSWER_LENGTH
+            return text.substring(0, end)
+        }
 
         fun failure(error: Throwable): Failure = when {
             error is ApiError.Transport -> Failure.Offline

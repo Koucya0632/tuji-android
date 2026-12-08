@@ -24,6 +24,7 @@ import app.tuji.android.core.network.SceneWalking
 import app.tuji.android.scenewalk.SceneWalkModel.Failure
 import app.tuji.android.scenewalk.SceneWalkModel.Outgoing
 import app.tuji.android.scenewalk.SceneWalkModel.Phase
+import app.tuji.android.scenewalk.SceneWalkModel.Work
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -113,6 +114,9 @@ class SceneWalkModelTest {
         var startGate: CompletableDeferred<Unit>? = null
         var replyGate: CompletableDeferred<Unit>? = null
         var readGate: CompletableDeferred<Unit>? = null
+        var expressGate: CompletableDeferred<Unit>? = null
+        /** Whether a stop finds the request still being written. False: it had not begun, or was already done. */
+        var stopFinds = true
 
         val starts = mutableListOf<SceneWalkStartBody>()
         val replies = mutableListOf<SceneWalkReplyBody>()
@@ -184,6 +188,7 @@ class SceneWalkModelTest {
 
         override suspend fun express(id: String, requestId: String, uiLanguage: String, idea: String): SceneWalkState {
             expresses += SceneWalkExpressBody(requestId, uiLanguage, idea)
+            expressGate?.let { expressGate = null; it.await() }
             state = walkState(
                 state.messages,
                 walkId = state.walk.id,
@@ -195,7 +200,7 @@ class SceneWalkModelTest {
 
         override suspend fun stop(id: String, requestId: String): Boolean {
             stops += requestId
-            return true
+            return stopFinds
         }
 
         override suspend fun end(id: String, requestId: String, uiLanguage: String): SceneWalkState {
@@ -486,6 +491,40 @@ class SceneWalkModelTest {
         assertEquals(1, fake.charges)
     }
 
+    @Test fun `a stop that gets there before the reply begins reads again, and finds the reply that landed`() = runTest {
+        val model = ready()
+        fake.replyGate = CompletableDeferred()
+        model.setDraft("はい")
+        model.send()
+        runCurrent()
+        // The server had not begun the reply yet: there was nothing to stop. It
+        // begins after the stop, lands and is charged.
+        fake.stopFinds = false
+        val landed = walkState(listOf(ai("a1", "温めますか？"), user("u1", "はい", emptyList()), ai("a2", "お箸はおつけしますか？")))
+        fake.queuedReads += listOf(fake.state, landed)
+        val readsBefore = fake.reads
+        model.stop()
+        advanceUntilIdle()
+        assertEquals(readsBefore + 2, fake.reads)
+        // Not 「已停止，這則沒有送到」 over an answer that was charged.
+        assertNull(model.now.outgoing)
+        assertEquals("a2", model.now.latestTurn?.id)
+        assertEquals(1, balanceChanges)
+    }
+
+    @Test fun `a stop the server confirms is read once`() = runTest {
+        val model = ready()
+        fake.replyGate = CompletableDeferred()
+        model.setDraft("はい")
+        model.send()
+        runCurrent()
+        val readsBefore = fake.reads
+        model.stop()
+        advanceUntilIdle()
+        assertEquals(readsBefore + 1, fake.reads)
+        assertEquals(Outgoing.Status.Stopped, model.now.outgoing?.status)
+    }
+
     @Test fun `not enough points keeps the walk open`() = runTest {
         val model = ready()
         fake.replyErrors += conflict("insufficient_credits")
@@ -552,6 +591,46 @@ class SceneWalkModelTest {
         assertEquals("", model.now.draft)
     }
 
+    @Test fun `an outdated refusal gives a typed answer back only on its first send`() = runTest {
+        val model = ready()
+        // First send: nothing under this request id can have landed, so the text comes back.
+        fake.replyErrors += conflict("message_outdated")
+        model.setDraft("はい")
+        model.send()
+        advanceUntilIdle()
+        assertNull(model.now.outgoing)
+        assertEquals("はい", model.now.draft)
+
+        // A resend may have landed between the server's two reads: its text
+        // back in the field would be sent, and charged, a second time.
+        fake.replyErrors += offline()
+        model.send()
+        advanceUntilIdle()
+        assertEquals(Outgoing.Status.Failed(Failure.Offline), model.now.outgoing?.status)
+        assertEquals("", model.now.draft)
+        fake.replyErrors += conflict("message_outdated")
+        model.retryOutgoing()
+        advanceUntilIdle()
+        assertNull(model.now.outgoing)
+        assertEquals("", model.now.draft)
+    }
+
+    @Test fun `an adopted reply is a resend, so an outdated refusal does not refill the field`() = runTest {
+        fake.state = walkState(listOf(ai("a1", "温めますか？")), pending = TopicChatPending("earlier", "reply", "はい"))
+        val model = model(SceneWalkOpen.Scene(KONBINI, SceneWalkEntry.Detail))
+        model.load()
+        fake.state = walkState(listOf(ai("a1", "温めますか？")))
+        model.stop()
+        advanceUntilIdle()
+        assertEquals(Outgoing.Status.Stopped, model.now.outgoing?.status)
+        fake.replyErrors += conflict("message_outdated")
+        model.retryOutgoing()
+        advanceUntilIdle()
+        assertEquals("earlier", fake.replies.single().requestId)
+        assertNull(model.now.outgoing)
+        assertEquals("", model.now.draft)
+    }
+
     @Test fun `a closing line ends the walk`() = runTest {
         val model = ready()
         fake.closesNext = true
@@ -591,7 +670,7 @@ class SceneWalkModelTest {
         val model = model(SceneWalkOpen.Scene(KONBINI, SceneWalkEntry.Detail))
         model.load()
         assertEquals(false, fake.starts.single().fresh)
-        assertEquals(Outgoing("earlier", "はい", emptyList(), "a1", Outgoing.Status.Sending), model.now.outgoing)
+        assertEquals(Outgoing("earlier", "はい", emptyList(), "a1", Outgoing.Status.Sending, resent = true), model.now.outgoing)
         assertTrue(model.now.isWriting)
         assertFalse(model.now.canAnswer)
         // 停止 reaches the request the server is writing.
@@ -606,6 +685,29 @@ class SceneWalkModelTest {
         assertEquals("earlier", fake.replies.single().requestId)
         assertEquals("はい", fake.replies.single().text)
         assertNull(model.now.outgoing)
+    }
+
+    /** Relaunched into [text] being written, stopped, and sent again: what the resend carried. */
+    private suspend fun TestScope.adoptedThenResent(text: String): List<WalkSupport> {
+        fake.state = walkState(listOf(ai("a1", "温めますか？")), pending = TopicChatPending("earlier", "reply", text))
+        val model = model(SceneWalkOpen.Scene(KONBINI, SceneWalkEntry.Detail))
+        model.load()
+        fake.state = walkState(listOf(ai("a1", "温めますか？")))
+        model.stop()
+        advanceUntilIdle()
+        model.retryOutgoing()
+        advanceUntilIdle()
+        assertEquals("earlier", fake.replies.single().requestId)
+        return fake.replies.single().support
+    }
+
+    @Test fun `an adopted 請再說一次 goes again with again`() = runTest {
+        // Without it the server would judge 「すみません…」 as an answer to the 問句, and count a miss.
+        assertEquals(listOf(WalkSupport.Again), adoptedThenResent(SceneWalkModel.AGAIN_TEXT))
+    }
+
+    @Test fun `an adopted 回應 goes again with option`() = runTest {
+        assertEquals(listOf(WalkSupport.Option), adoptedThenResent("はい、お願いします。"))
     }
 
     @Test fun `a pending reply that vanishes without a new line did not get there`() = runTest {
@@ -713,6 +815,70 @@ class SceneWalkModelTest {
         assertFalse(model.now.isEnded)
         model.clearActionFailure()
         assertNull(model.now.actionFailure)
+    }
+
+    @Test fun `a failed end keeps the answer and the out-of-points state`() = runTest {
+        val model = ready()
+        fake.replyErrors += conflict("insufficient_credits")
+        model.setDraft("はい")
+        model.send()
+        advanceUntilIdle()
+        fake.endErrors += offline()
+        model.end()
+        assertFalse(model.now.isEnded)
+        // Still out of points: the replies do not come back, to be refused again.
+        assertEquals(Outgoing("request-2", "はい", emptyList(), "a1", Outgoing.Status.Failed(Failure.InsufficientPoints)), model.now.outgoing)
+        assertTrue(SceneWalkLook.outOfPoints(model.now))
+        model.end()
+        assertTrue(model.now.isEnded)
+        assertNull(model.now.outgoing)
+    }
+
+    @Test fun `an answer on its way is let go only once the end goes through`() = runTest {
+        val model = ready()
+        val gate = CompletableDeferred<Unit>().also { fake.replyGate = it }
+        model.setDraft("はい")
+        model.send()
+        runCurrent()
+        fake.endErrors += offline()
+        model.end()
+        assertEquals("はい", model.now.outgoing?.text)
+        // Not ended: the answer was still on its way, and lands.
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertNull(model.now.outgoing)
+        assertEquals("a2", model.now.latestTurn?.id)
+    }
+
+    @Test fun `結束 while 幫我表達 is on its way ends once it is back`() = runTest {
+        val model = ready()
+        val gate = CompletableDeferred<Unit>().also { fake.expressGate = it }
+        launch { model.express("不要袋子") }
+        runCurrent()
+        assertEquals(Work.Express, model.now.work)
+        launch { model.end() }
+        runCurrent()
+        assertEquals(0, fake.ends)
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(1, fake.ends)
+        assertTrue(model.now.isEnded)
+    }
+
+    @Test fun `an end waiting on 再走一遍 does not end the new walk`() = runTest {
+        val model = ready()
+        model.end()
+        val gate = CompletableDeferred<Unit>().also { fake.startGate = it }
+        launch { model.walkAgain() }
+        runCurrent()
+        assertEquals(Work.Starting, model.now.work)
+        launch { model.end() }
+        runCurrent()
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(1, fake.ends)
+        assertEquals("walk-2", model.now.state?.walk?.id)
+        assertFalse(model.now.isEnded)
     }
 
     @Test fun `leaving silences Moira, even for an opening that arrives late`() = runTest {
@@ -830,6 +996,16 @@ class SceneWalkModelTest {
         model.endDictation()
         model.dictated("late")
         assertEquals("袋はいりません", model.now.draft)
+    }
+
+    @Test fun `an answer is held to the server's 300 characters, typed or heard`() = runTest {
+        val model = ready()
+        model.setDraft("あ".repeat(301))
+        assertEquals("あ".repeat(300), model.now.draft)
+        model.setDraft("あ".repeat(290))
+        model.beginDictation()
+        model.dictated("い".repeat(20))
+        assertEquals("あ".repeat(290) + "い".repeat(10), model.now.draft)
     }
 
     @Test fun `refusals map to what the screen says`() {

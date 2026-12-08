@@ -7,6 +7,9 @@ import app.tuji.android.core.model.SceneWalkSummary
 import app.tuji.android.core.model.TopicChatSummary
 import app.tuji.android.core.model.WalkSupport
 import app.tuji.android.core.network.SceneWalking
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -25,10 +28,14 @@ class SceneWalkHistoryTest {
         var walks: List<SceneWalkSummary> = emptyList()
         var fails = false
         val deleted = mutableListOf<String>()
+        /** The next list waits for this before answering, with the walks as they were when asked. */
+        var listGate: CompletableDeferred<Unit>? = null
 
         override suspend fun list(uiLanguage: String): SceneWalkList {
             if (fails) error("down")
-            return SceneWalkList(walks = walks)
+            val answer = walks
+            listGate?.let { listGate = null; it.await() }
+            return SceneWalkList(walks = answer)
         }
 
         override suspend fun delete(id: String) {
@@ -105,6 +112,20 @@ class SceneWalkHistoryTest {
         assertTrue(walks.delete("w1"))
         assertEquals(listOf("w1"), fake.deleted)
         assertEquals(listOf("w2"), mergedHistory(emptyList(), walks.walks.value).map { it.id })
+    }
+
+    @Test fun `a load already on its way does not bring a deleted walk back`() = runTest {
+        val fake = FakeWalks().apply { walks = listOf(walk("w1", "2026-12-04T00:00:00Z"), walk("w2", "2026-12-05T00:00:00Z")) }
+        val walks = ChatHistoryWalks(fake) { "zh-Hant" }
+        walks.load()
+        // A refresh that read the list before the delete, and answers after it.
+        val gate = CompletableDeferred<Unit>().also { fake.listGate = it }
+        val loading = launch { walks.load() }
+        runCurrent()
+        assertTrue(walks.delete("w1"))
+        gate.complete(Unit)
+        loading.join()
+        assertEquals(listOf("w2"), walks.walks.value.map { it.id })
     }
 
     @Test fun `a walk that could not be deleted stays in the list`() = runTest {
