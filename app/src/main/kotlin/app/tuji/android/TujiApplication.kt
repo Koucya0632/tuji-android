@@ -98,6 +98,9 @@ class TujiApplication : Application(), SingletonImageLoader.Factory {
     val story: app.tuji.android.core.network.StoryRepository by lazy {
         app.tuji.android.core.network.StoryRepository(api)
     }
+    val sceneWalk: app.tuji.android.core.network.SceneWalking by lazy {
+        app.tuji.android.core.network.SceneWalkRepository(api)
+    }
     val topicChat: app.tuji.android.core.network.TopicChatRepository by lazy {
         app.tuji.android.core.network.TopicChatRepository(api)
     }

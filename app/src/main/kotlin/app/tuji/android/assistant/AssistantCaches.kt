@@ -6,6 +6,7 @@ import app.tuji.android.core.model.GrammarOffer
 import app.tuji.android.core.model.GrammarPracticeProgress
 import app.tuji.android.core.model.GrammarRecord
 import app.tuji.android.core.model.StoryOffer
+import app.tuji.android.core.model.TopicChatOffer
 import app.tuji.android.core.model.VocabularyInput
 import app.tuji.android.core.model.VocabularyOffer
 import app.tuji.android.core.model.VocabularyRecord
@@ -257,10 +258,14 @@ class AssistantCaches(preferences: SharedPreferences?) {
     val grammarHistory = AssistantHistoryCache<GrammarRecord>()
     val storyOffer = StoryOfferCache(preferences)
 
+    /** 場面走一遍's offer, filled by the walk list's `offer` — iOS's `SceneWalkOfferCache`. */
+    val sceneWalkOffer = AssistantOfferCache("tuji.sceneWalk.offer.v1", preferences, TopicChatOffer.serializer())
+
     /** Every kept 罐頭點數 balance in 助手. */
     fun balanceChanged() {
         vocabularyOffer.balanceChanged()
         grammarOffer.balanceChanged()
         storyOffer.balanceChanged()
+        sceneWalkOffer.balanceChanged()
     }
 }

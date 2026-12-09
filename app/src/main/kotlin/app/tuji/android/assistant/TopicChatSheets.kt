@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -41,7 +42,11 @@ import app.tuji.android.core.design.tujiClickable
 import app.tuji.android.core.model.ChatReview
 import app.tuji.android.core.model.TopicChatSummary
 import app.tuji.android.form.TujiSheet
+import app.tuji.android.scenewalk.ChatHistoryItem
+import app.tuji.android.scenewalk.ChatHistoryWalks
+import app.tuji.android.scenewalk.mergedHistory
 import coil3.compose.AsyncImage
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
 /** 更換主題 — iOS's `TopicPickerSheet`. */
@@ -214,15 +219,31 @@ internal fun answerTypeName(type: String): Int = when (type) {
 
 /**
  * 對話紀錄 — iOS's `TopicChatHistoryView`: saved conversations in the language
- * being learned. Ended ones are for reading; deleting one deletes its review and
- * anything still being written. iOS deletes with a swipe; here a long press asks.
+ * being learned, and the 走一遍 walks beside them. Ended ones are for reading;
+ * deleting one deletes its review and anything still being written. iOS deletes
+ * with a swipe; here a long press asks.
  */
 @Composable
-fun TopicChatHistoryScreen(model: TopicChatModel, onBack: () -> Unit, onOpen: (String) -> Unit) {
+fun TopicChatHistoryScreen(
+    model: TopicChatModel,
+    walks: ChatHistoryWalks,
+    onBack: () -> Unit,
+    onOpen: (String) -> Unit,
+    onOpenWalk: (String) -> Unit,
+) {
     val state by model.state.collectAsStateWithLifecycle()
+    val walkList by walks.walks.collectAsStateWithLifecycle()
+    val items = remember(state.history, walkList) { mergedHistory(state.history, walkList) }
     val scope = rememberCoroutineScope()
-    var deleting by remember { mutableStateOf<TopicChatSummary?>(null) }
-    LaunchedEffect(model) { model.loadHistory() }
+    var deleting by remember { mutableStateOf<ChatHistoryItem?>(null) }
+    suspend fun load() = coroutineScope {
+        launch { model.loadHistory() }
+        launch { walks.load() }
+    }
+    LaunchedEffect(model, walks) { load() }
+    val resources = LocalContext.current.resources
+    val answersText = { n: Int -> resources.getString(R.string.chat_history_answers, n) }
+    val walkText = { route: String -> resources.getString(R.string.chat_history_walk, route) }
     Column(Modifier.fillMaxSize().background(TujiColor.Paper)) {
         TujiNavBar(
             onLeading = onBack,
@@ -230,9 +251,9 @@ fun TopicChatHistoryScreen(model: TopicChatModel, onBack: () -> Unit, onOpen: (S
             title = stringResource(R.string.chat_history),
             showsRule = true,
         )
-        TujiPullToRefresh(onRefresh = { model.loadHistory() }) {
+        TujiPullToRefresh(onRefresh = { load() }) {
             LazyColumn(Modifier.fillMaxSize()) {
-                if (state.history.isEmpty()) {
+                if (items.isEmpty()) {
                     item {
                         Text(
                             stringResource(R.string.chat_history_empty),
@@ -242,23 +263,28 @@ fun TopicChatHistoryScreen(model: TopicChatModel, onBack: () -> Unit, onOpen: (S
                         )
                     }
                 }
-                items(state.history, key = { it.id }) { chat ->
+                items(items, key = { it.id }) { item ->
                     Row(
                         Modifier
                             .fillMaxWidth()
                             .heightIn(min = 64.dp)
-                            .tujiClickable(onLongClick = { deleting = chat }) { onOpen(chat.id) }
+                            .tujiClickable(onLongClick = { deleting = item }) {
+                                when (item) {
+                                    is ChatHistoryItem.Topic -> onOpen(item.id)
+                                    is ChatHistoryItem.Walk -> onOpenWalk(item.id)
+                                }
+                            }
                             .padding(horizontal = TujiSpace.S4, vertical = TujiSpace.S2),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Row(horizontalArrangement = Arrangement.spacedBy(TujiSpace.S2), verticalAlignment = Alignment.CenterVertically) {
-                                Text(chat.topicName, style = TujiType.bodyStrong, color = TujiColor.Ink)
-                                if (chat.isActive) {
+                                Text(item.title, style = TujiType.bodyStrong, color = TujiColor.Ink)
+                                if (item.isActive) {
                                     Text(stringResource(R.string.chat_history_active), style = TujiType.label, color = TujiColor.BrandSecondary)
                                 }
                             }
-                            Text(stringResource(R.string.chat_history_answers, chat.answers), style = TujiType.bodySm, color = TujiColor.Ink3)
+                            Text(item.subtitle(answersText, walkText), style = TujiType.bodySm, color = TujiColor.Ink3)
                         }
                         Text("→", style = TujiType.h3, color = TujiColor.Ink3)
                     }
@@ -267,7 +293,7 @@ fun TopicChatHistoryScreen(model: TopicChatModel, onBack: () -> Unit, onOpen: (S
             }
         }
     }
-    deleting?.let { chat ->
+    deleting?.let { item ->
         TujiPrompt(
             title = stringResource(R.string.chat_delete_title),
             message = stringResource(R.string.chat_delete_message),
@@ -275,7 +301,12 @@ fun TopicChatHistoryScreen(model: TopicChatModel, onBack: () -> Unit, onOpen: (S
             cancel = stringResource(R.string.chat_cancel),
             onConfirm = {
                 deleting = null
-                scope.launch { model.delete(chat.id) }
+                scope.launch {
+                    when (item) {
+                        is ChatHistoryItem.Topic -> model.delete(item.id)
+                        is ChatHistoryItem.Walk -> walks.delete(item.id)
+                    }
+                }
             },
             onCancel = { deleting = null },
             style = TujiPromptStyle.Destructive,

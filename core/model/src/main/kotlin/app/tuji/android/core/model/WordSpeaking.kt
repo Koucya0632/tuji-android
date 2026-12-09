@@ -18,5 +18,11 @@ interface WordSpeaking {
     /** Speak, and return when the voice finishes. */
     suspend fun speak(text: String, language: TargetLanguage, accent: String)
 
+    /**
+     * Speak at [rate], where 1 is normal speed (走一遍's 慢速 is 0.6). A speaker
+     * that cannot change its rate speaks at normal speed.
+     */
+    suspend fun speak(text: String, language: TargetLanguage, accent: String, rate: Float) = speak(text, language, accent)
+
     fun stop()
 }

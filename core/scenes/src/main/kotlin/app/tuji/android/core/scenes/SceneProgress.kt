@@ -76,6 +76,12 @@ data class SceneProgressBook(
     val cursors: Map<SceneId, Int> = emptyMap(),
     /** The scene last answered in, for 今天's card once every scene is done. */
     val lastSceneId: SceneId? = null,
+    /**
+     * Scenes whose practice reached the done page at least once. 走一遍 opens
+     * from the scene page only for these; it never changes the rest of the book.
+     * A file from before this has none.
+     */
+    val finishedScenes: Set<SceneId> = emptySet(),
 ) {
     fun progress(id: SceneQuestionId): QuestionProgress = questions[id] ?: QuestionProgress()
 }

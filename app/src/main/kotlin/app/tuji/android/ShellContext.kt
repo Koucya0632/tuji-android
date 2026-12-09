@@ -133,6 +133,9 @@ class PageNav internal constructor(val page: AppRoute, private val shell: ShellC
     /** This page goes, [route] takes its place: back from [route] does not land here. */
     fun replace(route: AppRoute) = move { pop().push(route) }
 
+    /** As [replace], with [below] under [route]: see [NavStack.replaceTop]. */
+    fun replace(route: AppRoute, below: AppRoute) = move { replaceTop(route, below) }
+
     fun openWord(wordId: String, fromScene: String? = null) = push(AtlasRoute.Word(wordId, fromScene))
 
     fun openCard(id: String) = push(ShellContext.cardRoute(id))

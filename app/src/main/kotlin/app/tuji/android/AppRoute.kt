@@ -2,6 +2,7 @@ package app.tuji.android
 
 import app.tuji.android.assistant.TopicChatEntry
 import app.tuji.android.core.catalog.CardsSource
+import app.tuji.android.core.model.SceneWalkEntry
 import app.tuji.android.core.model.StudyMode
 import app.tuji.android.study.StudySource
 
@@ -116,6 +117,15 @@ sealed interface SceneRoute : AppRoute.Page {
 
     /** Practising one 場面; `routeId` picks an optional trip. Full screen, like a study session. */
     data class Practice(val sceneId: String, val routeId: String? = null) : SceneRoute
+
+    /** 走一遍: Moira plays the other person in a 場面. A conversation, so full screen like 主題聊天. */
+    data class Walk(val open: SceneWalkOpen) : SceneRoute
+}
+
+/** Where a walk is opened from: a 場面's entry, or one the person already has. iOS's `SceneWalkOpen`. */
+sealed interface SceneWalkOpen {
+    data class Scene(val sceneId: String, val entry: SceneWalkEntry) : SceneWalkOpen
+    data class Saved(val walkId: String) : SceneWalkOpen
 }
 
 /** 個人詞表. Drawn by `wordlists.WordListHost`. */
@@ -208,6 +218,17 @@ data class NavStack(val entries: List<AppRoute> = listOf(AppRoute.Today)) {
     fun pop(): NavStack = if (canGoBack) copy(entries = entries.dropLast(1)) else this
 
     /**
+     * The top page goes and [route] takes its place, with [below] under it, so
+     * back from [route] lands on [below] however the replaced page was reached.
+     * [below] is added only when it is not there already. iOS's
+     * `TabNavigator.replaceTop(with:over:)`.
+     */
+    fun replaceTop(route: AppRoute, below: AppRoute): NavStack {
+        val under = pop()
+        return (if (under.current == below) under else under.push(below)).push(route)
+    }
+
+    /**
      * Switch tabs.
      *
      * A tab already in the stack is *unwound to*, not pushed again: the gesture
@@ -287,7 +308,7 @@ object TabShell {
         is CommunityRoute.Item, is CommunityRoute.Author, is CommunityRoute.Collection -> false
         is TravelRoute.Destination, is TravelRoute.City, is TravelRoute.Spot -> false
         // Practising a 場面 is a session, like 學新字.
-        is SceneRoute.Practice -> true
+        is SceneRoute.Practice, is SceneRoute.Walk -> true
         SceneRoute.All, is SceneRoute.Detail -> false
         WordListRoute.All, is WordListRoute.Detail -> false
         // Moira's pages are places you study in, as on iOS (`studyFocus.enter()`).

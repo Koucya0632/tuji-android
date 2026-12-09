@@ -4,6 +4,7 @@ import java.nio.file.Files
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import kotlinx.serialization.json.Json
 import org.junit.Test
 
 /** Scheduling, phrasing choice, per-account progress and resume — the rules tuji-ios's tests hold. */
@@ -193,6 +194,69 @@ class ScenePracticeTest {
     private val q0 = SceneQuestionId("s.q0")
 
     /** A pass on that day, on `s.q0`. */
+    @Test fun `an old book without finishedScenes decodes`() {
+        val json = Json { ignoreUnknownKeys = true; allowStructuredMapKeys = true }
+        val book = json.decodeFromString(SceneProgressBook.serializer(), """{"questions":{},"cursors":{}}""")
+        assertTrue(book.finishedScenes.isEmpty())
+    }
+
+    @Test fun `finishedScenes survive the store's file round trip`() {
+        val dir = Files.createTempDirectory("scenes").toFile()
+        val store = SceneProgressStore(dir).apply { use("acct") }
+        store.update { it.copy(finishedScenes = setOf(SceneId("s"))) }
+        assertEquals(setOf(SceneId("s")), SceneProgressStore(dir).apply { use("acct") }.book.value.finishedScenes)
+    }
+
+    @Test fun `reaching the done page marks the scene finished`() {
+        val store = store()
+        val session = ScenePracticeSession(scene, store, today = { nov8 })
+        repeat(3) {
+            session.answer("a")
+            session.next()
+        }
+        assertTrue(session.phase.value is ScenePracticeSession.Phase.Finished)
+        assertEquals(setOf(SceneId("s")), store.book.value.finishedScenes)
+    }
+
+    @Test fun `quitting midway does not mark it`() {
+        val store = store()
+        val session = ScenePracticeSession(scene, store, today = { nov8 })
+        session.answer("a")
+        session.next()
+        assertTrue(store.book.value.finishedScenes.isEmpty())
+    }
+
+    @Test fun `answering the last 問句 without pressing next does not mark it`() {
+        val store = store()
+        val session = ScenePracticeSession(scene, store, today = { nov8 })
+        repeat(2) {
+            session.answer("a")
+            session.next()
+        }
+        session.answer("a")
+        assertTrue(store.book.value.finishedScenes.isEmpty())
+    }
+
+    @Test fun `a session with nothing to practise opens on the done page and marks it`() {
+        val store = store()
+        val empty = StageRoute(id = "r", title = LocalizedText("t", "t"), intent = LocalizedText("i", "i"), enter = LocalizedText("e", "e"), questions = emptyList())
+        val session = ScenePracticeSession(scene, store, route = empty, today = { nov8 })
+        assertTrue(session.steps.isEmpty())
+        assertTrue(session.phase.value is ScenePracticeSession.Phase.Finished)
+        assertEquals(setOf(SceneId("s")), store.book.value.finishedScenes)
+    }
+
+    @Test fun `finishing still clears the cursor and sets the last scene`() {
+        val store = store()
+        val session = ScenePracticeSession(scene, store, today = { nov8 })
+        repeat(3) {
+            session.answer("a")
+            session.next()
+        }
+        assertEquals(SceneId("s"), store.book.value.lastSceneId)
+        assertTrue(store.book.value.cursors.isEmpty())
+    }
+
     private fun reviewOn(store: SceneProgressStore, day: LocalDay): ScenePracticeSession {
         store.update { it.copy(cursors = emptyMap()) }
         return ScenePracticeSession(scene, store, today = { day })

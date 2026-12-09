@@ -111,11 +111,8 @@ object StorySuggestion {
 }
 
 /**
- * The row itself: Moira asking, then the picked words and the price range.
- *
- * It is where the page goes next, so it sits on a tint of the current colour.
- * A plain row between two rules read as part of the word list and was passed
- * over (2026-12-04). Still no cat and no card.
+ * The row itself: Moira asking, then the picked words and the price range,
+ * in a [NextStepRow].
  *
  * @param words the session's words, to print the picked ones as they were studied.
  */
@@ -131,24 +128,42 @@ fun StorySuggestionRow(
     // 頓號 between the words, a comma in an English interface.
     val separator = if (uiLang == "en") ", " else "、"
     val headwords = offer.wordIds.mapNotNull { byId[it]?.word }.joinToString(separator)
+    NextStepRow(
+        title = stringResource(R.string.story_suggestion_title),
+        detail = StorySuggestion.detail(
+            words = stringResource(R.string.story_suggestion_words, headwords),
+            price = stringResource(R.string.story_suggestion_price, offer.minPoints, offer.maxPoints),
+        ),
+        onClick = { onOpen(offer.wordIds) },
+        modifier = modifier.testTag("study.storySuggestion"),
+    )
+}
+
+/**
+ * The frame of a row that says where the page goes next: a question, a line
+ * under it, an arrow, all on a tint of the current colour. 故事推薦 and
+ * 走一遍 both use it.
+ *
+ * It is where the page goes next, so it sits on the tint. A plain row between
+ * two rules read as part of the list above it and was passed over (2026-12-04).
+ * Still no cat and no card.
+ */
+@Composable
+fun NextStepRow(title: String, detail: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier
             .fillMaxWidth()
-            .testTag("study.storySuggestion")
             .background(TujiColor.Current.copy(alpha = 0.2f))
             .heightIn(min = 64.dp)
-            .tujiClickable { onOpen(offer.wordIds) }
+            .tujiClickable(onClick = onClick)
             .padding(horizontal = TujiSpace.S4, vertical = TujiSpace.S3),
         horizontalArrangement = Arrangement.spacedBy(TujiSpace.S3),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(stringResource(R.string.story_suggestion_title), style = TujiType.h3, color = TujiColor.Ink)
+            Text(title, style = TujiType.h3, color = TujiColor.Ink)
             Text(
-                StorySuggestion.detail(
-                    words = stringResource(R.string.story_suggestion_words, headwords),
-                    price = stringResource(R.string.story_suggestion_price, offer.minPoints, offer.maxPoints),
-                ),
+                detail,
                 style = TujiType.bodySm,
                 color = TujiColor.Ink2,
                 maxLines = 2,

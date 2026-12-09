@@ -4,17 +4,24 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import app.tuji.android.AccountRoute
 import app.tuji.android.AppRoute
 import app.tuji.android.SceneRoute
+import app.tuji.android.SceneWalkOpen
 import app.tuji.android.ShellContext
 import app.tuji.android.core.model.MembershipTier
+import app.tuji.android.core.model.SceneWalkEntry
 import app.tuji.android.core.model.destination
 import app.tuji.android.core.scenes.SceneId
 import app.tuji.android.core.scenes.canPractise
+import app.tuji.android.scenewalk.MoiraVoice
+import app.tuji.android.scenewalk.SceneWalkModel
+import app.tuji.android.scenewalk.SceneWalkScreen
+import app.tuji.android.scenewalk.SceneWalkSlot
 
-/** 場面練習's three pages. */
+/** 場面練習's pages, and 走一遍. */
 @Composable
 fun SceneHost(route: SceneRoute, shell: ShellContext) {
     val page = shell.from(route)
@@ -41,6 +48,11 @@ fun SceneHost(route: SceneRoute, shell: ShellContext) {
             onUnlock = shell::openMembership,
             relatedWords = { ids -> shell.sceneWords(SceneId(route.sceneId), ids) },
             onOpenWord = { page.openWord(it, fromScene = route.sceneId) },
+            walkRow = { scene, modifier ->
+                SceneWalkSlot(shell, scene, SceneWalkEntry.Detail, modifier = modifier, onOpen = {
+                    page.push(SceneRoute.Walk(SceneWalkOpen.Scene(route.sceneId, SceneWalkEntry.Detail)))
+                })
+            },
         )
 
         is SceneRoute.Practice -> if (shell.sceneLocked(SceneId(route.sceneId))) {
@@ -56,7 +68,39 @@ fun SceneHost(route: SceneRoute, shell: ShellContext) {
             onUnlock = shell::openMembership,
             relatedWords = { ids -> shell.sceneWords(SceneId(route.sceneId), ids) },
             onOpenWord = { page.openWord(it, fromScene = route.sceneId) },
+            walkRow = { scene, modifier ->
+                SceneWalkSlot(shell, scene, SceneWalkEntry.Done, modifier = modifier, onOpen = {
+                    // The walk takes the practice's place, so back goes to the 場面頁 —
+                    // put under it when the practice was not opened from there (the tour).
+                    scenes.endSession()
+                    page.replace(
+                        SceneRoute.Walk(SceneWalkOpen.Scene(route.sceneId, SceneWalkEntry.Done)),
+                        below = SceneRoute.Detail(route.sceneId),
+                    )
+                })
+            },
         )
+
+        is SceneRoute.Walk -> {
+            val app = shell.app
+            val walkScope = rememberCoroutineScope()
+            val voice = remember(route) { MoiraVoice(app.speech) }
+            val model = remember(route) {
+                val opened = (route.open as? SceneWalkOpen.Scene)?.let { scenes.catalog.scene(SceneId(it.sceneId)) }
+                SceneWalkModel(
+                    open = route.open,
+                    repository = app.sceneWalk,
+                    speaker = voice,
+                    // Read at call time, not captured: the interface language can change under an open page.
+                    uiLanguage = { app.settingsStore.current.value.language.wire },
+                    scope = walkScope,
+                    sceneRevision = opened?.revision ?: 1,
+                    // Points went: every kept 助手 balance is behind, the walk rows' included.
+                    balanceChanged = app.assistantCaches::balanceChanged,
+                )
+            }
+            SceneWalkScreen(model, voice, scenes.catalog, shell.uiLanguage, onClose = page::pop)
+        }
     }
 }
 
