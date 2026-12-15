@@ -33,6 +33,10 @@ object SceneCards {
         val last = statuses.firstOrNull { it.first.id == book.lastSceneId } ?: statuses.firstOrNull()
         return last?.let { card(it.first, SceneCardPick.State.AllDone(it.second)) }
     }
+
+    /** What a card may lead to: a 場面 this account can practise, and offline only one that is on the phone. */
+    fun canOpen(scene: PracticeScene, isMember: Boolean, online: Boolean): Boolean =
+        scene.canPractise(isMember) && (scene.media.isReady || online)
 }
 
 data class SceneMention(val scene: PracticeScene, val questions: List<SceneQuestion>)

@@ -15,6 +15,8 @@ import app.tuji.android.core.scenes.SceneAudience
 import app.tuji.android.core.scenes.SceneAudiences
 import app.tuji.android.core.scenes.SceneChoice
 import app.tuji.android.core.scenes.SceneId
+import app.tuji.android.core.scenes.SceneMedia
+import app.tuji.android.core.scenes.SceneMediaFile
 import app.tuji.android.core.scenes.SceneQuestion
 import app.tuji.android.core.scenes.SceneQuestionId
 import app.tuji.android.core.scenes.SceneResponse
@@ -101,6 +103,14 @@ class SceneWalkOfferTest {
         val e = entry(available = 50)
         assertFalse(can(e, locked, lifetime = false))
         assertTrue(can(e, locked, lifetime = true))
+    }
+
+    @Test fun `only a Japanese scene that is all here is walked`() {
+        val e = entry(available = 50)
+        assertTrue(can(e, konbini))
+        assertFalse(can(e, konbini.copy(destination = Destination.AUSTRALIA)))
+        val missing = SceneMedia(missing = listOf(SceneMediaFile("k.mp3", "a".repeat(64) + ".mp3", 1)))
+        assertFalse(can(e, konbini.copy(media = missing)))
     }
 
     @Test fun `only a lifetime purchase counts as lifetime`() {

@@ -58,6 +58,7 @@ import app.tuji.android.core.design.tujiClickable
 import app.tuji.android.core.model.UiLanguage
 import app.tuji.android.core.scenes.GlossToken
 import app.tuji.android.core.scenes.MachineAction
+import app.tuji.android.core.scenes.SceneMedia
 import app.tuji.android.core.scenes.StageBackdrop
 import app.tuji.android.core.scenes.MachineControl
 import app.tuji.android.core.scenes.Phrasing
@@ -402,12 +403,12 @@ internal class StagePhoto(box: Size, backdrop: StageBackdrop) {
  * Every image is 2:3 (1024×1536).
  */
 @Composable
-internal fun StageBackdropView(scenes: Scenes, background: String, props: List<String>, card: StageCard?, modifier: Modifier = Modifier) {
+internal fun StageBackdropView(scenes: Scenes, background: String, props: List<String>, card: StageCard?, media: SceneMedia, modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier.clipToBounds()) {
         val density = LocalDensity.current
         val boxW = constraints.maxWidth.toFloat()
         val boxH = constraints.maxHeight.toFloat()
-        val backdrop = StageBackdrop.named(background)
+        val backdrop = media.backdrop(background)
         val photo = StagePhoto(Size(boxW, boxH), backdrop)
         val drawnW = photo.drawnW
         val drawnH = photo.drawnH
@@ -415,7 +416,7 @@ internal fun StageBackdropView(scenes: Scenes, background: String, props: List<S
         val originY = photo.originY
         with(density) {
             AsyncImage(
-                model = scenes.imageUri(background),
+                model = scenes.imageUri(background, media),
                 contentDescription = null,
                 contentScale = ContentScale.FillBounds,
                 modifier = Modifier
@@ -427,7 +428,7 @@ internal fun StageBackdropView(scenes: Scenes, background: String, props: List<S
             props.forEachIndexed { index, name ->
                 val (sx, sy) = backdrop.spots[minOf(index, backdrop.spots.lastIndex)]
                 AsyncImage(
-                    model = scenes.imageUri(name),
+                    model = scenes.imageUri(name, media),
                     contentDescription = null,
                     modifier = Modifier
                         .offset((originX + sx * drawnW - propW / 2).toDp(), (originY + sy * drawnH - propW / 2).toDp())

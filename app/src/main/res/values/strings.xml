@@ -1201,6 +1201,12 @@
     <string name="scene_list_lede">What staff ask you at checkout and when you order.</string>
     <string name="scene_all">All</string>
     <string name="scene_offline">Works offline, audio too.</string>
+    <string name="scene_not_downloaded">Not downloaded</string>
+    <string name="scene_downloading">Downloading</string>
+    <string name="scene_downloading_percent">Downloading %1$d%%</string>
+    <string name="scene_download_retry">Couldn\'t finish. Try again</string>
+    <string name="scene_download_offline">Offline. Can\'t download yet</string>
+    <string name="scene_offline_downloaded">Downloaded scenes work offline, audio too.</string>
     <string name="scene_back">Back</string>
     <string name="scene_count">%1$d questions</string>
     <string name="scene_count_minutes">%1$d questions · about %2$d min</string>

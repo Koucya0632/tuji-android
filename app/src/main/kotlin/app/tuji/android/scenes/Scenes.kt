@@ -9,10 +9,13 @@ import app.tuji.android.core.model.Destination
 import app.tuji.android.core.model.TargetLanguage
 import app.tuji.android.core.scenes.PracticeScene
 import app.tuji.android.core.scenes.SceneBundle
+import app.tuji.android.core.scenes.SceneDownload
+import app.tuji.android.core.scenes.SceneId
+import app.tuji.android.core.scenes.SceneMedia
+import app.tuji.android.core.scenes.SceneSessions
 import app.tuji.android.core.scenes.SceneCatalog
 import app.tuji.android.core.scenes.SceneLibrary
 import app.tuji.android.core.scenes.SceneNetwork
-import app.tuji.android.core.scenes.ScenePracticeSession
 import app.tuji.android.core.scenes.SceneProgressStore
 import app.tuji.android.core.scenes.SceneRemote
 import app.tuji.android.core.scenes.SceneStore
@@ -41,6 +44,8 @@ class Scenes(
     speech: Lazy<TtsSpeaker>,
     remote: SceneRemote,
     network: SceneNetwork,
+    /** Where downloaded 場面 go. Only the debug demo puts them anywhere else. */
+    directory: File = File(context.filesDir, "scene-packages"),
 ) {
     private val speech by speech
 
@@ -51,7 +56,7 @@ class Scenes(
             SceneCatalog.load(read = ::read) { id, error -> Log.e(TAG, "scene $id failed to load", error) },
             ::hasAudio,
         ),
-        store = SceneStore(File(context.filesDir, "scene-packages")) { Log.e(TAG, it) },
+        store = SceneStore(directory) { Log.e(TAG, it) },
         remote = remote,
         network = network,
         scope = scope,
@@ -64,23 +69,12 @@ class Scenes(
 
     val progress = SceneProgressStore(File(context.filesDir, "scenes")) { Log.e(TAG, it) }
 
-    /**
-     * The pass on screen, kept here rather than in the composable so opening a
-     * word from it and coming back finds the same 問句 in the same state. A new
-     * scene or trip, or a finished pass, starts over.
-     */
-    private var active: Pair<String, ScenePracticeSession>? = null
+    /** What is being fetched, or went wrong. */
+    val downloads: StateFlow<Map<SceneId, SceneDownload>> get() = library.downloads
 
-    fun session(scene: PracticeScene, routeId: String?): ScenePracticeSession {
-        val key = scene.id.raw + "|" + routeId
-        active?.let { (k, s) -> if (k == key && s.phase.value !is ScenePracticeSession.Phase.Finished) return s }
-        return ScenePracticeSession(scene, progress, scene.stage?.route(routeId)).also { active = key to it }
-    }
+    /** The pass on screen; see `SceneSessions`. */
+    val sessions = SceneSessions(progress)
 
-    /** Leaving the practice screen on purpose (✕ or 完成) ends the pass. */
-    fun endSession() {
-        active = null
-    }
     private var player: MediaPlayer? = null
 
     private fun read(file: String): String = context.assets.open("scenes/$file").bufferedReader().use { it.readText() }
@@ -95,15 +89,15 @@ class Scenes(
         return hash == sha256
     }
 
-    fun play(line: SpokenLine, scene: PracticeScene, rate: Float = 1f) = playClip(line.audio, line.text, scene.destination, rate)
+    fun play(line: SpokenLine, scene: PracticeScene, rate: Float = 1f) = playClip(line.audio, line.text, scene, rate)
 
     fun play(response: SceneResponse, scene: PracticeScene) {
         val clip = response.clip ?: return
-        playClip(clip.audio, response.text, scene.destination)
+        playClip(clip.audio, response.text, scene)
     }
 
     /** A reply the traveller says, from its clip when there is one. */
-    fun say(reply: StageReply, scene: PracticeScene) = playClip(reply.clip, reply.text, scene.destination)
+    fun say(reply: StageReply, scene: PracticeScene) = playClip(reply.clip, reply.text, scene)
 
     fun stop() {
         player?.let {
@@ -115,17 +109,22 @@ class Scenes(
     }
 
     /** A missing or unplayable clip is read by the device, in a voice from where the scene happens. */
-    private fun playClip(file: String, fallback: String, destination: Destination, rate: Float = 1f) {
+    private fun playClip(file: String, fallback: String, scene: PracticeScene, rate: Float = 1f) {
         stop()
+        val destination = scene.destination
+        // The 場面's own clip: downloaded with it, or else the one the app brought.
+        val downloaded = scene.media.files[file]
         val started = runCatching {
-            context.assets.openFd("scenes/audio/$file").use { fd ->
-                MediaPlayer().apply {
-                    setDataSource(fd.fileDescriptor, fd.startOffset, fd.length)
-                    prepare()
-                    if (rate != 1f) playbackParams = PlaybackParams().setSpeed(rate)
-                    setOnCompletionListener { mp -> mp.release(); if (player === mp) player = null }
-                    start()
+            MediaPlayer().apply {
+                if (downloaded != null) {
+                    setDataSource(downloaded)
+                } else {
+                    context.assets.openFd("scenes/audio/$file").use { fd -> setDataSource(fd.fileDescriptor, fd.startOffset, fd.length) }
                 }
+                prepare()
+                if (rate != 1f) playbackParams = PlaybackParams().setSpeed(rate)
+                setOnCompletionListener { mp -> mp.release(); if (player === mp) player = null }
+                start()
             }
         }.onFailure { Log.w(TAG, "clip $file not played", it) }.getOrNull()
         if (started != null) {
@@ -139,8 +138,9 @@ class Scenes(
         }
     }
 
-    /** A stage image under `assets/scenes/images`, as a URI Coil reads. */
-    fun imageUri(name: String): String {
+    /** A stage image, as a URI Coil reads: downloaded with the 場面, or else under `assets/scenes/images`. */
+    fun imageUri(name: String, media: SceneMedia): String {
+        media.files[name]?.let { return "file://$it" }
         val file = imageFiles[name] ?: "$name.jpg"
         return "file:///android_asset/scenes/images/$file"
     }

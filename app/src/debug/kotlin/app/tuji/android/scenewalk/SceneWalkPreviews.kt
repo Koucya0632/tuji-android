@@ -1,6 +1,8 @@
 package app.tuji.android.scenewalk
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
@@ -96,7 +98,7 @@ internal enum class SceneWalkPreview(val wire: String) {
 internal fun SceneWalkPreviewHost(preview: SceneWalkPreview, onClose: () -> Unit = {}) {
     val voice = remember { MoiraVoice(PreviewSilence) }
     val model = remember(preview) { preview.makeModel(voice) }
-    val catalog = (LocalContext.current.applicationContext as TujiApplication).scenes.catalog.value
+    val catalog by (LocalContext.current.applicationContext as TujiApplication).scenes.catalog.collectAsState()
     SceneWalkScreen(model, voice, catalog, UiLanguage.ZhHant, onClose)
 }
 

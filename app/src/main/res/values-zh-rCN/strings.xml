@@ -1201,6 +1201,12 @@
     <string name="scene_list_lede">结账、点餐时，店员会问你的话。</string>
     <string name="scene_all">全部</string>
     <string name="scene_offline">不用网络也能看、能播。</string>
+    <string name="scene_not_downloaded">还没下载</string>
+    <string name="scene_downloading">下载中</string>
+    <string name="scene_downloading_percent">下载中 %1$d%%</string>
+    <string name="scene_download_retry">没下载完，再试一次</string>
+    <string name="scene_download_offline">没有网络，还不能下载</string>
+    <string name="scene_offline_downloaded">已下载的场景，不用网络也能看、能播。</string>
     <string name="scene_back">返回</string>
     <string name="scene_count">%1$d 句</string>
     <string name="scene_count_minutes">%1$d 句 · 约 %2$d 分钟</string>

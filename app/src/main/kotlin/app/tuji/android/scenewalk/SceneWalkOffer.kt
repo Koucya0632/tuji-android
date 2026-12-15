@@ -12,6 +12,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tuji.android.R
 import app.tuji.android.ShellContext
 import app.tuji.android.assistant.AssistantOfferCache
+import app.tuji.android.core.model.Destination
 import app.tuji.android.core.model.MembershipTier
 import app.tuji.android.core.model.SceneWalkEntry
 import app.tuji.android.core.model.TopicChatOffer
@@ -69,6 +70,8 @@ object SceneWalkOffer {
         finished: Set<SceneId>,
     ): Boolean {
         if (entry == null || !entry.current || !coversAReply(entry.offer)) return false
+        // Japanese 場面 only for now, and only one that is all on the phone.
+        if (scene.destination != Destination.JAPAN || !scene.media.isReady) return false
         if (scene.access == SceneAccess.Lifetime && !hasLifetime) return false
         if (page == SceneWalkEntry.Detail && scene.id !in finished) return false
         return true
