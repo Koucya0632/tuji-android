@@ -73,6 +73,7 @@ data class StageBackdrop(
 
         override fun deserialize(decoder: Decoder): StageBackdrop {
             val written = decoder.decodeSerializableValue(Written.serializer())
+            require(written.spots.isNotEmpty()) { "a photo needs at least one place for a prop" }
             fun point(values: List<Float>): Pair<Float, Float> {
                 require(values.size == 2) { "a point is [x, y], not $values" }
                 return values[0] to values[1]

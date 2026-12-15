@@ -24,4 +24,11 @@ class SceneMediaTest {
         assertEquals(0.46f, media.backdrop("scene-bg-cafe").counterEdge)
         assertNull(media.backdrop("no-such-photo").counterEdge)
     }
+
+    @Test fun `a photo with nowhere to put a prop is refused`() {
+        val refused = runCatching {
+            SceneCatalog.json.decodeFromString(StageBackdrop.serializer(), """{"focus":[0.4,0.6],"spots":[],"propWidth":0.2}""")
+        }
+        assertTrue(refused.isFailure)
+    }
 }

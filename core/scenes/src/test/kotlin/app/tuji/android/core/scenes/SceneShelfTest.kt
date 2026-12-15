@@ -132,6 +132,20 @@ class SceneShelfTest {
         assertTrue(missing("cafe", index, listOf(future), emptySet()).isEmpty())
     }
 
+    @Test fun `a half downloaded scene the catalogue no longer points at is hidden`() {
+        // bank r1's text came; before its files did, the server moved it to a format this app does not play.
+        val future = RemoteSceneIndex.Entry(SceneId("bank"), 2, 99, "japan", SceneFixture.file("bank r2", "json"))
+        val moved = SceneFixture.index(listOf(future), both)
+        assertEquals(listOf("cafe r1", "taxi r1"), shown(contents(moved, listOf(bank))))
+        assertTrue(missing("bank", moved, listOf(bank), emptySet()).isEmpty())
+        // Once all of it is here it plays.
+        assertEquals(listOf("cafe r1", "taxi r1", "bank r1"), shown(contents(moved, listOf(bank), bankFiles)))
+        // The same for a stale catalogue that points below it.
+        val bank2 = SceneFixture.stored(SceneFixture.sceneJson("bank", revision = 2), listOf("bank.q0.p1.mp3" to "bank clip 2"))
+        val stale = SceneFixture.index(listOf(SceneFixture.entry(bank)), both)
+        assertEquals(listOf("cafe r1", "taxi r1"), shown(contents(stale, listOf(bank2))))
+    }
+
     @Test fun `a newer bundle wins over an older download`() {
         val newer = SceneBundle(SceneCatalog.of(listOf(SceneFixture.scene(SceneFixture.sceneJson("cafe", revision = 5))))) { _, _ -> false }
         val index = index(cafe2)

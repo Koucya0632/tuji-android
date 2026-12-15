@@ -138,7 +138,8 @@ object SceneShelf {
 
     private fun choose(bundled: PracticeScene?, stored: List<StoredScenePackage>, current: String?, here: (SceneMediaFile) -> Boolean): Choice? {
         val candidates = candidates(bundled, stored, current, here)
-        return Choice.best(candidates, readyOnly = true) ?: Choice.best(candidates, readyOnly = false)
+        // Not all here: only the catalogue's own revision, the one that will be fetched.
+        return Choice.best(candidates, readyOnly = true) ?: candidates.firstOrNull { it.isCurrent }
     }
 
     private fun candidates(bundled: PracticeScene?, stored: List<StoredScenePackage>, current: String?, here: (SceneMediaFile) -> Boolean): List<Choice> {
