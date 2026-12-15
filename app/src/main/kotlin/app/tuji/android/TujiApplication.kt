@@ -24,6 +24,7 @@ import io.github.jan.supabase.SupabaseClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /**
  * The object graph, hand-wired.
@@ -305,9 +306,20 @@ class TujiApplication : Application(), SingletonImageLoader.Factory {
         app.tuji.android.study.TtsSpeaker(this)
     }
 
-    /** 場面練習: the bundled catalog, this device's progress, and the clip player. */
+    /** 場面練習: the 場面 (bundled and downloaded), this device's progress, and the clip player. */
     val scenes: app.tuji.android.scenes.Scenes by lazy {
-        app.tuji.android.scenes.Scenes(this, speech)
+        app.tuji.android.scenes.Scenes(
+            context = this,
+            speech = lazy { speech },
+            remote = app.tuji.android.scenes.LiveSceneRemote(
+                index = { api.get(app.tuji.android.core.network.Endpoint.Scenes) },
+                drafts = if (BuildConfig.DEBUG) ({ api.get(app.tuji.android.core.network.Endpoint.SceneDrafts) }) else null,
+            ),
+            network = object : app.tuji.android.core.scenes.SceneNetwork {
+                override val online: Boolean get() = connectivity.online.value != false
+                override val allowsAutoDownload: Boolean get() = connectivity.unmetered.value
+            },
+        )
     }
 
     /** Google Play's in-app updates: the lookup, and the install. */
@@ -379,5 +391,8 @@ class TujiApplication : Application(), SingletonImageLoader.Factory {
         // Anything parked by a previous run goes out as soon as there is a
         // network, whether or not the user opens 複習 again.
         AnswerDrainWorker.enqueue(this)
+        // The 場面 folder is read as the library is made: here, not on the
+        // first screen that shows a 場面.
+        appScope.launch { scenes }
     }
 }

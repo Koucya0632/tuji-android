@@ -96,7 +96,7 @@ internal enum class SceneWalkPreview(val wire: String) {
 internal fun SceneWalkPreviewHost(preview: SceneWalkPreview, onClose: () -> Unit = {}) {
     val voice = remember { MoiraVoice(PreviewSilence) }
     val model = remember(preview) { preview.makeModel(voice) }
-    val catalog = (LocalContext.current.applicationContext as TujiApplication).scenes.catalog
+    val catalog = (LocalContext.current.applicationContext as TujiApplication).scenes.catalog.value
     SceneWalkScreen(model, voice, catalog, UiLanguage.ZhHant, onClose)
 }
 

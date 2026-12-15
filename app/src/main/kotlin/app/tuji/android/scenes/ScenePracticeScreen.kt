@@ -80,7 +80,7 @@ fun ScenePracticeScreen(
     /** 走一遍's row for the 完成頁, or nothing; the host decides whether it is there. */
     walkRow: @Composable (PracticeScene, Modifier) -> Unit = { _, _ -> },
 ) {
-    val scene = scenes.catalog.scene(sceneId) ?: return
+    val scene = scenes.catalog.value.scene(sceneId) ?: return
     val session = remember(sceneId, routeId) { scenes.session(scene, routeId) }
     val phase by session.phase.collectAsState()
     // Walked in already when coming back to a pass in progress from a word page.

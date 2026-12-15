@@ -72,7 +72,7 @@ internal fun sceneStatusText(scene: PracticeScene, status: SceneStatus, book: Sc
 @Composable
 fun SceneListScreen(scenes: Scenes, destination: Destination, language: UiLanguage, isMember: Boolean, onBack: () -> Unit, onOpen: (SceneId) -> Unit) {
     val book by scenes.progress.book.collectAsState()
-    val catalog = scenes.catalog.scenesIn(destination)
+    val catalog = scenes.catalog.value.scenesIn(destination)
     var filter by rememberSaveable { mutableStateOf<String?>(null) }
     val today = LocalDay.today()
     Column(Modifier.fillMaxSize().background(TujiColor.Paper)) {
@@ -168,7 +168,7 @@ fun SceneDetailScreen(
     /** 走一遍's row under the start button, or nothing; the host decides whether it is there. */
     walkRow: @Composable (PracticeScene, Modifier) -> Unit = { _, _ -> },
 ) {
-    val scene = scenes.catalog.scene(sceneId) ?: return
+    val scene = scenes.catalog.value.scene(sceneId) ?: return
     val book by scenes.progress.book.collectAsState()
     var glossed by remember { mutableStateOf<GlossToken?>(null) }
     DisposableEffect(Unit) { onDispose { scenes.stop() } }

@@ -53,7 +53,7 @@ fun SceneTodayCard(
     modifier: Modifier = Modifier,
 ) {
     val book by scenes.progress.book.collectAsState()
-    val pick = SceneCards.pick(scenes.catalog.scenesIn(destination).scenes, book, LocalDay.today()) { it.canPractise(isMember) } ?: return
+    val pick = SceneCards.pick(scenes.catalog.value.scenesIn(destination).scenes, book, LocalDay.today()) { it.canPractise(isMember) } ?: return
     Column(modifier.height(198.dp).background(TujiColor.Paper).border(1.dp, TujiColor.Rule)) {
         Row(Modifier.fillMaxWidth().padding(start = TujiSpace.S3), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.scene_practice), style = TujiType.label, color = TujiColor.Ink2, modifier = Modifier.weight(1f))
@@ -106,7 +106,7 @@ fun SceneTodayCard(
  */
 @Composable
 fun WordSceneSection(scenes: Scenes, destination: Destination, wordId: String, excluding: SceneId?, language: UiLanguage, isMember: Boolean, onOpen: (SceneId) -> Unit) {
-    val mentions = SceneLinks.mentions(wordId, scenes.catalog.scenesIn(destination), excluding)
+    val mentions = SceneLinks.mentions(wordId, scenes.catalog.value.scenesIn(destination), excluding)
     if (mentions.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(TujiSpace.S3)) {
         Text(stringResource(R.string.scene_word_section), style = TujiType.label.copy(letterSpacing = 2.sp), color = TujiColor.Ink3, modifier = Modifier.padding(top = TujiSpace.S4))
@@ -144,7 +144,7 @@ fun WordSceneSection(scenes: Scenes, destination: Destination, wordId: String, e
 /** A theme page's way into the 場面 that use its words, at most two. */
 @Composable
 fun TopicSceneEntries(scenes: Scenes, destination: Destination, topic: String, topicOf: Map<String, String>, language: UiLanguage, onOpen: (SceneId) -> Unit) {
-    SceneLinks.scenesForTopic(topic, topicOf, scenes.catalog.scenesIn(destination)).forEach { scene ->
+    SceneLinks.scenesForTopic(topic, topicOf, scenes.catalog.value.scenesIn(destination)).forEach { scene ->
         Row(
             Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp).background(TujiColor.Paper2).tujiClickable { onOpen(scene.id) }
                 .padding(horizontal = TujiSpace.S3, vertical = TujiSpace.S2),

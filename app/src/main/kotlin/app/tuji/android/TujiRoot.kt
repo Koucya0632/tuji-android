@@ -121,6 +121,7 @@ import app.tuji.android.onboarding.LearningDirectionScreen
 import app.tuji.android.reminders.ReminderTexts
 import app.tuji.android.scenes.SceneHost
 import app.tuji.android.scenes.SceneProgressAccount
+import app.tuji.android.scenes.SceneSync
 import app.tuji.android.scenes.sceneTodayCard
 import app.tuji.android.spike.FuriganaSpikeScreen
 import app.tuji.android.study.StudySessionHost
@@ -669,6 +670,7 @@ private fun SignedInScreens(
     // What features keep loaded for the whole shell, not for one page.
     WordListsPreload(shell)
     SceneProgressAccount(shell)
+    SceneSync(shell)
 
     var showSpike by remember { mutableStateOf(false) }
 

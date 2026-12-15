@@ -86,7 +86,7 @@ fun SceneHost(route: SceneRoute, shell: ShellContext) {
             val walkScope = rememberCoroutineScope()
             val voice = remember(route) { MoiraVoice(app.speech) }
             val model = remember(route) {
-                val opened = (route.open as? SceneWalkOpen.Scene)?.let { scenes.catalog.scene(SceneId(it.sceneId)) }
+                val opened = (route.open as? SceneWalkOpen.Scene)?.let { scenes.catalog.value.scene(SceneId(it.sceneId)) }
                 SceneWalkModel(
                     open = route.open,
                     repository = app.sceneWalk,
@@ -99,7 +99,7 @@ fun SceneHost(route: SceneRoute, shell: ShellContext) {
                     balanceChanged = app.assistantCaches::balanceChanged,
                 )
             }
-            SceneWalkScreen(model, voice, scenes.catalog, shell.uiLanguage, onClose = page::pop)
+            SceneWalkScreen(model, voice, scenes.catalog.value, shell.uiLanguage, onClose = page::pop)
         }
     }
 }
@@ -114,7 +114,7 @@ fun SceneProgressAccount(shell: ShellContext) {
 }
 
 /** Whether the learner's 地區 has any 場面 in this build. */
-private val ShellContext.hasScenes: Boolean get() = !app.scenes.catalog.scenesIn(direction.destination).isEmpty
+private val ShellContext.hasScenes: Boolean get() = !app.scenes.catalog.value.scenesIn(direction.destination).isEmpty
 
 /** 今天's scene card; null for a 地區 with no 場面. */
 fun sceneTodayCard(shell: ShellContext): (@Composable (Modifier) -> Unit)? =
@@ -160,7 +160,7 @@ fun WordScenes(shell: ShellContext, wordId: String, fromScene: String?, from: Ap
 }
 
 /** From the third scene on, practice is for 永久會員. */
-private val ShellContext.sceneMember: Boolean get() = tier != MembershipTier.Free
+internal val ShellContext.sceneMember: Boolean get() = tier != MembershipTier.Free
 
 /**
  * A locked 場面 is the paid content itself — its lines, replies and audio —
@@ -172,7 +172,7 @@ private fun ShellContext.sceneLocked(id: SceneId): Boolean =
     entitlement != null && !sceneMember && !sceneIsFree(id)
 
 private fun ShellContext.sceneIsFree(id: SceneId): Boolean =
-    app.scenes.catalog.scene(id)?.canPractise(isMember = false) != false
+    app.scenes.catalog.value.scene(id)?.canPractise(isMember = false) != false
 
 private fun ShellContext.openScene(id: SceneId, push: (AppRoute) -> Unit) =
     if (sceneLocked(id)) openMembership() else push(SceneRoute.Detail(id.raw))
@@ -185,6 +185,6 @@ private fun ToMembership(route: SceneRoute, shell: ShellContext) {
 
 /** A 場面's word ids, as the catalogue's words this account may open. */
 private fun ShellContext.sceneWords(scene: SceneId, ids: List<String>): List<SceneWord> {
-    val destination = app.scenes.catalog.scene(scene)?.destination ?: return emptyList()
+    val destination = app.scenes.catalog.value.scene(scene)?.destination ?: return emptyList()
     return SceneWords.resolve(ids, learning.catalog.words, studyable, scene = destination, learner = direction.destination)
 }
