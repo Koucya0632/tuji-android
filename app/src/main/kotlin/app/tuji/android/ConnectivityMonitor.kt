@@ -22,6 +22,14 @@ class ConnectivityMonitor(context: Context) {
     private val _online = MutableStateFlow<Boolean?>(null)
     val online: StateFlow<Boolean?> = _online.asStateFlow()
 
+    private val _unmetered = MutableStateFlow(false)
+
+    /**
+     * Online on a network that does not count bytes (Wi-Fi, mostly): where 場面
+     * download on their own. Mobile data and a metered hotspot are not.
+     */
+    val unmetered: StateFlow<Boolean> = _unmetered.asStateFlow()
+
     private val _reconnects = MutableStateFlow(0)
 
     /**
@@ -36,14 +44,18 @@ class ConnectivityMonitor(context: Context) {
         if (manager == null) {
             _online.value = true
         } else {
-            _online.value = manager.activeNetwork?.let { manager.getNetworkCapabilities(it) }?.usable() ?: false
+            val caps = manager.activeNetwork?.let { manager.getNetworkCapabilities(it) }
+            _online.value = caps?.usable() ?: false
+            _unmetered.value = caps?.unmetered() ?: false
             manager.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
                 override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
                     publish(caps.usable())
+                    _unmetered.value = caps.unmetered()
                 }
 
                 override fun onLost(network: Network) {
                     publish(false)
+                    _unmetered.value = false
                 }
             })
         }
@@ -63,4 +75,7 @@ class ConnectivityMonitor(context: Context) {
     private fun NetworkCapabilities.usable(): Boolean =
         hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
             !hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL)
+
+    private fun NetworkCapabilities.unmetered(): Boolean =
+        usable() && hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
 }

@@ -644,6 +644,20 @@ interface Endpoint {
      * 跟著 Moira 去旅遊: destinations, their maps and 景點. Public and the same
      * for everyone, so it caches like the catalogue. Empty unless learning 日文.
      */
+    /**
+     * The published 場面: which revision of each to show and where its files
+     * are. The same for everyone, so it caches at the edge; the server says for
+     * how long.
+     */
+    data object Scenes : Endpoint {
+        override val descriptor = EndpointDescriptor(path = "/api/scenes", policy = EndpointPolicy.PublicCached)
+    }
+
+    /** The draft 場面 the signed-in author may see. Debug builds only ask. */
+    data object SceneDrafts : Endpoint {
+        override val descriptor = EndpointDescriptor(path = "/api/scenes/draft", policy = EndpointPolicy.PrivateFresh)
+    }
+
     data class Travel(val lang: String, val learning: LearningDirection) : Endpoint {
         override val descriptor get() = EndpointDescriptor(
             path = "/api/travel",
