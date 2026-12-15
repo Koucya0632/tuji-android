@@ -3,7 +3,7 @@ package app.tuji.android.assistant
 import androidx.compose.ui.geometry.Size
 import app.tuji.android.core.design.MascotPose
 import app.tuji.android.core.scenes.SceneCatalog
-import app.tuji.android.scenes.StageBackdrop
+import app.tuji.android.core.scenes.StageBackdrop
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull

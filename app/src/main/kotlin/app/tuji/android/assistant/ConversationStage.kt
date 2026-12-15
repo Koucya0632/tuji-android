@@ -38,7 +38,7 @@ import app.tuji.android.core.design.TujiColor
 import app.tuji.android.core.design.TujiSpace
 import app.tuji.android.core.design.TujiType
 import app.tuji.android.core.design.rememberReduceMotion
-import app.tuji.android.scenes.StageBackdrop
+import app.tuji.android.core.scenes.StageBackdrop
 import app.tuji.android.scenes.StageBackdropView
 import app.tuji.android.scenes.StagePhoto
 
