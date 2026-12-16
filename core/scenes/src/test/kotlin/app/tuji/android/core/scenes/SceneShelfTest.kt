@@ -117,14 +117,18 @@ class SceneShelfTest {
         assertEquals(setOf(good.file), contents.keep)
     }
 
-    @Test fun `an older index does not take a newer scene back`() {
+    @Test fun `the catalogue taken says which revision shows, even an older one`() {
+        // A draft discarded, or the debug app signed out: the catalogue taken
+        // lists cafe r2 while r3 is here. Older copies are kept out by number.
         val cafe3 = cafe(3, title = "第三版", media = sameMedia)
         val older = index(cafe2)
-        assertEquals(listOf("cafe r3", "taxi r1"), shown(contents(older, listOf(cafe3))))
-        assertTrue(toFetch(older, listOf(cafe3)).isEmpty())
-        // Not even when the older one was stored and never finished.
-        assertTrue(missing("cafe", older, listOf(cafe2, cafe3), emptySet()).isEmpty())
-        assertTrue(cafe3.file in contents(older, listOf(cafe3)).keep)
+        assertEquals(listOf("cafe r2"), toFetch(older, listOf(cafe3)))
+        // Until r2 is all here, the one before it.
+        assertEquals(listOf("cafe r1", "taxi r1"), shown(contents(older, listOf(cafe3))))
+        assertEquals(listOf("cafe.q1.p1.mp3"), missing("cafe", older, listOf(cafe2, cafe3), emptySet()))
+        val here = contents(older, listOf(cafe2, cafe3), setOf(newClip))
+        assertEquals(listOf("cafe r2", "taxi r1"), shown(here))
+        assertEquals(setOf(cafe2.file), here.keep)
     }
 
     @Test fun `a draft pushed again under the same number replaces the first`() {

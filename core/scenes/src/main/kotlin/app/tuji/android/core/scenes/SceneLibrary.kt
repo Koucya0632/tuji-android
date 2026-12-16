@@ -118,8 +118,13 @@ class SceneLibrary(
         val index = index ?: return null
         val code = index.code
         if (index.channel != "draft" || code == null) return null
-        val waiting = index.scenes.any { it.draft && it.destination == destination.wire && onShow[it.id] != it.packageFile }
-        return "草稿目錄 r${index.catalogRevision} · ${if (waiting) "下載中" else code}"
+        val drafts = index.scenes.filter { it.draft }
+        val waiting = drafts.any { it.destination == destination.wire && onShow[it.id] != it.packageFile }
+        val label = "草稿目錄 r${index.catalogRevision} · ${if (waiting) "下載中" else code}"
+        // The code publishes every place's drafts, not only those on show here.
+        val elsewhere = drafts.map { it.destination }.filter { it != destination.wire }.toSortedSet()
+        if (elsewhere.isEmpty()) return label
+        return label + " · " + elsewhere.joinToString("、") { PLACE_NAMES[it] ?: it } + "也有草稿"
     }
 
     // MARK: - Fetching
@@ -276,10 +281,14 @@ class SceneLibrary(
     }
 
     private suspend fun fetchMedia(id: SceneId, asked: Boolean) {
-        fetches[id]?.let { running ->
+        while (true) {
+            val running = fetches[id] ?: break
             running.asked = running.asked || asked
+            // Someone is waiting now: leaving Wi-Fi no longer stops it.
+            if (asked) running.stopped = false
             running.job?.join()
-            return
+            // Ended before it heard: what is left is fetched below, on any network.
+            if (!asked || running.failed) return
         }
         val missing = missing(id)
         if (missing.isEmpty()) return
@@ -379,6 +388,9 @@ class SceneLibrary(
 
         /** How many files are asked for at a time, by one 場面 or one round of texts. */
         const val AT_ONCE = 4
+
+        /** For the draft catalogue's code, which publishes every place's drafts. */
+        val PLACE_NAMES = mapOf(Destination.JAPAN.wire to "日本", Destination.AUSTRALIA.wire to "澳洲")
 
         /** `worker` run `AT_ONCE` times side by side; each takes work until there is none. */
         suspend fun inParallel(worker: suspend () -> Unit) = coroutineScope {

@@ -163,6 +163,26 @@ class SceneLibraryTest {
         assertEquals(SceneDownload.Waiting, state(library, bank))
     }
 
+    @Test fun `opening a scene whose download has just stopped fetches the rest`() = runTest {
+        remote.publish(listOf(bankAt(1, clips = 12)))
+        val library = library()
+        // Off Wi-Fi before this app is told: the first clip is refused, the next three hang.
+        val held = CompletableDeferred<Unit>()
+        remote.hold = held
+        remote.onMedia = { if (it == 1) throw SceneNetworkRefused() }
+        library.refresh(Destination.JAPAN, false)
+        advanceUntilIdle()
+        network.allowsAutoDownload = false
+        // Opened now, while the stopped round winds down.
+        library.open(bank, false)
+        advanceUntilIdle()
+        remote.onMedia = null
+        remote.hold = null
+        held.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(listOf("taxi r1", "bank r1"), ready(library))
+    }
+
     @Test fun `only someone opening a scene lets its files use any network`() = runTest {
         publishBankAndVisa()
         val library = library()
@@ -404,6 +424,31 @@ class SceneLibraryTest {
         assertEquals(2, remote.indexRequests)
     }
 
+    @Test fun `the draft catalogue's code says which other places have drafts`() = runTest {
+        val sydney = Published(
+            SceneFixture.sceneJson("cafe-au", destination = "australia"),
+            listOf("cafe-au.q0.p1.mp3" to "au clip", "bg-cafe-au" to "au photo"),
+        )
+        remote.publish(listOf(bankAt(2, clips = 1), sydney), draft = true, number = 12, code = "1a2b3c4d")
+        val library = library()
+        refresh(library)
+        assertEquals("草稿目錄 r12 · 1a2b3c4d · 澳洲也有草稿", library.catalogLabel(Destination.JAPAN))
+    }
+
+    @Test fun `a discarded draft goes back to the published revision`() = runTest {
+        remote.publish(listOf(bankAt(1, clips = 1)))
+        val library = library()
+        refresh(library)
+        remote.publish(listOf(bankAt(2, clips = 1)), draft = true, code = "1a2b3c4d")
+        refresh(library)
+        assertEquals(listOf("taxi r1", "bank r2"), ready(library))
+        // Discarded: the draft catalogue lists the published bank again.
+        remote.publish(listOf(bankAt(1, clips = 1)), channel = "draft", code = "5e6f7a8b")
+        refresh(library)
+        assertEquals(listOf("taxi r1", "bank r1"), ready(library))
+        assertEquals("草稿目錄 r3 · 5e6f7a8b", library.catalogLabel(Destination.JAPAN))
+    }
+
     @Test fun `the draft catalogue's code shows once every draft of the place is on show`() = runTest {
         val draft = bankAt(2, clips = 1)
         remote.publish(listOf(draft), draft = true, number = 12, code = "1a2b3c4d")
@@ -462,12 +507,12 @@ class FakeSceneRemote : SceneRemote {
         private set
 
     /** All in one group, after taxi. */
-    fun publish(scenes: List<Published>, draft: Boolean = false, number: Int? = null, code: String? = null) {
+    fun publish(scenes: List<Published>, draft: Boolean = false, channel: String? = null, number: Int? = null, code: String? = null) {
         this.number = number ?: (this.number + 1)
         catalogue = SceneFixture.index(
             scenes.map { SceneFixture.entry(it.stored, draft) },
             listOf("town" to listOf("taxi") + scenes.map { it.stored.content.scene.id.raw }),
-            channel = if (draft) "draft" else "published",
+            channel = channel ?: if (draft) "draft" else "published",
             number = this.number,
             code = code,
         )

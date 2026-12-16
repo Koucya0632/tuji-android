@@ -64,7 +64,7 @@ object SceneShelf {
 
         val here = { media: SceneMediaFile -> media.file in files || bundle.has(media) }
         val shown = (bundled + stored.keys).mapNotNull { id ->
-            choose(bundle.catalog.scene(id), stored[id].orEmpty(), index?.entry(id)?.packageFile, here)?.let { id to it }
+            choose(bundle.catalog.scene(id), stored[id].orEmpty(), index?.entry(id), here)?.let { id to it }
         }.toMap()
         val scenes = shown.mapValues { (_, choice) -> choice.scene(files, path) }
         val onShow = shown.mapNotNull { (id, choice) -> choice.file?.let { id to it } }.toMap()
@@ -76,7 +76,11 @@ object SceneShelf {
         )
     }
 
-    /** The 場面檔 to read next: newer than what is here, in a format this app plays, for the 地區 being learnt. */
+    /**
+     * The 場面檔 to read next: the catalogue's, when not here yet, in a format
+     * this app plays, for the 地區 being learnt, and newer than the app's own.
+     * The catalogue taken says which revision shows, even an older one than is here.
+     */
     fun packagesToFetch(
         bundle: SceneBundle,
         index: RemoteSceneIndex,
@@ -88,14 +92,13 @@ object SceneShelf {
             entry.destination == destination.wire &&
                 entry.schemaVersion in SUPPORTED_SCHEMAS &&
                 entry.packageFile !in stored &&
-                (bundle.catalog.scene(entry.id)?.revision ?: 0) < entry.revision &&
-                packages.none { it.content.scene.id == entry.id && it.content.scene.revision > entry.revision }
+                (bundle.catalog.scene(entry.id)?.revision ?: 0) < entry.revision
         }
     }
 
     /**
      * The files the catalogue's revision of `id` still needs: none when it is
-     * complete, not stored, not playable here, or older than what is on show.
+     * complete, not stored, not playable here, or not newer than the app's own.
      */
     fun mediaToFetch(
         id: SceneId,
@@ -104,7 +107,7 @@ object SceneShelf {
         packages: List<StoredScenePackage>,
         files: Set<String>,
     ): List<SceneMediaFile> {
-        val wanted = index.entry(id)?.packageFile ?: return emptyList()
+        val wanted = index.entry(id) ?: return emptyList()
         val bundled = bundle.catalog.scene(id)
         val candidates = candidates(bundled, packages.filter { it.content.scene.id == id }, wanted) { it.file in files || bundle.has(it) }
         val target = candidates.firstOrNull { it.isCurrent } ?: return emptyList()
@@ -146,16 +149,23 @@ object SceneShelf {
         }
     }
 
-    private fun choose(bundled: PracticeScene?, stored: List<StoredScenePackage>, current: String?, here: (SceneMediaFile) -> Boolean): Choice? {
+    private fun choose(bundled: PracticeScene?, stored: List<StoredScenePackage>, current: RemoteSceneIndex.Entry?, here: (SceneMediaFile) -> Boolean): Choice? {
         val candidates = candidates(bundled, stored, current, here)
         // Not all here: only the catalogue's own revision, the one that will be fetched.
         return Choice.best(candidates, readyOnly = true) ?: candidates.firstOrNull { it.isCurrent }
     }
 
-    private fun candidates(bundled: PracticeScene?, stored: List<StoredScenePackage>, current: String?, here: (SceneMediaFile) -> Boolean): List<Choice> {
+    /**
+     * What could show. Nothing newer than the catalogue's own revision: a
+     * catalogue is taken only when it is newer than the one before (`accepts`),
+     * so one that lists an older revision means it (a draft discarded, the
+     * debug app signed out).
+     */
+    private fun candidates(bundled: PracticeScene?, stored: List<StoredScenePackage>, current: RemoteSceneIndex.Entry?, here: (SceneMediaFile) -> Boolean): List<Choice> {
         val downloaded = stored
             .filter { it.content.scene.schemaVersion in SUPPORTED_SCHEMAS }
-            .map { Choice(it.content.scene.revision, it.file == current, null, it, it.content.media.filterNot(here)) }
+            .filter { current == null || it.content.scene.revision <= current.revision }
+            .map { Choice(it.content.scene.revision, it.file == current?.packageFile, null, it, it.content.media.filterNot(here)) }
         val own = bundled?.let { Choice(it.revision, false, it, null, emptyList()) }
         return listOfNotNull(own) + downloaded
     }
