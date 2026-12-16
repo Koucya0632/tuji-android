@@ -314,6 +314,7 @@ class TujiApplication : Application(), SingletonImageLoader.Factory {
             remote = app.tuji.android.scenes.LiveSceneRemote(
                 index = { api.get(app.tuji.android.core.network.Endpoint.Scenes) },
                 drafts = if (BuildConfig.DEBUG) ({ api.get(app.tuji.android.core.network.Endpoint.SceneDrafts) }) else null,
+                unmetered = { connectivity.unmeteredNetwork()?.let { network -> { url: java.net.URL -> network.openConnection(url) } } },
             ),
             network = object : app.tuji.android.core.scenes.SceneNetwork {
                 override val online: Boolean get() = connectivity.online.value != false

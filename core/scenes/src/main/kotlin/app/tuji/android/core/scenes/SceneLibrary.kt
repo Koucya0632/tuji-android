@@ -234,7 +234,8 @@ class SceneLibrary(
                 val entry = queue.removeFirstOrNull() ?: break
                 try {
                     val stored = withContext(io) {
-                        val bytes = remote.file(entry.packageFile, base)
+                        // A few KB, fetched wherever there is a network.
+                        val bytes = remote.file(entry.packageFile, base, anyNetwork = true)
                         // Read before it is kept: one this app cannot read is no use on disk.
                         val content = SceneCatalog.json.decodeFromString(ScenePackage.serializer(), bytes.decodeToString())
                         store.savePackage(bytes, entry.packageFile)
@@ -263,6 +264,9 @@ class SceneLibrary(
     ) {
         var failed = false
 
+        /** Not asked for, and cut off by leaving Wi-Fi: it waits for the next. */
+        var stopped = false
+
         /** Files already taken on, by name in storage. */
         val taken = mutableSetOf<String>()
         var done = 0L
@@ -285,7 +289,7 @@ class SceneLibrary(
         val job = scope.launch(start = CoroutineStart.LAZY) {
             try {
                 // Again when the last few arrived after it was asked for.
-                while (!fetch.failed && mayGoOn(fetch) && missing(id).isNotEmpty()) {
+                while (!fetch.failed && !fetch.stopped && mayGoOn(fetch) && missing(id).isNotEmpty()) {
                     fetch.taken.clear()
                     inParallel {
                         while (true) {
@@ -310,7 +314,7 @@ class SceneLibrary(
 
     /** The next file of `id` nobody is on yet, if it may still be fetched. */
     private fun take(id: SceneId, fetch: Fetch): SceneMediaFile? {
-        if (fetch.failed || !mayGoOn(fetch)) return null
+        if (fetch.failed || fetch.stopped || !mayGoOn(fetch)) return null
         val file = missing(id).firstOrNull { it.file !in fetch.taken } ?: return null
         fetch.taken += file.file
         return file
@@ -318,24 +322,28 @@ class SceneLibrary(
 
     private suspend fun get(file: SceneMediaFile, id: SceneId, fetch: Fetch) {
         try {
-            fetchFile(file.file)
+            fetchFile(file.file, anyNetwork = fetch.asked)
             fetch.done += file.bytes
             setState(id, SceneDownload.Downloading(fetch.progress))
         } catch (cancelled: CancellationException) {
             throw cancelled
+        } catch (refused: SceneNetworkRefused) {
+            // Opened while it was on its way over Wi-Fi: the next round asks again, on any network.
+            if (!fetch.asked) fetch.stopped = true
+            log("scene file ${file.name} waits for Wi-Fi: $refused")
         } catch (error: Exception) {
-            fetch.failed = true
+            if (!fetch.asked && !network.allowsAutoDownload) fetch.stopped = true else fetch.failed = true
             log("scene file ${file.name} not fetched: $error")
         }
     }
 
-    private suspend fun fetchFile(file: String) {
+    private suspend fun fetchFile(file: String, anyNetwork: Boolean) {
         inFlight[file]?.let { return it.await() }
         if (file in files) return
         val base = index?.filesBase ?: return
         val task = scope.async(start = CoroutineStart.LAZY) {
             try {
-                withContext(io) { store.saveFile(remote.file(file, base), file) }
+                withContext(io) { store.saveFile(remote.file(file, base, anyNetwork), file) }
                 files = files + file
             } finally {
                 inFlight.remove(file)

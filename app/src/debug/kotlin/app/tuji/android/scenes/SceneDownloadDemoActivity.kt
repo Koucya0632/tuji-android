@@ -142,7 +142,7 @@ private class DemoRemote(activity: ComponentActivity, private val state: String,
 
     override suspend fun index(): RemoteSceneIndex = index
 
-    override suspend fun file(name: String, base: String): ByteArray {
+    override suspend fun file(name: String, base: String, anyNetwork: Boolean): ByteArray {
         val bytes = files[name] ?: throw IOException("HTTP 404")
         if (name.endsWith(".json")) {
             if (state == "offline") {

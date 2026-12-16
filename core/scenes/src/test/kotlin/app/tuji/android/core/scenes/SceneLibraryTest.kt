@@ -135,6 +135,47 @@ class SceneLibraryTest {
         assertEquals(SceneDownload.Waiting, state(library, bank))
     }
 
+    @Test fun `an automatic download cut off by leaving Wi-Fi waits instead of failing`() = runTest {
+        remote.publish(listOf(bankAt(1, clips = 12)))
+        // The connection was bound to Wi-Fi; the phone is off it before this app is told.
+        remote.onMedia = { if (it == 2) remote.cutOff = SceneNetworkRefused() }
+        val library = library()
+        refresh(library)
+        assertEquals(SceneDownload.Waiting, state(library, bank))
+        assertTrue("${remote.mediaRequested.size}", remote.mediaRequested.size < 12)
+        // Opened on mobile data: the rest comes, the refused ones too.
+        remote.onMedia = null
+        network.allowsAutoDownload = false
+        open(library, bank)
+        assertEquals(listOf("taxi r1", "bank r1"), ready(library))
+    }
+
+    @Test fun `a file that fails just as Wi-Fi goes waits instead of failing`() = runTest {
+        remote.publish(listOf(bankAt(1, clips = 12)))
+        remote.onMedia = {
+            if (it == 2) {
+                network.allowsAutoDownload = false
+                remote.cutOff = IOException("connection reset")
+            }
+        }
+        val library = library()
+        refresh(library)
+        assertEquals(SceneDownload.Waiting, state(library, bank))
+    }
+
+    @Test fun `only someone opening a scene lets its files use any network`() = runTest {
+        publishBankAndVisa()
+        val library = library()
+        refresh(library)
+        val bankFiles = listOf(SceneFixture.file("bank clip", "mp3"), SceneFixture.file("bank photo", "jpg"))
+        assertEquals(listOf(false, false), bankFiles.map { remote.anyNetwork[it] })
+        // A 場面's text is a few KB, fetched wherever there is a network.
+        assertTrue(remote.requested.filter { it.endsWith(".json") }.all { remote.anyNetwork[it] == true })
+        open(library, visa, isMember = true)
+        val visaFiles = listOf(SceneFixture.file("visa clip", "mp3"), SceneFixture.file("visa photo", "jpg"))
+        assertEquals(listOf(true, true), visaFiles.map { remote.anyNetwork[it] })
+    }
+
     @Test fun `an interrupted download picks up where it stopped`() = runTest {
         remote.publish(listOf(bankAt(1, clips = 12)))
         remote.onMedia = { if (it == 2) network.allowsAutoDownload = false }
@@ -405,6 +446,12 @@ class FakeSceneRemote : SceneRemote {
     /** Called as a clip or photo is asked for, with how many have been. */
     var onMedia: ((Int) -> Unit)? = null
 
+    /** Whether each file was asked for on any network, by name, as last asked. */
+    val anyNetwork = mutableMapOf<String, Boolean>()
+
+    /** Thrown for every file not asked for on any network: how leaving Wi-Fi looks from here. */
+    var cutOff: Exception? = null
+
     val mediaRequested: List<String> get() = requested.filterNot { it.endsWith(".json") }
 
     /** Clips and photos are answered once this completes. */
@@ -445,13 +492,15 @@ class FakeSceneRemote : SceneRemote {
         return catalogue ?: throw IOException("HTTP 404")
     }
 
-    override suspend fun file(name: String, base: String): ByteArray {
+    override suspend fun file(name: String, base: String, anyNetwork: Boolean): ByteArray {
         requested += name
+        this.anyNetwork[name] = anyNetwork
         if (!name.endsWith(".json")) {
             onMedia?.invoke(mediaRequested.size)
             hold?.await()
         }
         yield()
+        if (!anyNetwork) cutOff?.let { throw it }
         return served[name] ?: throw IOException("HTTP 404")
     }
 }

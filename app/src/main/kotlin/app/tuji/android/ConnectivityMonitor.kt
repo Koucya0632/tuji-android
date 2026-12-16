@@ -19,6 +19,8 @@ import kotlinx.coroutines.flow.update
  */
 class ConnectivityMonitor(context: Context) {
 
+    private val manager = context.getSystemService(ConnectivityManager::class.java)
+
     private val _online = MutableStateFlow<Boolean?>(null)
     val online: StateFlow<Boolean?> = _online.asStateFlow()
 
@@ -39,8 +41,19 @@ class ConnectivityMonitor(context: Context) {
      */
     val reconnects: StateFlow<Int> = _reconnects.asStateFlow()
 
+    /**
+     * The network that does not count bytes, asked of the system now rather
+     * than from the last callback: a download bound to it breaks when the
+     * phone leaves it, and never goes on over mobile data.
+     */
+    fun unmeteredNetwork(): Network? {
+        val manager = manager ?: return null
+        val network = manager.activeNetwork ?: return null
+        return network.takeIf { manager.getNetworkCapabilities(it)?.unmetered() == true }
+    }
+
     init {
-        val manager = context.getSystemService(ConnectivityManager::class.java)
+        val manager = manager
         if (manager == null) {
             _online.value = true
         } else {
