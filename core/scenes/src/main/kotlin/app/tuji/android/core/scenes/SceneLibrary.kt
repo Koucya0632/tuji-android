@@ -108,11 +108,18 @@ class SceneLibrary(
 
     // MARK: - For the screens
 
-    /** Which draft is on show, for whoever checks it before it is published. */
-    fun draftLabel(id: SceneId): String? {
-        val entry = index?.entry(id) ?: return null
-        if (!entry.draft || onShow[id] != entry.packageFile) return null
-        return "草稿 r${entry.revision} · ${entry.packageFile.take(8)}"
+    /**
+     * The draft catalogue's code, for whoever approves it before it is
+     * published: every version, group and order (docs/adr/0006 in the parent
+     * repo). Until every draft of `destination` is on show, what is on screen
+     * is not yet what the code says.
+     */
+    fun catalogLabel(destination: Destination): String? {
+        val index = index ?: return null
+        val code = index.code
+        if (index.channel != "draft" || code == null) return null
+        val waiting = index.scenes.any { it.draft && it.destination == destination.wire && onShow[it.id] != it.packageFile }
+        return "草稿目錄 r${index.catalogRevision} · ${if (waiting) "下載中" else code}"
     }
 
     // MARK: - Fetching

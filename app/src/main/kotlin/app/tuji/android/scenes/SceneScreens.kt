@@ -87,6 +87,8 @@ fun SceneListScreen(scenes: Scenes, destination: Destination, language: UiLangua
         TujiNavBar(onLeading = onBack, leadingLabel = stringResource(R.string.scene_back))
         Column(Modifier.verticalScroll(rememberScrollState())) {
             Column(Modifier.padding(horizontal = TujiSpace.S4).padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(TujiSpace.S1)) {
+                // What is approved before `npm run scenes -- publish` (tuji-web docs/SCENES_RELEASE.md).
+                if (BuildConfig.DEBUG) scenes.library.catalogLabel(destination)?.let { Text(it, style = TujiType.label, color = TujiColor.Current) }
                 Text(stringResource(R.string.scene_practice), style = TujiType.h2, color = TujiColor.Ink)
                 Text(stringResource(R.string.scene_list_lede), style = TujiType.bodySm, color = TujiColor.Ink2)
             }
@@ -211,7 +213,6 @@ fun SceneDetailScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(stringResource(R.string.scene_practice), style = TujiType.label, color = TujiColor.Paper.copy(alpha = 0.7f))
                     Text(scene.title.resolved(language), style = TujiType.h2, color = TujiColor.Paper)
-                    if (BuildConfig.DEBUG) scenes.library.draftLabel(scene.id)?.let { Text(it, style = TujiType.label, color = TujiColor.Current) }
                     Text(scene.summary.resolved(language), style = TujiType.bodySm, color = TujiColor.Paper.copy(alpha = 0.85f))
                 }
                 if (status != SceneStatus.NotStarted) {

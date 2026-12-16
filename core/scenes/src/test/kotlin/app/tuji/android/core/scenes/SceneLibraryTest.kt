@@ -363,17 +363,22 @@ class SceneLibraryTest {
         assertEquals(2, remote.indexRequests)
     }
 
-    @Test fun `a draft on show says which one it is`() = runTest {
+    @Test fun `the draft catalogue's code shows once every draft of the place is on show`() = runTest {
         val draft = bankAt(2, clips = 1)
-        remote.publish(listOf(draft), draft = true)
+        remote.publish(listOf(draft), draft = true, number = 12, code = "1a2b3c4d")
+        // Its text cannot be had yet: what is on show is not what the code says.
+        remote.lose(draft.stored.file)
         network.allowsAutoDownload = false
         val library = library()
         refresh(library)
-        assertEquals("草稿 r2 · ${draft.stored.file.take(8)}", library.draftLabel(bank))
-        assertNull(library.draftLabel(taxi))
-        remote.publish(listOf(draft))
+        assertEquals("草稿目錄 r12 · 下載中", library.catalogLabel(Destination.JAPAN))
+        remote.publish(listOf(draft), draft = true, code = "1a2b3c4d")
         refresh(library)
-        assertNull(library.draftLabel(bank))
+        assertEquals("草稿目錄 r13 · 1a2b3c4d", library.catalogLabel(Destination.JAPAN))
+        // The published catalogue has nothing to approve.
+        remote.publish(listOf(draft), number = 1)
+        refresh(library)
+        assertNull(library.catalogLabel(Destination.JAPAN))
     }
 }
 

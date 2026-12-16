@@ -39,7 +39,8 @@ import kotlinx.serialization.json.jsonObject
  *
  *     adb shell am start -n app.tuji.android.debug/app.tuji.android.scenes.SceneDownloadDemoActivity --es state downloading
  *
- * `state` is list, waiting, downloading, failed, offline or practice (with
+ * `state` is list, draft (the list as the debug app shows a draft catalogue),
+ * waiting, downloading, failed, offline or practice (with
  * `scene`, a bundled id); `lang` is a wire language (zh-Hant, the default,
  * zh-Hans, en, ja). Two 場面 copied from the app's own, under new ids, stand
  * in for ones the server published; their clips stop at four in ten.
@@ -52,7 +53,7 @@ class SceneDownloadDemoActivity : ComponentActivity() {
         val state = intent.getStringExtra("state") ?: "downloading"
         val language = UiLanguage.entries.firstOrNull { it.wire == intent.getStringExtra("lang") } ?: UiLanguage.ZhHant
         val folder = File(cacheDir, "scene-download-demo").apply { deleteRecursively() }
-        val network = DemoNetwork(autoDownload = state == "list" || state == "downloading")
+        val network = DemoNetwork(autoDownload = state in setOf("list", "draft", "downloading"))
         val remote = DemoRemote(this, state, network)
         val scenes = if (state == "practice") app.scenes else Scenes(this, lazy { app.speech }, remote, network, folder)
         if (state != "practice") scenes.library.refresh(Destination.JAPAN, isMember = true)
@@ -61,7 +62,7 @@ class SceneDownloadDemoActivity : ComponentActivity() {
                 ProvideAppLanguage(language) {
                     Box(Modifier.fillMaxSize().background(TujiColor.Paper).safeDrawingPadding()) {
                         when (state) {
-                            "list" -> SceneListScreen(scenes, Destination.JAPAN, language, isMember = true, onBack = ::finish, onOpen = {})
+                            "list", "draft" -> SceneListScreen(scenes, Destination.JAPAN, language, isMember = true, onBack = ::finish, onOpen = {})
                             "practice" -> ScenePracticeScreen(
                                 scenes, SceneId(intent.getStringExtra("scene") ?: "konbini-checkout"), null, language,
                                 isMember = true, onClose = ::finish, onDone = ::finish, onUnlock = {},
@@ -126,12 +127,13 @@ private class DemoRemote(activity: ComponentActivity, private val state: String,
             val text = """{"packageVersion":1,"scene":$renamed,"media":[$media]}""".toByteArray()
             val file = SceneStore.sha256(text) + ".json"
             files[file] = text
-            entries += RemoteSceneIndex.Entry(id, 1, 3, "japan", file)
+            entries += RemoteSceneIndex.Entry(id, 1, 3, "japan", file, draft = state == "draft")
         }
         clips = clipCount
         index = RemoteSceneIndex(
-            channel = "published",
+            channel = if (state == "draft") "draft" else "published",
             catalogRevision = 1,
+            code = if (state == "draft") "1a2b3c4d" else null,
             filesBase = "demo:",
             groups = listOf(RemoteSceneIndex.Group("airport", LocalizedText("機場", "机场", "Airport"), listOf(FIRST, SECOND))),
             scenes = entries,
