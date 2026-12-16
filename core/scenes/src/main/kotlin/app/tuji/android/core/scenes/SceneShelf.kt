@@ -31,6 +31,16 @@ object SceneShelf {
     /** The 場面 formats this app plays. */
     val SUPPORTED_SCHEMAS = 3..3
 
+    /**
+     * Whether `new` replaces the catalogue here: only one with a higher
+     * number. The same number is the same catalogue; a lower one is an old
+     * copy served late, and must not take down what came since. A
+     * catalogue of the other channel (the debug app signed in or out) is
+     * always taken.
+     */
+    fun accepts(new: RemoteSceneIndex, old: RemoteSceneIndex?): Boolean =
+        old == null || old.channel != new.channel || new.catalogRevision > old.catalogRevision
+
     data class Contents(
         val catalog: SceneCatalog,
         /** The 場面檔 each downloaded 場面 on show comes from. */

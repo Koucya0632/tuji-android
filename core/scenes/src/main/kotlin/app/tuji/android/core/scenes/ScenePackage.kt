@@ -36,6 +36,12 @@ data class ScenePackage(val packageVersion: Int, val scene: PracticeScene, val m
 /** `GET /api/scenes`: which revision of which 場面 to show, and where files are. */
 @Serializable
 data class RemoteSceneIndex(
+    /** `published`, or `draft` for the catalogue the debug app reads. Each counts on its own. */
+    val channel: String,
+    /** One more on every change to this catalogue: an older one served late is not taken. */
+    val catalogRevision: Int,
+    /** The draft catalogue's code, which publishing it takes (tuji-web docs/SCENES_RELEASE.md). */
+    val code: String? = null,
     /** A file is at `<filesBase>/<its name>`. */
     val filesBase: String,
     val groups: List<Group>,

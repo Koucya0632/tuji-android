@@ -1,6 +1,7 @@
 package app.tuji.android.core.scenes
 
 import app.tuji.android.core.model.Destination
+import kotlinx.serialization.SerializationException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -49,6 +50,29 @@ class SceneShelfTest {
 
     private fun index(vararg stored: StoredScenePackage, draft: Boolean = false, groups: List<Pair<String, List<String>>> = both) =
         SceneFixture.index(stored.map { SceneFixture.entry(it, draft) }, groups)
+
+    @Test fun `a catalogue is taken only when it is newer than the one here`() {
+        fun index(channel: String, number: Int) = SceneFixture.index(emptyList(), listOf("town" to emptyList()), channel, number)
+        assertTrue(SceneShelf.accepts(index("published", 1), null))
+        assertTrue(SceneShelf.accepts(index("published", 6), index("published", 5)))
+        assertFalse(SceneShelf.accepts(index("published", 5), index("published", 5)))
+        assertFalse(SceneShelf.accepts(index("published", 4), index("published", 5)))
+        // Another catalogue: the debug app signed in or out.
+        assertTrue(SceneShelf.accepts(index("published", 1), index("draft", 9)))
+        assertTrue(SceneShelf.accepts(index("draft", 1), index("published", 9)))
+    }
+
+    @Test fun `a catalogue without a number does not decode`() {
+        val start = """{"filesBase":"https://files.example.com/f","groups":[],"scenes":[],"channel":"""
+        val missing = runCatching {
+            SceneCatalog.json.decodeFromString(RemoteSceneIndex.serializer(), start + "\"published\"}")
+        }.exceptionOrNull()
+        assertTrue("got $missing", missing is SerializationException)
+        val draft = SceneCatalog.json.decodeFromString(RemoteSceneIndex.serializer(), start + "\"draft\",\"catalogRevision\":3,\"code\":\"1a2b3c4d\"}")
+        assertEquals("draft", draft.channel)
+        assertEquals(3, draft.catalogRevision)
+        assertEquals("1a2b3c4d", draft.code)
+    }
 
     @Test fun `without an index the shelf is the bundle`() {
         val contents = contents(null)

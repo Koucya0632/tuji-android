@@ -192,6 +192,10 @@ class SceneLibrary(
         try {
             val index = remote.index()
             checkedAt = now()
+            if (!SceneShelf.accepts(index, this.index)) {
+                log("scene catalogue ${index.channel} r${index.catalogRevision} is not newer than the one here")
+                return
+            }
             this.index = index
             showWhatIsHere()
             withContext(io) { store.save(index) }

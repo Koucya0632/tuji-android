@@ -63,7 +63,16 @@ object SceneFixture {
         return RemoteSceneIndex.Entry(scene.id, scene.revision, scene.schemaVersion, scene.destination.wire, stored.file, draft)
     }
 
-    fun index(entries: List<RemoteSceneIndex.Entry>, groups: List<Pair<String, List<String>>>) = RemoteSceneIndex(
+    fun index(
+        entries: List<RemoteSceneIndex.Entry>,
+        groups: List<Pair<String, List<String>>>,
+        channel: String = "published",
+        number: Int = 1,
+        code: String? = null,
+    ) = RemoteSceneIndex(
+        channel = channel,
+        catalogRevision = number,
+        code = code,
         filesBase = "https://files.example.com/scene-media/files",
         groups = groups.map { (id, scenes) -> RemoteSceneIndex.Group(id, LocalizedText(id, id, id), scenes.map(::SceneId)) },
         scenes = entries,

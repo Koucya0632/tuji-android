@@ -130,6 +130,8 @@ private class DemoRemote(activity: ComponentActivity, private val state: String,
         }
         clips = clipCount
         index = RemoteSceneIndex(
+            channel = "published",
+            catalogRevision = 1,
             filesBase = "demo:",
             groups = listOf(RemoteSceneIndex.Group("airport", LocalizedText("機場", "机场", "Airport"), listOf(FIRST, SECOND))),
             scenes = entries,

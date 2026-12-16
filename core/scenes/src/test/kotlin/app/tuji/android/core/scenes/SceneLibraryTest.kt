@@ -65,6 +65,26 @@ class SceneLibraryTest {
         return Published(SceneFixture.sceneJson("bank", revision = revision, clips = names), names.map { it to "r$revision $it" } + ("bg-bank" to "bank photo"))
     }
 
+    @Test fun `an older catalogue served after a newer one changes nothing`() = runTest {
+        remote.publish(listOf(bankAt(1, clips = 1)), number = 5)
+        val library = library()
+        refresh(library)
+        assertEquals(listOf("taxi r1", "bank r1"), ready(library))
+        // Served late, by a CDN or another server: from before bank.
+        remote.publish(emptyList(), number = 4)
+        refresh(library)
+        assertEquals(listOf("taxi r1", "bank r1"), ready(library))
+        assertEquals(5, SceneStore(directory).index()?.catalogRevision)
+        // The same number is the same catalogue.
+        remote.publish(emptyList(), number = 5)
+        refresh(library)
+        assertEquals(listOf("taxi r1", "bank r1"), ready(library))
+        // A newer one without bank takes it down.
+        remote.publish(emptyList(), number = 6)
+        refresh(library)
+        assertEquals(listOf("taxi r1"), ready(library))
+    }
+
     private fun ready(library: SceneLibrary) = library.catalog.value.scenes.filter { it.media.isReady }.map { "${it.id.raw} r${it.revision}" }
 
     private fun state(library: SceneLibrary, id: SceneId) = library.download(library.catalog.value.scene(id)!!, library.downloads.value)
@@ -385,11 +405,19 @@ class FakeSceneRemote : SceneRemote {
     /** Clips and photos are answered once this completes. */
     var hold: CompletableDeferred<Unit>? = null
 
+    /** The catalogue's number: each publish is one more, unless told otherwise. */
+    var number = 0
+        private set
+
     /** All in one group, after taxi. */
-    fun publish(scenes: List<Published>, draft: Boolean = false) {
+    fun publish(scenes: List<Published>, draft: Boolean = false, number: Int? = null, code: String? = null) {
+        this.number = number ?: (this.number + 1)
         catalogue = SceneFixture.index(
             scenes.map { SceneFixture.entry(it.stored, draft) },
             listOf("town" to listOf("taxi") + scenes.map { it.stored.content.scene.id.raw }),
+            channel = if (draft) "draft" else "published",
+            number = this.number,
+            code = code,
         )
         for (scene in scenes) {
             served[scene.stored.file] = scene.bytes

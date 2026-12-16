@@ -19,14 +19,15 @@ class LiveSceneRemoteTest {
 
     /** What `GET /api/scenes` sends (tuji-web lib/scenes/http.ts), with a field this app does not know. */
     private val wire = """
-        {"filesBase":"https://cdn.example.com/storage/v1/object/public/scene-media/files",
+        {"channel":"draft","catalogRevision":12,"code":"1a2b3c4d",
+         "filesBase":"https://cdn.example.com/storage/v1/object/public/scene-media/files",
          "updatedAt":"2026-12-15T00:00:00Z",
          "groups":[{"id":"money","title":{"zh-Hant":"錢","zh-Hans":"钱","en":"Money"},"scenes":["bank"]}],
          "scenes":[{"id":"bank","revision":2,"schemaVersion":3,"destination":"japan","package":"$sha.json","draft":true,"pushedBy":"x"}]}
     """
 
-    private val published = RemoteSceneIndex("https://cdn.example.com/p", emptyList(), emptyList())
-    private val draft = RemoteSceneIndex("https://cdn.example.com/d", emptyList(), emptyList())
+    private val published = RemoteSceneIndex("published", 3, null, "https://cdn.example.com/p", emptyList(), emptyList())
+    private val draft = RemoteSceneIndex("draft", 9, "1a2b3c4d", "https://cdn.example.com/d", emptyList(), emptyList())
 
     private var server: HttpServer? = null
 
@@ -40,16 +41,34 @@ class LiveSceneRemoteTest {
         val bank = index.entry(SceneId("bank"))!!
         assertEquals("$sha.json", bank.packageFile)
         assertTrue(bank.draft)
-        val empty = TujiJson.decodeFromString(RemoteSceneIndex.serializer(), """{"filesBase":"https://x","groups":[],"scenes":[]}""")
+        assertEquals("draft", index.channel)
+        assertEquals(12, index.catalogRevision)
+        assertEquals("1a2b3c4d", index.code)
+        val empty = TujiJson.decodeFromString(
+            RemoteSceneIndex.serializer(),
+            """{"channel":"published","catalogRevision":0,"filesBase":"https://x","groups":[],"scenes":[]}""",
+        )
         assertTrue(empty.scenes.isEmpty())
     }
 
     @Test fun `a refused draft catalogue falls back to the published one`() = runTest {
         var asked = 0
-        val remote = LiveSceneRemote(index = { asked++; published }, drafts = { throw ApiError.Http(403, null) })
-        assertEquals(published, remote.index())
-        assertEquals(1, asked)
+        // Signed out (nothing is sent), and an account the server turns away.
+        for (refusal in listOf(ApiError.NotAuthenticated, ApiError.Http(401, null), ApiError.Http(403, null))) {
+            val remote = LiveSceneRemote(index = { asked++; published }, drafts = { throw refusal })
+            assertEquals(published, remote.index())
+        }
+        assertEquals(3, asked)
         assertEquals(draft, LiveSceneRemote(index = { error("not asked") }, drafts = { draft }).index())
+    }
+
+    @Test fun `a draft catalogue that fails for the network is not swapped for the published one`() = runTest {
+        val failures = listOf(IOException("offline"), ApiError.Http(503, null), ApiError.Http(404, null))
+        for (failure in failures) {
+            val remote = LiveSceneRemote(index = { error("not asked") }, drafts = { throw failure })
+            val thrown = runCatching { remote.index() }.exceptionOrNull()
+            assertTrue("got $thrown for $failure", thrown === failure)
+        }
     }
 
     @Test fun `without drafts only the published catalogue is asked`() = runTest {

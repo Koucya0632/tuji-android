@@ -1,19 +1,21 @@
 package app.tuji.android.scenes
 
+import app.tuji.android.core.network.ApiError
 import app.tuji.android.core.scenes.RemoteSceneIndex
 import app.tuji.android.core.scenes.SceneFileName
 import app.tuji.android.core.scenes.SceneRemote
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
-import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
  * The server's 場面. `drafts` is given only in a debug build: an author sees
- * what they pushed before it is published, and anyone it refuses (signed out,
- * not on the list, offline) gets the published catalogue as everyone does.
+ * what they pushed before it is published, and an account it turns away
+ * (signed out, not on the list) gets the published catalogue as everyone
+ * does. Offline or a server error is not "no drafts": it throws, and the
+ * list stays as it is.
  */
 class LiveSceneRemote(
     private val index: suspend () -> RemoteSceneIndex,
@@ -23,9 +25,9 @@ class LiveSceneRemote(
         if (drafts != null) {
             try {
                 return drafts.invoke()
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
+            } catch (refused: ApiError) {
+                val turnedAway = refused is ApiError.NotAuthenticated || (refused is ApiError.Http && refused.status in setOf(401, 403))
+                if (!turnedAway) throw refused
                 // Not an author here: read what everyone reads.
             }
         }
