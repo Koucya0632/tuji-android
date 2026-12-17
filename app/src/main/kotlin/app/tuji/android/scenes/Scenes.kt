@@ -54,11 +54,11 @@ class Scenes(
     // Before `library`: making it already asks `hasAudio` about downloaded 場面.
     private val audioHashes = ConcurrentHashMap<String, String>()
 
+    /** The 場面 the APK brings: the first release, which never changes. */
+    private val bundled = SceneCatalog.load(read = ::read) { id, error -> Log.e(TAG, "scene $id failed to load", error) }
+
     val library = SceneLibrary(
-        bundle = SceneBundle(
-            SceneCatalog.load(read = ::read) { id, error -> Log.e(TAG, "scene $id failed to load", error) },
-            ::hasAudio,
-        ),
+        bundle = SceneBundle(bundled, ::hasAudio),
         store = SceneStore(directory) { Log.e(TAG, it) },
         remote = remote,
         network = network,
@@ -70,7 +70,8 @@ class Scenes(
     /** The 場面 to show: what the app brought, with what has been downloaded. */
     val catalog: StateFlow<SceneCatalog> get() = library.catalog
 
-    val progress = SceneProgressStore(File(context.filesDir, "scenes")) { Log.e(TAG, it) }
+    /** A file from before `resumeAt` counted its cursors along the 場面 the APK brings. */
+    val progress = SceneProgressStore(File(context.filesDir, "scenes"), bundled = { bundled }) { Log.e(TAG, it) }
 
     /** What is being fetched, or went wrong. */
     val downloads: StateFlow<Map<SceneId, SceneDownload>> get() = library.downloads

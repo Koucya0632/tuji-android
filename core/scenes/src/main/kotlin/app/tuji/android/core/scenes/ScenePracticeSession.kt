@@ -182,12 +182,12 @@ class ScenePracticeSession(
 
     private fun show(index: Int) {
         _phase.value = Phase.Practising(index, QuestionPhase.Presenting)
-        val questionIndex = steps[index].questionIndex
-        store.update { it.copy(cursors = it.cursors + (scene.id to questionIndex)) }
+        val question = scene.questions[steps[index].questionIndex].id
+        store.update { it.copy(cursors = it.cursors + (scene.id to question)) }
     }
 
     private fun record(step: PracticeStep, question: SceneQuestion, nextStep: Int) {
-        val following = steps.getOrNull(nextStep)?.questionIndex
+        val following = steps.getOrNull(nextStep)?.let { scene.questions[it.questionIndex].id }
         val day = today()
         val understood = understood(nextStep - 1)
         store.update { book ->

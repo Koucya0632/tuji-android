@@ -93,7 +93,7 @@ val PracticeScene.minutes: Int get() = (practiceCount + 1) / 2
  */
 fun PracticeScene.resumeNumber(book: SceneProgressBook): Int {
     val counted = counted(book)
-    val cursor = book.cursors[id]?.let { questions.getOrNull(it)?.id }
+    val cursor = book.cursors[id]
     val position = cursor?.let { id -> counted.indexOfFirst { it.id == id }.takeIf { it >= 0 } }
         ?: counted.indexOfFirst { book.progress(it.id).stage == QuestionStage.New }.takeIf { it >= 0 }
         ?: 0
