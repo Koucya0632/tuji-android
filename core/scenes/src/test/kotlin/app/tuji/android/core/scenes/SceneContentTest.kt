@@ -28,7 +28,6 @@ class SceneContentTest {
         assertTrue(catalog.scenes.all { it.schemaVersion == 3 })
     }
 
-    /** The scene list filters groups by 地區, so a group is one 地區's. */
     /**
      * The APK's own 場面 are the first release and stay as they are: a progress
      * file from before `resumeAt` counted 練到一半 along their 問句, so that
@@ -47,6 +46,7 @@ class SceneContentTest {
         )
     }
 
+    /** The scene list filters groups by 地區, so a group is one 地區's. */
     @Test fun `the scenes of a group share a destination`() {
         catalog.groups.forEach { assertEquals(it.id, 1, it.scenes.map { s -> s.destination }.toSet().size) }
     }
