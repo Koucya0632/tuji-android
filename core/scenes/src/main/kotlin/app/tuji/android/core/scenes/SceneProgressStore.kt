@@ -12,8 +12,17 @@ import kotlinx.serialization.json.Json
  * Only this device keeps it (the first version does not sync, as on iOS).
  * Signing out drops the book in memory and leaves the file, so the next
  * account starts from its own file and switching back finds this one.
+ *
+ * `bundled` is the app's own 場面, the first release: what a file from before
+ * `resumeAt` counted 練到一半 along. Reading such a file turns its numbers into
+ * 問句 and saves it; every file written also carries the numbers, for a build
+ * that still reads only those.
  */
-class SceneProgressStore(private val directory: File, private val log: (String) -> Unit = {}) {
+class SceneProgressStore(
+    private val directory: File,
+    private val bundled: () -> SceneCatalog = { SceneCatalog.empty },
+    private val log: (String) -> Unit = {},
+) {
     private val json = Json { ignoreUnknownKeys = true; allowStructuredMapKeys = true }
     private val _book = MutableStateFlow(SceneProgressBook())
     val book: StateFlow<SceneProgressBook> = _book.asStateFlow()
@@ -26,7 +35,13 @@ class SceneProgressStore(private val directory: File, private val log: (String) 
     fun use(account: String) {
         if (account == accountId) return
         accountId = account
-        _book.value = read(account) ?: SceneProgressBook()
+        val text = file(account).takeIf { it.exists() }?.let { runCatching { it.readText() }.getOrNull() }
+        val decoded = text?.let(::decode)
+        val book = decoded?.adoptLegacyCursors(bundled()) ?: SceneProgressBook()
+        _book.value = book
+        // Only a file this build would not write as it is, such as one from
+        // before `resumeAt`. One that does not decode is left for the next save.
+        if (decoded != null && encode(book) != text) write(book, account)
     }
 
     @Synchronized
@@ -49,20 +64,20 @@ class SceneProgressStore(private val directory: File, private val log: (String) 
 
     private fun file(account: String) = File(directory, account.lowercase() + ".json")
 
-    private fun read(account: String): SceneProgressBook? {
-        val file = file(account)
-        if (!file.exists()) return null
-        return runCatching { json.decodeFromString(SceneProgressBook.serializer(), file.readText()) }
+    private fun decode(text: String): SceneProgressBook? =
+        runCatching { json.decodeFromString(SceneProgressBook.serializer(), text) }
             .onFailure { log("scene progress unreadable: ${it.message}") }
             .getOrNull()
-    }
+
+    private fun encode(book: SceneProgressBook): String =
+        json.encodeToString(SceneProgressBook.serializer(), book.withLegacyCursorMirrors(bundled()))
 
     private fun write(book: SceneProgressBook, account: String) {
         runCatching {
             directory.mkdirs()
             val target = file(account)
             val temp = File(directory, target.name + ".tmp")
-            temp.writeText(json.encodeToString(SceneProgressBook.serializer(), book))
+            temp.writeText(encode(book))
             if (!temp.renameTo(target)) {
                 target.delete()
                 temp.renameTo(target)

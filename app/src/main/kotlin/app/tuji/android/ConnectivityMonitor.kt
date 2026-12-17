@@ -19,8 +19,18 @@ import kotlinx.coroutines.flow.update
  */
 class ConnectivityMonitor(context: Context) {
 
+    private val manager = context.getSystemService(ConnectivityManager::class.java)
+
     private val _online = MutableStateFlow<Boolean?>(null)
     val online: StateFlow<Boolean?> = _online.asStateFlow()
+
+    private val _unmetered = MutableStateFlow(false)
+
+    /**
+     * Online on a network that does not count bytes (Wi-Fi, mostly): where 場面
+     * download on their own. Mobile data and a metered hotspot are not.
+     */
+    val unmetered: StateFlow<Boolean> = _unmetered.asStateFlow()
 
     private val _reconnects = MutableStateFlow(0)
 
@@ -31,19 +41,34 @@ class ConnectivityMonitor(context: Context) {
      */
     val reconnects: StateFlow<Int> = _reconnects.asStateFlow()
 
+    /**
+     * The network that does not count bytes, asked of the system now rather
+     * than from the last callback: a download bound to it breaks when the
+     * phone leaves it, and never goes on over mobile data.
+     */
+    fun unmeteredNetwork(): Network? {
+        val manager = manager ?: return null
+        val network = manager.activeNetwork ?: return null
+        return network.takeIf { manager.getNetworkCapabilities(it)?.unmetered() == true }
+    }
+
     init {
-        val manager = context.getSystemService(ConnectivityManager::class.java)
+        val manager = manager
         if (manager == null) {
             _online.value = true
         } else {
-            _online.value = manager.activeNetwork?.let { manager.getNetworkCapabilities(it) }?.usable() ?: false
+            val caps = manager.activeNetwork?.let { manager.getNetworkCapabilities(it) }
+            _online.value = caps?.usable() ?: false
+            _unmetered.value = caps?.unmetered() ?: false
             manager.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
                 override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
                     publish(caps.usable())
+                    _unmetered.value = caps.unmetered()
                 }
 
                 override fun onLost(network: Network) {
                     publish(false)
+                    _unmetered.value = false
                 }
             })
         }
@@ -63,4 +88,7 @@ class ConnectivityMonitor(context: Context) {
     private fun NetworkCapabilities.usable(): Boolean =
         hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
             !hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL)
+
+    private fun NetworkCapabilities.unmetered(): Boolean =
+        usable() && hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
 }

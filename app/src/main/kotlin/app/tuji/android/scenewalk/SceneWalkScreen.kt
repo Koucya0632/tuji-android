@@ -82,6 +82,7 @@ import app.tuji.android.core.model.WordSpeaking
 import app.tuji.android.core.scenes.PracticeScene
 import app.tuji.android.core.scenes.SceneCatalog
 import app.tuji.android.core.scenes.SceneId
+import app.tuji.android.core.scenes.SceneMedia
 import app.tuji.android.scenewalk.SceneWalkModel.Failure
 import app.tuji.android.scenewalk.SceneWalkModel.Outgoing
 import app.tuji.android.scenewalk.SceneWalkModel.Ui
@@ -115,6 +116,8 @@ fun SceneWalkScreen(
     catalog: SceneCatalog,
     uiLanguage: UiLanguage,
     onClose: () -> Unit,
+    /** A saved walk's 場面 is not on the phone yet: ask for it. */
+    onSceneMissing: (SceneId) -> Unit = {},
 ) {
     val ui by model.ui.collectAsStateWithLifecycle()
     val talking by voice.talking.collectAsStateWithLifecycle()
@@ -134,7 +137,11 @@ fun SceneWalkScreen(
     val shadowing by recorder.state.collectAsStateWithLifecycle()
 
     val state = ui.state
-    val scene = remember(state?.walk?.sceneId) { SceneWalkLook.scene(model.open, state?.walk?.sceneId, catalog) }
+    val sceneId = SceneWalkLook.sceneId(model.open, state?.walk?.sceneId)
+    // Looked up again only when it arrives: a walk keeps the version it began with.
+    val sceneHere = sceneId?.let { catalog.scene(it)?.media?.isReady } == true
+    val scene = remember(sceneId, sceneHere) { SceneWalkLook.scene(model.open, state?.walk?.sceneId, catalog) }
+    LaunchedEffect(sceneId, sceneHere) { if (sceneId != null && !sceneHere) onSceneMissing(sceneId) }
     val language = scene?.destination?.language ?: TargetLanguage.JA
     val latest = ui.latestTurn
     // 跟讀 keys its result by line; Moira's newest is its place in the walk.
@@ -254,6 +261,7 @@ fun SceneWalkScreen(
                             nameTag = nameTag,
                             behindCounter = true,
                             modifier = Modifier.fillMaxWidth().height(stageHeight),
+                            media = scene?.media ?: SceneMedia.Bundled,
                             line = line,
                         )
                     }
@@ -376,9 +384,13 @@ class MoiraVoice(private val speaker: WordSpeaking) : WordSpeaking by speaker {
 internal object SceneWalkLook {
 
     /** The 場面 the walk is on: the one it was opened with, or a saved walk's. */
+    fun sceneId(open: SceneWalkOpen, walkSceneId: String?): SceneId? =
+        ((open as? SceneWalkOpen.Scene)?.sceneId ?: walkSceneId)?.let(::SceneId)
+
+    /** The 場面 the walk happens in, once all of it is on the phone. Until then the walk is drawn without it. */
     fun scene(open: SceneWalkOpen, walkSceneId: String?, catalog: SceneCatalog): PracticeScene? {
-        val id = (open as? SceneWalkOpen.Scene)?.sceneId ?: walkSceneId ?: return null
-        return catalog.scene(SceneId(id))
+        val id = sceneId(open, walkSceneId) ?: return null
+        return catalog.scene(id)?.takeIf { it.media.isReady }
     }
 
     /**

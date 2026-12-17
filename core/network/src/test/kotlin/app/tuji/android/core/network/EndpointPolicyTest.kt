@@ -90,5 +90,18 @@ class EndpointPolicyTest {
         assertEquals("/api/travel/spots/asakusa/photos", photos.path)
         assertTrue(photos.policy.access.mayBeCachedAcrossCallers)
     }
-}
 
+    /** 場面: the published catalogue is everyone's; the draft one is asked as the author. */
+    @Test
+    fun `the scene catalogue is public and the drafts are the caller's`() {
+        val published = Endpoint.Scenes.descriptor
+        assertEquals("/api/scenes", published.path)
+        assertTrue(published.policy.access.mayBeCachedAcrossCallers)
+        assertEquals(CachePolicy.UseProtocolCache, published.policy.cachePolicy)
+
+        val drafts = Endpoint.SceneDrafts.descriptor
+        assertEquals("/api/scenes/draft", drafts.path)
+        assertTrue(drafts.policy.access.requiresToken)
+        assertEquals(CachePolicy.ReloadIgnoringCache, drafts.policy.cachePolicy)
+    }
+}

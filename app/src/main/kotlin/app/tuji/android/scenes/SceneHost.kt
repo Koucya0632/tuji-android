@@ -3,9 +3,12 @@ package app.tuji.android.scenes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tuji.android.AccountRoute
 import app.tuji.android.AppRoute
 import app.tuji.android.SceneRoute
@@ -44,6 +47,7 @@ fun SceneHost(route: SceneRoute, shell: ShellContext) {
             language = shell.uiLanguage,
             isMember = shell.sceneMember,
             onBack = page::pop,
+            online = shell.isOnline(),
             onPractise = { routeId -> page.push(SceneRoute.Practice(route.sceneId, routeId)) },
             onUnlock = shell::openMembership,
             relatedWords = { ids -> shell.sceneWords(SceneId(route.sceneId), ids) },
@@ -72,7 +76,7 @@ fun SceneHost(route: SceneRoute, shell: ShellContext) {
                 SceneWalkSlot(shell, scene, SceneWalkEntry.Done, modifier = modifier, onOpen = {
                     // The walk takes the practice's place, so back goes to the 場面頁 —
                     // put under it when the practice was not opened from there (the tour).
-                    scenes.endSession()
+                    scenes.sessions.end()
                     page.replace(
                         SceneRoute.Walk(SceneWalkOpen.Scene(route.sceneId, SceneWalkEntry.Done)),
                         below = SceneRoute.Detail(route.sceneId),
@@ -86,7 +90,7 @@ fun SceneHost(route: SceneRoute, shell: ShellContext) {
             val walkScope = rememberCoroutineScope()
             val voice = remember(route) { MoiraVoice(app.speech) }
             val model = remember(route) {
-                val opened = (route.open as? SceneWalkOpen.Scene)?.let { scenes.catalog.scene(SceneId(it.sceneId)) }
+                val opened = (route.open as? SceneWalkOpen.Scene)?.let { scenes.catalog.value.scene(SceneId(it.sceneId)) }
                 SceneWalkModel(
                     open = route.open,
                     repository = app.sceneWalk,
@@ -99,7 +103,8 @@ fun SceneHost(route: SceneRoute, shell: ShellContext) {
                     balanceChanged = app.assistantCaches::balanceChanged,
                 )
             }
-            SceneWalkScreen(model, voice, scenes.catalog, shell.uiLanguage, onClose = page::pop)
+            val catalog by scenes.catalog.collectAsState()
+            SceneWalkScreen(model, voice, catalog, shell.uiLanguage, onClose = page::pop, onSceneMissing = { scenes.library.open(it, shell.sceneMember) })
         }
     }
 }
@@ -113,12 +118,24 @@ fun SceneProgressAccount(shell: ShellContext) {
     }
 }
 
-/** Whether the learner's 地區 has any 場面 in this build. */
-private val ShellContext.hasScenes: Boolean get() = !app.scenes.catalog.scenesIn(direction.destination).isEmpty
+/** Whether the learner's 地區 has any 場面: a downloaded one counts the moment it arrives. */
+@Composable
+private fun ShellContext.hasScenes(): Boolean {
+    val catalog by app.scenes.catalog.collectAsState()
+    return !catalog.scenesIn(direction.destination).isEmpty
+}
+
+/** Whether the phone is online, as 場面 pages need it: unknown counts as online. */
+@Composable
+private fun ShellContext.isOnline(): Boolean {
+    val online by app.connectivity.online.collectAsStateWithLifecycle()
+    return online != false
+}
 
 /** 今天's scene card; null for a 地區 with no 場面. */
+@Composable
 fun sceneTodayCard(shell: ShellContext): (@Composable (Modifier) -> Unit)? =
-    if (!shell.hasScenes) {
+    if (!shell.hasScenes()) {
         null
     } else {
         { modifier ->
@@ -130,13 +147,15 @@ fun sceneTodayCard(shell: ShellContext): (@Composable (Modifier) -> Unit)? =
                 onOpenList = { shell.push(SceneRoute.All) },
                 onOpen = { shell.openScene(it, shell::push) },
                 modifier = modifier,
+                online = shell.isOnline(),
             )
         }
     }
 
 /** A theme page's 場面 row; null for a 地區 with no 場面. */
+@Composable
 fun themeScenes(shell: ShellContext, categoryId: String, from: AppRoute): (@Composable () -> Unit)? =
-    if (!shell.hasScenes) {
+    if (!shell.hasScenes()) {
         null
     } else {
         {
@@ -151,7 +170,7 @@ fun themeScenes(shell: ShellContext, categoryId: String, from: AppRoute): (@Comp
 /** A word page's 場面 section, leaving out the one it was opened from. */
 @Composable
 fun WordScenes(shell: ShellContext, wordId: String, fromScene: String?, from: AppRoute, modifier: Modifier) {
-    if (!shell.hasScenes) return
+    if (!shell.hasScenes()) return
     Box(modifier) {
         WordSceneSection(shell.app.scenes, shell.direction.destination, wordId, fromScene?.let(::SceneId), shell.uiLanguage, shell.sceneMember) {
             shell.openScene(it, shell.from(from)::push)
@@ -160,7 +179,7 @@ fun WordScenes(shell: ShellContext, wordId: String, fromScene: String?, from: Ap
 }
 
 /** From the third scene on, practice is for 永久會員. */
-private val ShellContext.sceneMember: Boolean get() = tier != MembershipTier.Free
+internal val ShellContext.sceneMember: Boolean get() = tier != MembershipTier.Free
 
 /**
  * A locked 場面 is the paid content itself — its lines, replies and audio —
@@ -172,7 +191,7 @@ private fun ShellContext.sceneLocked(id: SceneId): Boolean =
     entitlement != null && !sceneMember && !sceneIsFree(id)
 
 private fun ShellContext.sceneIsFree(id: SceneId): Boolean =
-    app.scenes.catalog.scene(id)?.canPractise(isMember = false) != false
+    app.scenes.catalog.value.scene(id)?.canPractise(isMember = false) != false
 
 private fun ShellContext.openScene(id: SceneId, push: (AppRoute) -> Unit) =
     if (sceneLocked(id)) openMembership() else push(SceneRoute.Detail(id.raw))
@@ -185,6 +204,6 @@ private fun ToMembership(route: SceneRoute, shell: ShellContext) {
 
 /** A 場面's word ids, as the catalogue's words this account may open. */
 private fun ShellContext.sceneWords(scene: SceneId, ids: List<String>): List<SceneWord> {
-    val destination = app.scenes.catalog.scene(scene)?.destination ?: return emptyList()
+    val destination = app.scenes.catalog.value.scene(scene)?.destination ?: return emptyList()
     return SceneWords.resolve(ids, learning.catalog.words, studyable, scene = destination, learner = direction.destination)
 }

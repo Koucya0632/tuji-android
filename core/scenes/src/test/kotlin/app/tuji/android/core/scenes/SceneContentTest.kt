@@ -28,6 +28,24 @@ class SceneContentTest {
         assertTrue(catalog.scenes.all { it.schemaVersion == 3 })
     }
 
+    /**
+     * The APK's own 場面 are the first release and stay as they are: a progress
+     * file from before `resumeAt` counted 練到一半 along their 問句, so that
+     * number is read against them. They hash the same as tuji-ios's copy
+     * (`theBundledScenesAreTheFirstRelease`). To change a 場面, publish it
+     * from the server (docs/adr/0006 in the parent repo).
+     */
+    @Test fun `the bundled scenes are the first release`() {
+        assertEquals(22, catalog.scenes.size)
+        assertTrue(catalog.scenes.all { it.revision == 1 })
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        dir.listFiles { file -> file.name.endsWith(".json") }!!.sortedBy { it.name }.forEach { digest.update(it.readBytes()) }
+        assertEquals(
+            "81632e9ed21a14ff8ee585a67843b02312ad0df72ddc8542b57dfdbab5f8c758",
+            digest.digest().joinToString("") { "%02x".format(it) },
+        )
+    }
+
     /** The scene list filters groups by 地區, so a group is one 地區's. */
     @Test fun `the scenes of a group share a destination`() {
         catalog.groups.forEach { assertEquals(it.id, 1, it.scenes.map { s -> s.destination }.toSet().size) }

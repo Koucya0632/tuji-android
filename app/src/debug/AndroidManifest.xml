@@ -16,5 +16,13 @@
             android:exported="true"
             android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.Tuji" />
+        <!-- 場面 downloads: the list and a 場面 page mid-download, failed or
+             offline, against a server that answers from memory; and a bundled
+             場面's practice. Start it with the string extra `state` (list,
+             waiting, downloading, failed, offline, practice); see the class. -->
+        <activity
+            android:name="app.tuji.android.scenes.SceneDownloadDemoActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Tuji" />
     </application>
 </manifest>

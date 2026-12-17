@@ -56,16 +56,16 @@ class SceneCatalog(groups: List<SceneGroup>) {
         }
 
         /**
-         * What the screens read: drafts only when `showsDrafts`. A scene that
-         * fails to decode is left out and reported; the unit tests decode them
-         * strictly so that never ships.
+         * The released 場面 the app ships. Drafts come from the server's draft
+         * catalogue now, in a debug build. A scene that fails to decode is left
+         * out and reported; the unit tests decode them strictly so that never ships.
          */
-        fun load(read: (String) -> String, showsDrafts: Boolean, onError: (String, Throwable) -> Unit = { _, _ -> }): SceneCatalog {
+        fun load(read: (String) -> String, onError: (String, Throwable) -> Unit = { _, _ -> }): SceneCatalog {
             val index = runCatching { index(read) }.getOrElse {
                 onError("index.json", it)
                 return empty
             }
-            val shown = (if (showsDrafts) index.ids else index.released).toSet()
+            val shown = index.released.toSet()
             return SceneCatalog(index.groups.map { group ->
                 SceneGroup(group.id, group.title, group.scenes.filter { it in shown }.mapNotNull { id ->
                     runCatching { decode(id, read) }.onFailure { onError(id.raw, it) }.getOrNull()
@@ -93,7 +93,7 @@ val PracticeScene.minutes: Int get() = (practiceCount + 1) / 2
  */
 fun PracticeScene.resumeNumber(book: SceneProgressBook): Int {
     val counted = counted(book)
-    val cursor = book.cursors[id]?.let { questions.getOrNull(it)?.id }
+    val cursor = book.cursors[id]
     val position = cursor?.let { id -> counted.indexOfFirst { it.id == id }.takeIf { it >= 0 } }
         ?: counted.indexOfFirst { book.progress(it.id).stage == QuestionStage.New }.takeIf { it >= 0 }
         ?: 0

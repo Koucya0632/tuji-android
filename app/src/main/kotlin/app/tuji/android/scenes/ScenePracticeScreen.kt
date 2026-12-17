@@ -80,8 +80,17 @@ fun ScenePracticeScreen(
     /** 走一遍's row for the 完成頁, or nothing; the host decides whether it is there. */
     walkRow: @Composable (PracticeScene, Modifier) -> Unit = { _, _ -> },
 ) {
-    val scene = scenes.catalog.scene(sceneId) ?: return
-    val session = remember(sceneId, routeId) { scenes.session(scene, routeId) }
+    // The catalogue is read once, to start (or find) the pass; from then on the
+    // pass's own 場面 is the one on screen, whatever arrives meanwhile.
+    val session = remember(sceneId, routeId) {
+        scenes.catalog.value.scene(sceneId)?.takeIf { it.media.isReady }?.let { scenes.sessions.session(it, routeId) }
+    }
+    if (session == null) {
+        // Not on the phone (yet): back to its page, which says why.
+        LaunchedEffect(Unit) { onClose() }
+        return
+    }
+    val scene = session.scene
     val phase by session.phase.collectAsState()
     // Walked in already when coming back to a pass in progress from a word page.
     var entered by remember {
@@ -90,7 +99,7 @@ fun ScenePracticeScreen(
     }
     DisposableEffect(Unit) { onDispose { scenes.stop() } }
     val close = {
-        scenes.endSession()
+        scenes.sessions.end()
         onClose()
     }
     BackHandler(onBack = close)
@@ -100,7 +109,7 @@ fun ScenePracticeScreen(
             scenes, scene, now.summary, language, isMember,
             onLook = close,
             onDone = {
-                scenes.endSession()
+                scenes.sessions.end()
                 onDone()
             },
             onUnlock = onUnlock,
@@ -184,7 +193,7 @@ private fun StagedQuestion(
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 if (stage != null) {
                     val props = stage.props.orEmpty().let { base -> base + chosen?.show.orEmpty().filter { it !in base } }
-                    StageBackdropView(scenes, stage.background, props, stage.card, Modifier.fillMaxSize())
+                    StageBackdropView(scenes, stage.background, props, stage.card, scene.media, Modifier.fillMaxSize())
                     if (entered) stage.note?.let {
                         Text(
                             it.resolved(language),

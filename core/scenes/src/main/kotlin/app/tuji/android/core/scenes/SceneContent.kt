@@ -4,6 +4,7 @@ import app.tuji.android.core.model.Destination
 import app.tuji.android.core.model.UiLanguage
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 // 場面練習's content, decoded from the bundled `assets/scenes/<id>.json` — the
 // same files tuji-ios ships. The JSON is shared with the audio pipeline, so
@@ -83,6 +84,8 @@ data class PracticeScene(
      * text so a phrasing, a 回應 and a reply share one entry.
      */
     @SerialName("gloss") val glossTable: Map<String, List<GlossToken>>? = null,
+    /** Where its clips and photos are; set from the 場面檔 a downloaded one came in. */
+    @Transient val media: SceneMedia = SceneMedia.Bundled,
 ) {
     fun stageStep(question: SceneQuestionId): StageStep? = stage?.steps?.get(question.raw)
 

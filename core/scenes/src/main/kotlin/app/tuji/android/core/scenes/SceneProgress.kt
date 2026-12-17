@@ -72,8 +72,17 @@ data class QuestionProgress(
 @Serializable
 data class SceneProgressBook(
     val questions: Map<SceneQuestionId, QuestionProgress> = emptyMap(),
-    /** Index into the scene's questions of the one to open next. */
-    val cursors: Map<SceneId, Int> = emptyMap(),
+    /**
+     * The 問句 to open next in each scene. By id, so a revised scene that adds
+     * or drops 問句 around it still reopens on it.
+     */
+    @SerialName("resumeAt") val cursors: Map<SceneId, SceneQuestionId> = emptyMap(),
+    /**
+     * Numbered cursors, from before `resumeAt`, that no 問句 could be found
+     * for: scenes this app does not bring. In the file, `cursors` also holds
+     * each saved 問句's number for an older build (`withLegacyCursorMirrors`).
+     */
+    @SerialName("cursors") val legacyCursors: Map<SceneId, Int> = emptyMap(),
     /** The scene last answered in, for 今天's card once every scene is done. */
     val lastSceneId: SceneId? = null,
     /**
@@ -84,6 +93,40 @@ data class SceneProgressBook(
     val finishedScenes: Set<SceneId> = emptySet(),
 ) {
     fun progress(id: SceneQuestionId): QuestionProgress = questions[id] ?: QuestionProgress()
+}
+
+/**
+ * Turn numbered cursors into the 問句 they pointed at. The numbers counted
+ * along `bundled`, the app's own first release, which never changes, so they
+ * are read against it even when a later revision is on show. A scene that
+ * already has a `resumeAt` keeps it: its number is only the mirror. A number
+ * past a scene's end is dropped; a scene the app does not bring keeps its
+ * number, since nothing here can say what it meant.
+ */
+fun SceneProgressBook.adoptLegacyCursors(bundled: SceneCatalog): SceneProgressBook {
+    val adopted = cursors.toMutableMap()
+    val kept = mutableMapOf<SceneId, Int>()
+    for ((id, index) in legacyCursors) {
+        if (id in cursors) continue
+        val scene = bundled.scene(id)
+        if (scene == null) kept[id] = index else scene.questions.getOrNull(index)?.let { adopted[id] = it.id }
+    }
+    return copy(cursors = adopted, legacyCursors = kept)
+}
+
+/**
+ * The book as an older build should find it: beside each saved 問句, its
+ * number in `bundled`. A 問句 the first release does not have gets none, so
+ * an older build is never sent to some other 問句; it starts from the first
+ * one owed instead.
+ */
+fun SceneProgressBook.withLegacyCursorMirrors(bundled: SceneCatalog): SceneProgressBook {
+    val numbers = legacyCursors.toMutableMap()
+    for ((id, question) in cursors) {
+        val index = bundled.scene(id)?.questions?.indexOfFirst { it.id == question }?.takeIf { it >= 0 }
+        if (index == null) numbers.remove(id) else numbers[id] = index
+    }
+    return copy(legacyCursors = numbers)
 }
 
 enum class PracticeMode {
@@ -165,7 +208,8 @@ object ScenePractice {
         }
         val owed = all.filter { it.mode != PracticeMode.Rehearsal }
         val steps = owed.ifEmpty { all }
-        val cursor = book.cursors[scene.id]
+        // A 問句 the scene no longer has starts from the first one owed.
+        val cursor = book.cursors[scene.id]?.let { id -> scene.questions.indexOfFirst { it.id == id }.takeIf { it >= 0 } }
         val start = when {
             cursor == null -> 0
             route == null -> steps.indexOfFirst { it.questionIndex >= cursor }.takeIf { it >= 0 } ?: 0

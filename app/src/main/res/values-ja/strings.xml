@@ -1201,6 +1201,12 @@
     <string name="scene_list_lede">会計や注文のとき、店員に聞かれること。</string>
     <string name="scene_all">すべて</string>
     <string name="scene_offline">オフラインでも見られて、再生できます。</string>
+    <string name="scene_not_downloaded">未ダウンロード</string>
+    <string name="scene_downloading">ダウンロード中</string>
+    <string name="scene_downloading_percent">ダウンロード中 %1$d%%</string>
+    <string name="scene_download_retry">ダウンロードできませんでした。もう一度</string>
+    <string name="scene_download_offline">オフラインのためダウンロードできません</string>
+    <string name="scene_offline_downloaded">ダウンロード済みの場面は、オフラインでも見られて、再生できます。</string>
     <string name="scene_back">戻る</string>
     <string name="scene_count">%1$d 問</string>
     <string name="scene_count_minutes">%1$d 問・約 %2$d 分</string>

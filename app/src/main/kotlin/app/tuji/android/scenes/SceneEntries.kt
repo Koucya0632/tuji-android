@@ -51,9 +51,12 @@ fun SceneTodayCard(
     onOpenList: () -> Unit,
     onOpen: (SceneId) -> Unit,
     modifier: Modifier = Modifier,
+    online: Boolean = true,
 ) {
     val book by scenes.progress.book.collectAsState()
-    val pick = SceneCards.pick(scenes.catalog.scenesIn(destination).scenes, book, LocalDay.today()) { it.canPractise(isMember) } ?: return
+    val catalog by scenes.catalog.collectAsState()
+    // Offline, only a 場面 that is on the phone: the card never leads to 沒有網路.
+    val pick = SceneCards.pick(catalog.scenesIn(destination).scenes, book, LocalDay.today()) { SceneCards.canOpen(it, isMember, online) } ?: return
     Column(modifier.height(198.dp).background(TujiColor.Paper).border(1.dp, TujiColor.Rule)) {
         Row(Modifier.fillMaxWidth().padding(start = TujiSpace.S3), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.scene_practice), style = TujiType.label, color = TujiColor.Ink2, modifier = Modifier.weight(1f))
@@ -106,7 +109,8 @@ fun SceneTodayCard(
  */
 @Composable
 fun WordSceneSection(scenes: Scenes, destination: Destination, wordId: String, excluding: SceneId?, language: UiLanguage, isMember: Boolean, onOpen: (SceneId) -> Unit) {
-    val mentions = SceneLinks.mentions(wordId, scenes.catalog.scenesIn(destination), excluding)
+    val catalog by scenes.catalog.collectAsState()
+    val mentions = SceneLinks.mentions(wordId, catalog.scenesIn(destination), excluding)
     if (mentions.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(TujiSpace.S3)) {
         Text(stringResource(R.string.scene_word_section), style = TujiType.label.copy(letterSpacing = 2.sp), color = TujiColor.Ink3, modifier = Modifier.padding(top = TujiSpace.S4))
@@ -121,7 +125,10 @@ fun WordSceneSection(scenes: Scenes, destination: Destination, wordId: String, e
                             question.lookLine?.let { Text(it.text, style = TujiType.bodyStrong.copy(fontSize = 17.sp), color = TujiColor.Ink) }
                             question.meaning?.let { Text(it.resolved(language), style = TujiType.bodySmStrong, color = TujiColor.Ink3) }
                         }
-                        question.lookLine?.let { line -> ScenePlayButton(stringResource(R.string.scene_play), { scenes.play(line, mention.scene) }) }
+                        // Not on the phone yet: the line, without a button that would read it out in a machine voice.
+                        if (mention.scene.media.isReady) {
+                            question.lookLine?.let { line -> ScenePlayButton(stringResource(R.string.scene_play), { scenes.play(line, mention.scene) }) }
+                        }
                     }
                     SceneRule()
                 }
@@ -144,7 +151,8 @@ fun WordSceneSection(scenes: Scenes, destination: Destination, wordId: String, e
 /** A theme page's way into the 場面 that use its words, at most two. */
 @Composable
 fun TopicSceneEntries(scenes: Scenes, destination: Destination, topic: String, topicOf: Map<String, String>, language: UiLanguage, onOpen: (SceneId) -> Unit) {
-    SceneLinks.scenesForTopic(topic, topicOf, scenes.catalog.scenesIn(destination)).forEach { scene ->
+    val catalog by scenes.catalog.collectAsState()
+    SceneLinks.scenesForTopic(topic, topicOf, catalog.scenesIn(destination)).forEach { scene ->
         Row(
             Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp).background(TujiColor.Paper2).tujiClickable { onOpen(scene.id) }
                 .padding(horizontal = TujiSpace.S3, vertical = TujiSpace.S2),

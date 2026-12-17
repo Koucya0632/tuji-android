@@ -38,7 +38,8 @@ import app.tuji.android.core.design.TujiColor
 import app.tuji.android.core.design.TujiSpace
 import app.tuji.android.core.design.TujiType
 import app.tuji.android.core.design.rememberReduceMotion
-import app.tuji.android.scenes.StageBackdrop
+import app.tuji.android.core.scenes.SceneMedia
+import app.tuji.android.core.scenes.StageBackdrop
 import app.tuji.android.scenes.StageBackdropView
 import app.tuji.android.scenes.StagePhoto
 
@@ -64,6 +65,8 @@ fun ConversationStage(
     nameTag: String,
     behindCounter: Boolean,
     modifier: Modifier = Modifier,
+    /** Where the photo is and where its counter is: the 場面's own, for one downloaded with it. */
+    media: SceneMedia = SceneMedia.Bundled,
     line: @Composable () -> Unit,
 ) {
     val scenes = (LocalContext.current.applicationContext as TujiApplication).scenes
@@ -71,9 +74,9 @@ fun ConversationStage(
     BoxWithConstraints(modifier.clipToBounds()) {
         val density = LocalDensity.current
         val stage = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
-        val counterY = ConversationStageLayout.counterY(stage, background)
+        val counterY = ConversationStageLayout.counterY(stage, background, media)
         val behind = behindCounter && counterY != null
-        StageBackdropView(scenes, background, emptyList(), null, Modifier.fillMaxSize())
+        StageBackdropView(scenes, background, emptyList(), null, media, Modifier.fillMaxSize())
         Crossfade(
             targetState = pose,
             animationSpec = if (reduceMotion) snap() else tween(200),
@@ -175,8 +178,8 @@ object ConversationStageLayout {
     internal const val VISIBLE_SHARE = 0.62f
 
     /** Where the counter's back edge falls in the stage, or null for a photo with no counter. */
-    fun counterY(stage: Size, background: String): Float? {
-        val backdrop = StageBackdrop.named(background)
+    fun counterY(stage: Size, background: String, media: SceneMedia = SceneMedia.Bundled): Float? {
+        val backdrop = media.backdrop(background)
         return backdrop.counterEdge?.let { StagePhoto(stage, backdrop).y(it) }
     }
 

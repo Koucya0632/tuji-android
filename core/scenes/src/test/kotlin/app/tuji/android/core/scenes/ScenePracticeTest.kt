@@ -4,6 +4,7 @@ import java.nio.file.Files
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.junit.Test
 
@@ -272,10 +273,138 @@ class ScenePracticeTest {
         assertEquals(SceneStatus.Complete, ScenePractice.status(scene, book, nov9))
     }
 
+    // ---- 練到一半 kept by 問句 ID (plan Task 1) ----
+
+    /** The fields a build from before `resumeAt` reads and writes back; it drops the rest. */
+    @Serializable
+    private data class OlderBook(
+        val questions: Map<SceneQuestionId, QuestionProgress> = emptyMap(),
+        val cursors: Map<SceneId, Int> = emptyMap(),
+        val lastSceneId: SceneId? = null,
+    )
+
+    private val fileJson = Json { ignoreUnknownKeys = true; allowStructuredMapKeys = true }
+    private val bundled = SceneCatalog.of(listOf(scene))
+    private fun q(raw: String) = SceneQuestionId(raw)
+
+    /** `scene` as a later revision lists it: `inserted` before the rest, `removed` gone, `added` at the end. */
+    private fun revised(inserted: List<String> = emptyList(), removed: Set<String> = emptySet(), added: List<String> = emptyList()) =
+        SceneCatalog.json.decodeFromString(
+            PracticeScene.serializer(),
+            """{"schemaVersion":3,"id":"s","revision":2,"destination":"japan","audience":{"primary":"travel"},"access":"free",
+                "title":{"zh-Hant":"t","zh-Hans":"t","en":"t"},"summary":{"zh-Hant":"s","zh-Hans":"s","en":"s"},
+                "questions":[${(inserted + listOf("s.q0", "s.q1", "s.q2").filter { it !in removed } + added).joinToString(",") { question(it) }}]}""",
+        )
+
+    private fun fileIn(dir: java.io.File, text: String) = dir.resolve("acct.json").apply { writeText(text) }
+    private fun older(dir: java.io.File) = fileJson.decodeFromString(OlderBook.serializer(), dir.resolve("acct.json").readText())
+    private fun opened(dir: java.io.File) = SceneProgressStore(dir, bundled = { bundled }).apply { use("acct") }
+
+    @Test fun `an old index cursor becomes the question it pointed at`() {
+        val dir = Files.createTempDirectory("scenes").toFile()
+        fileIn(dir, """{"questions":{},"cursors":{"s":2}}""")
+        val store = opened(dir)
+        assertEquals(mapOf(SceneId("s") to q("s.q2")), store.book.value.cursors)
+        // Saved at once, with the number beside it for a build that still reads numbers.
+        assertEquals(2, older(dir).cursors[SceneId("s")])
+        assertTrue(dir.resolve("acct.json").readText().contains("\"resumeAt\""))
+    }
+
+    @Test fun `an old cursor past the end is dropped`() {
+        val dir = Files.createTempDirectory("scenes").toFile()
+        fileIn(dir, """{"questions":{},"cursors":{"s":7}}""")
+        val store = opened(dir)
+        assertTrue(store.book.value.cursors.isEmpty())
+        assertTrue(store.book.value.legacyCursors.isEmpty())
+        assertNull(older(dir).cursors[SceneId("s")])
+    }
+
+    @Test fun `an old cursor of a scene the app does not bring is kept as it was`() {
+        val dir = Files.createTempDirectory("scenes").toFile()
+        fileIn(dir, """{"questions":{},"cursors":{"gone":1}}""")
+        val store = opened(dir)
+        assertTrue(store.book.value.cursors.isEmpty())
+        assertEquals(mapOf(SceneId("gone") to 1), store.book.value.legacyCursors)
+        store.update { it.copy(lastSceneId = SceneId("s")) }
+        assertEquals(1, older(dir).cursors[SceneId("gone")])
+    }
+
+    @Test fun `the question id wins over the number written beside it`() {
+        val dir = Files.createTempDirectory("scenes").toFile()
+        fileIn(dir, """{"questions":{},"resumeAt":{"s":"s.q1"},"cursors":{"s":0}}""")
+        assertEquals(q("s.q1"), opened(dir).book.value.cursors[SceneId("s")])
+    }
+
+    @Test fun `a question inserted before the cursor does not move it`() {
+        val book = SceneProgressBook(cursors = mapOf(SceneId("s") to q("s.q1")))
+        val later = revised(inserted = listOf("s.q-new"))
+        assertEquals(q("s.q1"), later.questions[ScenePractice.plan(later, book, nov8).first().questionIndex].id)
+        assertEquals(3, later.resumeNumber(book))
+    }
+
+    @Test fun `a cursor on a removed question starts from the first owed`() {
+        val book = SceneProgressBook(
+            questions = mapOf(q("s.q0") to QuestionProgress(QuestionStage.Reviewed)),
+            cursors = mapOf(SceneId("s") to q("s.q1")),
+        )
+        val later = revised(removed = setOf("s.q1"))
+        assertEquals(q("s.q2"), later.questions[ScenePractice.plan(later, book, nov8).first().questionIndex].id)
+    }
+
+    @Test fun `revising a scene keeps progress and only new questions are unpractised`() {
+        val book = SceneProgressBook(
+            questions = mapOf(
+                q("s.q0") to QuestionProgress(QuestionStage.AwaitingReview(nov9)),
+                q("s.q1") to QuestionProgress(QuestionStage.AwaitingReview(nov9)),
+            ),
+            cursors = mapOf(SceneId("s") to q("s.q2")),
+        )
+        val later = revised(added = listOf("s.q3"))
+        assertEquals(SceneStatus.InProgress(2, 4), ScenePractice.status(later, book, nov8))
+        assertEquals(listOf(q("s.q2"), q("s.q3")), ScenePractice.plan(later, book, nov8).map { later.questions[it.questionIndex].id })
+        assertEquals(3, later.resumeNumber(book))
+    }
+
+    @Test fun `a session saves the question it shows, not its number`() {
+        val dir = Files.createTempDirectory("scenes").toFile()
+        val store = SceneProgressStore(dir, bundled = { bundled }).apply { use("acct") }
+        ScenePracticeSession(scene, store, today = { nov8 }).apply { answer("a"); next() }
+        assertEquals(mapOf(SceneId("s") to q("s.q1")), store.book.value.cursors)
+        assertEquals(1, older(dir).cursors[SceneId("s")])
+    }
+
+    @Test fun `a bundled cursor survives an older app reading and writing`() {
+        val dir = Files.createTempDirectory("scenes").toFile()
+        opened(dir).update { it.copy(cursors = mapOf(SceneId("s") to q("s.q1"))) }
+        val old = older(dir)
+        assertEquals(1, old.cursors[SceneId("s")])
+        // The older build writes back only what it knows: `resumeAt` is gone.
+        fileIn(dir, fileJson.encodeToString(OlderBook.serializer(), old))
+        assertEquals(q("s.q1"), opened(dir).book.value.cursors[SceneId("s")])
+    }
+
+    @Test fun `an unbundled question is not mapped to an unrelated older question`() {
+        val dir = Files.createTempDirectory("scenes").toFile()
+        opened(dir).update { it.copy(cursors = mapOf(SceneId("s") to q("s.new-question"))) }
+        assertTrue(older(dir).cursors.isEmpty())
+        assertEquals(q("s.new-question"), opened(dir).book.value.cursors[SceneId("s")])
+    }
+
+    @Test fun `reopening a mirrored cursor does not write again`() {
+        val dir = Files.createTempDirectory("scenes").toFile()
+        opened(dir).update { it.copy(cursors = mapOf(SceneId("s") to q("s.q1"))) }
+        val file = dir.resolve("acct.json")
+        val written = file.readText()
+        file.setLastModified(1_000_000_000_000)
+        assertEquals(q("s.q1"), opened(dir).book.value.cursors[SceneId("s")])
+        assertEquals(1_000_000_000_000, file.lastModified())
+        assertEquals(written, file.readText())
+    }
+
     @Test fun `the progress file round-trips`() {
         val dir = Files.createTempDirectory("scenes").toFile()
         val store = SceneProgressStore(dir).apply { use("ACCT") }
-        store.update { it.copy(questions = mapOf(SceneQuestionId("s.q0") to QuestionProgress(QuestionStage.AwaitingReview(nov9), setOf(PhrasingId("p")))), cursors = mapOf(SceneId("s") to 2)) }
+        store.update { it.copy(questions = mapOf(SceneQuestionId("s.q0") to QuestionProgress(QuestionStage.AwaitingReview(nov9), setOf(PhrasingId("p")))), cursors = mapOf(SceneId("s") to SceneQuestionId("s.q2"))) }
         val back = SceneProgressStore(dir).apply { use("ACCT") }.book.value
         assertEquals(store.book.value, back)
         assertTrue(dir.resolve("acct.json").exists())
