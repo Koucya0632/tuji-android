@@ -51,6 +51,9 @@ class Scenes(
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
+    // Before `library`: making it already asks `hasAudio` about downloaded 場面.
+    private val audioHashes = ConcurrentHashMap<String, String>()
+
     val library = SceneLibrary(
         bundle = SceneBundle(
             SceneCatalog.load(read = ::read) { id, error -> Log.e(TAG, "scene $id failed to load", error) },
@@ -78,8 +81,6 @@ class Scenes(
     private var player: MediaPlayer? = null
 
     private fun read(file: String): String = context.assets.open("scenes/$file").bufferedReader().use { it.readText() }
-
-    private val audioHashes = ConcurrentHashMap<String, String>()
 
     /** Whether the app brought a clip of this name with these contents. Each is hashed once a process. */
     private fun hasAudio(name: String, sha256: String): Boolean {
