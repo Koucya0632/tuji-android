@@ -65,6 +65,7 @@ fun SceneHost(route: SceneRoute, shell: ShellContext) {
             scenes = scenes,
             sceneId = SceneId(route.sceneId),
             routeId = route.routeId,
+            ownerId = shell.ownerId,
             language = shell.uiLanguage,
             isMember = shell.sceneMember,
             onClose = page::pop,
@@ -76,7 +77,6 @@ fun SceneHost(route: SceneRoute, shell: ShellContext) {
                 SceneWalkSlot(shell, scene, SceneWalkEntry.Done, modifier = modifier, onOpen = {
                     // The walk takes the practice's place, so back goes to the 場面頁 —
                     // put under it when the practice was not opened from there (the tour).
-                    scenes.sessions.end()
                     page.replace(
                         SceneRoute.Walk(SceneWalkOpen.Scene(route.sceneId, SceneWalkEntry.Done)),
                         below = SceneRoute.Detail(route.sceneId),
@@ -114,7 +114,7 @@ fun SceneHost(route: SceneRoute, shell: ShellContext) {
 fun SceneProgressAccount(shell: ShellContext) {
     val owner = shell.ownerId
     LaunchedEffect(owner) {
-        if (owner != null) shell.app.scenes.progress.use(owner) else shell.app.scenes.progress.reset()
+        shell.app.scenes.sessions.switchOwner(owner)
     }
 }
 

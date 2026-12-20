@@ -55,12 +55,22 @@ class ScenePracticeSession(
     )
     val phase: StateFlow<Phase> = _phase.asStateFlow()
 
+    private val ownerEpoch = store.currentEpoch()
     private val wrongTries = mutableMapOf<Int, Int>()
     private val hinted = mutableSetOf<Int>()
 
     /** Steps where the subtitle or slow playback was used: not understood. */
     private val helped = mutableSetOf<Int>()
     private val replies = mutableMapOf<Int, String>()
+
+    /** Opaque token tied to this session and this particular displayed step. */
+    class Attempt internal constructor()
+    private var attempt = Attempt()
+    private var active = true
+    @Synchronized internal fun invalidate() { active = false }
+    private var machine: SceneMachine? = null
+    @get:Synchronized val currentAttempt: Attempt get() = attempt
+    @get:Synchronized val currentMachine: SceneMachine? get() = machine
 
     init {
         // Nothing to practise: the session opens on the done page, which counts as reaching it.
@@ -81,30 +91,82 @@ class ScenePracticeSession(
     /** 1-based position for the progress line. */
     val position: Pair<Int, Int>? get() = (_phase.value as? Phase.Practising)?.let { it.step + 1 to steps.size }
 
-    fun answer(choiceId: String) {
-        val choice = currentQuestion?.choices?.firstOrNull { it.id == choiceId } ?: return
-        settle(choiceId, choice.correct)
+    @Synchronized
+    fun answer(token: Attempt, choiceId: String) {
+        store.withEpoch(ownerEpoch) {
+            if (!active || token !== attempt) return@withEpoch
+            val question = currentQuestion ?: return@withEpoch
+            val stage = scene.stageStep(question.id)
+            if ((question.kind == SceneQuestion.Kind.Listening && stage != null) ||
+                (question.kind == SceneQuestion.Kind.Screen && stage?.machine != null)) return@withEpoch
+            val choice = question.choices.firstOrNull { it.id == choiceId } ?: return@withEpoch
+            settle(choiceId, choice.correct)
+
+        }
     }
 
-    /** A reply said on a staged listening 問句. One that does not fit this trip counts as a try. */
-    fun reply(reply: StageReply) {
-        val phase = _phase.value as? Phase.Practising ?: return
-        if (phase.question is QuestionPhase.Revealed) return
-        replies[phase.step] = reply.id
-        settle("reply:" + reply.id, reply.fits)
+    @Synchronized
+    fun reply(token: Attempt, replyId: String): Boolean {
+        return store.withEpoch(ownerEpoch) {
+            if (!active || token !== attempt) return@withEpoch false
+            val phase = _phase.value as? Phase.Practising ?: return@withEpoch false
+            if (phase.question is QuestionPhase.Revealed) return@withEpoch false
+            val question = currentQuestion ?: return@withEpoch false
+            if (question.kind != SceneQuestion.Kind.Listening) return@withEpoch false
+            val reply = scene.stageStep(question.id)?.replies?.firstOrNull { it.id == replyId } ?: return@withEpoch false
+            replies[phase.step] = reply.id
+            settle("reply:" + reply.id, reply.fits)
+            true
+
+            } ?: false
+        }
+
+        fun chosenReply(step: Int): String? = replies[step]
+
+        /** The session owns the machine and calculates the result from its own transitions. */
+        @Synchronized
+        fun machineAction(token: Attempt, action: MachineAction): SceneMachine? {
+        return store.withEpoch(ownerEpoch) {
+            if (!active || token !== attempt) return@withEpoch null
+            val phase = _phase.value as? Phase.Practising ?: return@withEpoch null
+            if (phase.question is QuestionPhase.Revealed) return@withEpoch null
+            val question = currentQuestion ?: return@withEpoch null
+            if (question.kind != SceneQuestion.Kind.Screen) return@withEpoch null
+            val spec = scene.stageStep(question.id)?.machine ?: return@withEpoch null
+            val current = machine ?: return@withEpoch null
+            if (current.outcome != null) return@withEpoch null
+            val next = current.send(action)
+            machine = next
+            next.outcome?.let { settle("machine:$it", spec.fits(it)) }
+            next
+
+        }
     }
 
-    /** The reply last said on step `step`, so a screen rebuilt mid-pass shows what happened. */
-    fun chosenReply(step: Int): String? = replies[step]
+    @Synchronized
+    fun resetMachine(token: Attempt): SceneMachine? {
+        return store.withEpoch(ownerEpoch) {
+            if (!active || token !== attempt) return@withEpoch null
+            val phase = _phase.value as? Phase.Practising ?: return@withEpoch null
+            if (phase.question !is QuestionPhase.AnsweredWrong) return@withEpoch null
+            val question = currentQuestion ?: return@withEpoch null
+            val spec = scene.stageStep(question.id)?.machine ?: return@withEpoch null
+            machine = spec.makeMachine()
+            machine
 
-    /** A machine run to its end. Only a finish reaches the session, once. */
-    fun finish(outcome: MachineOutcome, fits: Boolean) = settle("machine:$outcome", fits)
+        }
+    }
+
 
     /** Slow playback or the subtitle on the 問句 on screen. A review answered with either is not understood. */
-    fun noteHint() = note { helped += it }
+    @Synchronized
+    fun noteHint() {
+        store.withEpoch(ownerEpoch) { note { helped += it } }
+    }
 
     /** Marks the 問句 on screen as hinted, unless it is already answered. */
     private fun note(also: (Int) -> Unit = {}) {
+        if (!active) return
         val phase = _phase.value as? Phase.Practising ?: return
         if (phase.question is QuestionPhase.Revealed) return
         hinted += phase.step
@@ -117,22 +179,24 @@ class ScenePracticeSession(
      * hardest, when it is unheard) is kept for it, and asking further repeats
      * one already heard. Null when there is nothing else to say.
      */
-    fun askAgain(): SpokenLine? {
-        val step = currentStep ?: return null
-        val question = currentQuestion ?: return null
+    @Synchronized
+    fun askAgain(): SpokenLine? = store.withEpoch(ownerEpoch) {
+        if (!active) return@withEpoch null
+        val step = currentStep ?: return@withEpoch null
+        val question = currentQuestion ?: return@withEpoch null
         val heard = store.book.value.progress(question.id).usedPhrasingIds + step.phrasing.id
         val others = question.phrasings.filter { it.spoken != null && it.id != step.phrasing.id }
         val ordered = others.sortedBy { it.isHardest }
         val unheard = ordered.filter { it.id !in heard }
         val spendable = if (reviewAhead(step, question)) unheard.dropLast(1) else unheard
-        val phrasing = spendable.firstOrNull() ?: ordered.firstOrNull { it.id in heard } ?: return null
+        val phrasing = spendable.firstOrNull() ?: ordered.firstOrNull { it.id in heard } ?: return@withEpoch null
         // Asking again is what one does in the shop: a hint, not a miss.
         note()
-        store.update { book ->
+        store.withEpoch(ownerEpoch) { store.update { book ->
             val progress = book.progress(question.id)
             book.copy(questions = book.questions + (question.id to progress.copy(usedPhrasingIds = progress.usedPhrasingIds + phrasing.id)))
-        }
-        return phrasing.spoken
+        } }
+        phrasing.spoken
     }
 
     /** A harder review of `question` comes after this step: it is neither the last review nor a rehearsal of one already reviewed. */
@@ -161,14 +225,17 @@ class ScenePracticeSession(
         record(steps[phase.step], question, phase.step + 1)
     }
 
+    @Synchronized
     fun next() {
-        val phase = _phase.value as? Phase.Practising ?: return
-        if (phase.question !is QuestionPhase.Revealed) return
-        if (phase.step + 1 < steps.size) {
-            show(phase.step + 1)
-            return
+        store.withEpoch(ownerEpoch) {
+            if (!active) return@withEpoch
+            val phase = _phase.value as? Phase.Practising ?: return@withEpoch
+            if (phase.question !is QuestionPhase.Revealed) return@withEpoch
+            if (phase.step + 1 < steps.size) {
+                show(phase.step + 1)
+                return@withEpoch
         }
-        store.update { it.copy(cursors = it.cursors - scene.id, finishedScenes = it.finishedScenes + scene.id) }
+        store.withEpoch(ownerEpoch) { store.update { it.copy(cursors = it.cursors - scene.id, finishedScenes = it.finishedScenes + scene.id) } }
         val all = steps.indices.map { index ->
             QuestionResult(
                 question = scene.questions[steps[index].questionIndex],
@@ -183,26 +250,30 @@ class ScenePracticeSession(
                 status = ScenePractice.status(scene, store.book.value, today()),
             ),
         )
+        }
     }
 
-    private fun markFinished() = store.update { it.copy(finishedScenes = it.finishedScenes + scene.id) }
+
+    private fun markFinished() = store.withEpoch(ownerEpoch) { store.update { it.copy(finishedScenes = it.finishedScenes + scene.id) } }
 
     private fun show(index: Int) {
-        _phase.value = Phase.Practising(index, QuestionPhase.Presenting)
+        attempt = Attempt()
         val question = scene.questions[steps[index].questionIndex].id
-        store.update { it.copy(cursors = it.cursors + (scene.id to question)) }
+        machine = scene.stageStep(question)?.machine?.makeMachine()
+        _phase.value = Phase.Practising(index, QuestionPhase.Presenting)
+        store.withEpoch(ownerEpoch) { store.update { it.copy(cursors = it.cursors + (scene.id to question)) } }
     }
 
     private fun record(step: PracticeStep, question: SceneQuestion, nextStep: Int) {
         val following = steps.getOrNull(nextStep)?.let { scene.questions[it.questionIndex].id }
         val day = today()
         val understood = understood(nextStep - 1)
-        store.update { book ->
+        store.withEpoch(ownerEpoch) { store.update { book ->
             book.copy(
                 questions = book.questions + (question.id to ScenePractice.completing(book.progress(question.id), step, understood, day)),
                 cursors = if (following != null) book.cursors + (scene.id to following) else book.cursors - scene.id,
                 lastSceneId = scene.id,
             )
-        }
+        } }
     }
 }

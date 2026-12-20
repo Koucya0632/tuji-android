@@ -27,6 +27,10 @@ class SceneProgressStore(
     private val _book = MutableStateFlow(SceneProgressBook())
     val book: StateFlow<SceneProgressBook> = _book.asStateFlow()
 
+    private var epoch: Long = 0
+    @Synchronized fun currentEpoch(): Long = epoch
+    @Synchronized fun <T> withEpoch(expected: Long, block: () -> T): T? = if (epoch == expected) block() else null
+
     var accountId: String? = null
         private set
 
@@ -34,6 +38,7 @@ class SceneProgressStore(
     @Synchronized
     fun use(account: String) {
         if (account == accountId) return
+        epoch += 1
         accountId = account
         val text = file(account).takeIf { it.exists() }?.let { runCatching { it.readText() }.getOrNull() }
         val decoded = text?.let(::decode)
@@ -58,6 +63,7 @@ class SceneProgressStore(
     /** Sign-out. The book in memory is the signed-out account's; its file stays. */
     @Synchronized
     fun reset() {
+        epoch += 1
         accountId = null
         _book.value = SceneProgressBook()
     }

@@ -73,6 +73,7 @@ fun ScenePracticeScreen(
     scenes: Scenes,
     sceneId: SceneId,
     routeId: String?,
+    ownerId: String?,
     language: UiLanguage,
     isMember: Boolean,
     onClose: () -> Unit,
@@ -85,7 +86,8 @@ fun ScenePracticeScreen(
 ) {
     // The catalogue is read once, to start (or find) the pass; from then on the
     // pass's own 場面 is the one on screen, whatever arrives meanwhile.
-    val session = remember(sceneId, routeId) {
+    val session = remember(sceneId, routeId, ownerId) {
+        scenes.sessions.switchOwner(ownerId)
         scenes.catalog.value.scene(sceneId)?.takeIf { it.media.isReady }?.let { scenes.sessions.session(it, routeId) }
     }
     if (session == null) {
@@ -102,8 +104,7 @@ fun ScenePracticeScreen(
     }
     DisposableEffect(Unit) { onDispose { scenes.stop() } }
     val close = {
-        scenes.sessions.end()
-        onClose()
+        if (scenes.sessions.end(session)) onClose()
     }
     BackHandler(onBack = close)
 
@@ -112,8 +113,7 @@ fun ScenePracticeScreen(
             scenes, scene, now.summary, language, isMember,
             onLook = close,
             onDone = {
-                scenes.sessions.end()
-                onDone()
+                if (scenes.sessions.end(session)) onDone()
             },
             onUnlock = onUnlock,
             walkRow = walkRow,
@@ -198,7 +198,8 @@ private fun StagedQuestion(
     // From the session, so coming back from a word page still shows what the reply did.
     var chosen by remember { mutableStateOf(session.chosenReply(stepIndex)?.let { id -> stage?.replies?.firstOrNull { it.id == id } }) }
     var glossed by remember { mutableStateOf<GlossToken?>(null) }
-    var machine by remember { mutableStateOf<SceneMachine?>(stage?.machine?.makeMachine()) }
+    val attempt = remember(session, stepIndex) { session.currentAttempt }
+    var machine by remember { mutableStateOf(session.currentMachine) }
     val revealed = phase is QuestionPhase.Revealed
     val tried = (phase as? QuestionPhase.AnsweredWrong)?.tried.orEmpty()
     fun play(spoken: SpokenLine, rate: Float = 1f) {
@@ -273,9 +274,10 @@ private fun StagedQuestion(
                                         .background(TujiColor.Paper2)
                                         .border(3.dp, if (missed) TujiColor.Alert else TujiColor.Paper2)
                                         .tujiClickable(enabled = !missed) {
-                                            chosen = reply
-                                            if (reply.isSpoken) scenes.say(reply, scene)
-                                            session.reply(reply)
+                                            if (session.reply(attempt, reply.id)) {
+                                                chosen = reply
+                                                if (reply.isSpoken) scenes.say(reply, scene)
+                                            }
                                         }
                                         .padding(horizontal = TujiSpace.S3, vertical = TujiSpace.S2),
                                     verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -297,7 +299,7 @@ private fun StagedQuestion(
                                     style = TujiType.bodyStrong,
                                     color = if (missed) TujiColor.Ink3 else TujiColor.Ink,
                                     modifier = Modifier.fillMaxWidth().background(TujiColor.Paper2).border(3.dp, if (missed) TujiColor.Alert else TujiColor.Paper2)
-                                        .tujiClickable(enabled = !missed) { session.answer(choice.id) }.padding(TujiSpace.S3),
+                                        .tujiClickable(enabled = !missed) { session.answer(attempt, choice.id) }.padding(TujiSpace.S3),
                                 )
                             }
                         }
@@ -318,21 +320,19 @@ private fun StagedQuestion(
                         val running = machine
                         if (spec != null && running != null) {
                             MachineView(running, spec.brand) { action ->
-                                val next = running.send(action)
-                                machine = next
-                                next.outcome?.let { session.finish(it, spec.fits(it)) }
+                                session.machineAction(attempt, action)?.let { machine = it }
                             }
                             if (tried.isNotEmpty() && !revealed) {
                                 Result(question.goal, fits = false, language)
                                 Box(
-                                    Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).background(TujiColor.Paper2).tujiClickable { machine = spec.makeMachine() },
+                                    Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).background(TujiColor.Paper2).tujiClickable { session.resetMachine(attempt)?.let { machine = it } },
                                     contentAlignment = Alignment.Center,
                                 ) { Text(stringResource(R.string.scene_restart), style = TujiType.bodyStrong, color = TujiColor.Ink) }
                             }
                         } else {
                             step.phrasing.screen?.let { screen ->
                                 Text(question.goal.resolved(language), style = TujiType.bodySm, color = TujiColor.Ink2)
-                                ScreenMockView(screen, tried, if (revealed) question.correctChoice?.id else null) { session.answer(it) }
+                                ScreenMockView(screen, tried, if (revealed) question.correctChoice?.id else null) { session.answer(attempt, it) }
                             }
                         }
                     }

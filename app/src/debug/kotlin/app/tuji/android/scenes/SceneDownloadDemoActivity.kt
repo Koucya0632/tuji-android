@@ -64,7 +64,7 @@ class SceneDownloadDemoActivity : ComponentActivity() {
                         when (state) {
                             "list", "draft" -> SceneListScreen(scenes, Destination.JAPAN, language, isMember = true, onBack = ::finish, onOpen = {})
                             "practice" -> ScenePracticeScreen(
-                                scenes, SceneId(intent.getStringExtra("scene") ?: "konbini-checkout"), null, language,
+                                scenes, SceneId(intent.getStringExtra("scene") ?: "konbini-checkout"), null, null, language,
                                 isMember = true, onClose = ::finish, onDone = ::finish, onUnlock = {},
                             )
                             else -> {
