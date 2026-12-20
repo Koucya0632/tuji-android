@@ -1,13 +1,19 @@
 package app.tuji.android.study
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.util.Log
 import app.tuji.android.core.model.TargetLanguage
 import app.tuji.android.core.model.WordSpeaking
+import app.tuji.android.core.model.SpeechOwnership
+import app.tuji.android.core.model.AudioTurn
 import app.tuji.android.core.study.SynthesisVoice
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.resume
@@ -19,11 +25,14 @@ import kotlin.coroutines.resume
  * be spoken and the button stays hidden — the same answer a word with no clip
  * got before this existed.
  */
-class TtsSpeaker(context: Context) : WordSpeaking {
+class TtsSpeaker(context: Context, val turns: AudioTurn = AudioTurn()) : WordSpeaking {
 
     @Volatile private var ready = false
     private val ids = AtomicInteger(0)
     private val waiting = ConcurrentHashMap<String, () -> Unit>()
+    private val ownership = SpeechOwnership()
+    private val defaultOwner = SpeechOwnership.Owner()
+    private val callbacks = Handler(Looper.getMainLooper())
 
     private val engine: TextToSpeech = TextToSpeech(context.applicationContext) { status ->
         ready = status == TextToSpeech.SUCCESS
@@ -31,10 +40,10 @@ class TtsSpeaker(context: Context) : WordSpeaking {
     }.apply {
         setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String) = Unit
-            override fun onDone(utteranceId: String) { waiting.remove(utteranceId)?.invoke() }
+            override fun onDone(utteranceId: String) { callbacks.post { complete(utteranceId) } }
             @Deprecated("Deprecated in Java")
-            override fun onError(utteranceId: String) { waiting.remove(utteranceId)?.invoke() }
-            override fun onStop(utteranceId: String, interrupted: Boolean) { waiting.remove(utteranceId)?.invoke() }
+            override fun onError(utteranceId: String) { callbacks.post { complete(utteranceId) } }
+            override fun onStop(utteranceId: String, interrupted: Boolean) { callbacks.post { complete(utteranceId) } }
         })
     }
 
@@ -44,36 +53,75 @@ class TtsSpeaker(context: Context) : WordSpeaking {
     override fun canSpeak(language: TargetLanguage, accent: String): Boolean =
         ready && SynthesisVoice.supports(language, accent, engine.isLanguageAvailable(SynthesisVoice.locale(language, accent)))
 
-    override suspend fun speak(text: String, language: TargetLanguage, accent: String) {
+    private fun complete(id: String) {
+        ownership.complete(id)
+        waiting.remove(id)?.invoke()
+    }
+
+    override fun owned(): WordSpeaking = Handle(SpeechOwnership.Owner())
+
+    private inner class Handle(private val owner: SpeechOwnership.Owner) : WordSpeaking {
+        override fun owned(): WordSpeaking = Handle(SpeechOwnership.Owner())
+        override fun canSpeak(language: TargetLanguage) = this@TtsSpeaker.canSpeak(language)
+        override fun canSpeak(language: TargetLanguage, accent: String) = this@TtsSpeaker.canSpeak(language, accent)
+        override suspend fun speak(text: String, language: TargetLanguage, accent: String) = onMain(owner, text, language, accent, 1f)
+        override suspend fun speak(text: String, language: TargetLanguage, accent: String, rate: Float) = onMain(owner, text, language, accent, rate)
+        override fun stop() = stopOwned(owner)
+    }
+
+    override suspend fun speak(text: String, language: TargetLanguage, accent: String) = onMain(defaultOwner, text, language, accent, 1f)
+
+    override suspend fun speak(text: String, language: TargetLanguage, accent: String, rate: Float) = onMain(defaultOwner, text, language, accent, rate)
+
+    private suspend fun onMain(owner: SpeechOwnership.Owner, text: String, language: TargetLanguage, accent: String, rate: Float) =
+        withContext(Dispatchers.Main.immediate) { speakOwned(owner, text, language, accent, rate) }
+
+    private suspend fun speakOwned(owner: SpeechOwnership.Owner, text: String, language: TargetLanguage, accent: String, rate: Float) {
         if (text.isBlank() || !canSpeak(language, accent)) return
-        val selected = engine.setLanguage(SynthesisVoice.locale(language, accent))
-        if (!SynthesisVoice.supports(language, accent, selected)) return
+        val turn = turns.claim()
         val id = "tuji-${ids.incrementAndGet()}"
         suspendCancellableCoroutine { cont ->
             waiting[id] = { if (cont.isActive) cont.resume(Unit) }
             cont.invokeOnCancellation {
                 waiting.remove(id)
-                engine.stop()
+                callbacks.post { cancelId(owner, id) }
             }
-            if (engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, id) != TextToSpeech.SUCCESS) {
+            turns.attach(turn) {
+                cancelId(owner, id)
+                callbacks.post { waiting.remove(id)?.invoke() }
+            }
+            val result = ownership.start(owner, id) { true }
+            result.displaced?.let { id -> callbacks.post { waiting.remove(id)?.invoke() } }
+            val started = runCatching { if (!cont.isActive) false else {
+                val selected = engine.setLanguage(SynthesisVoice.locale(language, accent))
+                if (!SynthesisVoice.supports(language, accent, selected)) false else {
+                    engine.setSpeechRate(rate)
+                    try { engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, id) == TextToSpeech.SUCCESS }
+                    finally { engine.setSpeechRate(1f) }
+                }
+            } }.onFailure { Log.w(TAG, "text-to-speech enqueue failed", it) }.getOrDefault(false)
+            if (!started) {
+                ownership.complete(id)
                 waiting.remove(id)
-                cont.resume(Unit)
+                if (cont.isActive) cont.resume(Unit)
             }
-        }
-    }
-
-    /** The rate goes with the utterance when it is queued; later ones are back at normal speed. */
-    override suspend fun speak(text: String, language: TargetLanguage, accent: String, rate: Float) {
-        engine.setSpeechRate(rate)
-        try {
-            speak(text, language, accent)
-        } finally {
-            engine.setSpeechRate(1f)
         }
     }
 
     override fun stop() {
-        engine.stop()
+        stopOwned(defaultOwner)
+    }
+
+    private fun stopOwned(owner: SpeechOwnership.Owner) {
+        val id = ownership.currentId(owner) ?: return
+        val stop = { cancelId(owner, id); callbacks.post { waiting.remove(id)?.invoke() }; Unit }
+        if (Looper.myLooper() == Looper.getMainLooper()) stop() else callbacks.post(stop)
+    }
+
+    private fun cancelId(owner: SpeechOwnership.Owner, id: String) {
+        var current = false
+        ownership.cancel(owner, id) { current = true }
+        if (current) engine.stop()
     }
 
     private companion object {

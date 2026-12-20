@@ -102,7 +102,8 @@ fun ScenePracticeScreen(
         val now = session.phase.value
         mutableStateOf(now is Phase.Practising && (now.step > 0 || now.question !is QuestionPhase.Presenting))
     }
-    DisposableEffect(Unit) { onDispose { scenes.stop() } }
+    val audio = remember(session) { scenes.audio(ownerId) }
+    DisposableEffect(audio) { onDispose { audio.close() } }
     val close = {
         if (scenes.sessions.end(session)) onClose()
     }
@@ -127,7 +128,7 @@ fun ScenePracticeScreen(
                 val stageStep = scene.stageStep(question.id)
                 val route = session.route
                 key(now.step) {
-                    StagedQuestion(scenes, session, scene, now.step, step, question, stageStep, now.question, route, entered, language, relatedWords(question.wordIds), onOpenWord) { entered = true }
+                    StagedQuestion(scenes, audio, session, scene, now.step, step, question, stageStep, now.question, route, entered, language, relatedWords(question.wordIds), onOpenWord) { entered = true }
                 }
             }
         }
@@ -179,6 +180,7 @@ private fun TopBar(session: ScenePracticeSession, phase: Phase.Practising, onClo
 @Composable
 private fun StagedQuestion(
     scenes: Scenes,
+    audio: Scenes.Audio,
     session: ScenePracticeSession,
     scene: PracticeScene,
     stepIndex: Int,
@@ -205,7 +207,7 @@ private fun StagedQuestion(
     fun play(spoken: SpokenLine, rate: Float = 1f) {
         if (!session.isCurrentAttempt(attempt)) return
         line = spoken
-        scenes.play(spoken, scene, rate)
+        session.playbackLease(attempt)?.let { audio.play(spoken, scene, rate, it) }
     }
     LaunchedEffect(entered) {
         if ((entered || route == null) && line == null) step.phrasing.spoken?.let { play(it) }
@@ -278,7 +280,7 @@ private fun StagedQuestion(
                                         .tujiClickable(enabled = !missed) {
                                             if (session.reply(attempt, reply.id)) {
                                                 chosen = reply
-                                                if (reply.isSpoken) scenes.say(reply, scene)
+                                                if (reply.isSpoken) session.playbackLease(attempt)?.let { audio.say(reply, scene, it) }
                                             }
                                         }
                                         .padding(horizontal = TujiSpace.S3, vertical = TujiSpace.S2),
@@ -348,7 +350,7 @@ private fun StagedQuestion(
                     Row(Modifier.defaultMinSize(minHeight = 44.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TujiSpace.S2)) {
                         Text(stringResource(if (question.response.action == null) R.string.scene_you_can_say else R.string.scene_action), style = TujiType.label, color = TujiColor.Ink3)
                         Box(Modifier.weight(1f)) { if (question.response.action != null) Text(requireNotNull(question.response.action).resolved(language), style = TujiType.bodyStrong) else GlossedLine(question.response.text, scene.gloss(question.response.text), TujiType.bodyStrong) { glossed = it } }
-                        if (question.response.clip != null) ScenePlayButton(stringResource(R.string.scene_play_response), { if (session.canPlayResponse(attempt)) scenes.play(question.response, scene) }, filled = false)
+                        if (question.response.clip != null) ScenePlayButton(stringResource(R.string.scene_play_response), { session.playbackLease(attempt, response = true)?.let { audio.play(question.response, scene, it) } }, filled = false)
                     }
                     val last = session.position?.let { it.first == it.second } ?: true
                     SceneCall(stringResource(if (last) R.string.scene_see_result else R.string.scene_next), { session.next(attempt) })

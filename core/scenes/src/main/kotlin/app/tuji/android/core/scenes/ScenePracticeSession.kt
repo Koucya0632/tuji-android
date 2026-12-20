@@ -64,10 +64,10 @@ class ScenePracticeSession(
     private val replies = mutableMapOf<Int, String>()
 
     /** Opaque token tied to this session and this particular displayed step. */
-    class Attempt internal constructor()
+    class Attempt internal constructor() { internal val lease = AttemptLease() }
     private var attempt = Attempt()
     private var active = true
-    @Synchronized internal fun invalidate() { active = false }
+    @Synchronized internal fun invalidate() { active = false; attempt.lease.invalidate() }
     private var machine: SceneMachine? = null
     @get:Synchronized val currentAttempt: Attempt get() = attempt
     @get:Synchronized val currentMachine: SceneMachine? get() = machine
@@ -171,6 +171,12 @@ class ScenePracticeSession(
         active && token === attempt && phase?.question is QuestionPhase.Revealed
     } ?: false
 
+    /** Lease is revoked on a new displayed step, account switch or session end. */
+    @Synchronized fun playbackLease(token: Attempt, response: Boolean = false): AttemptLease? = store.withEpoch(ownerEpoch) {
+        val phase = _phase.value as? Phase.Practising
+        if (active && token === attempt && phase != null && (!response || phase.question is QuestionPhase.Revealed)) token.lease else null
+    }
+
     @Synchronized
     fun noteHint(token: Attempt): Boolean = store.withEpoch(ownerEpoch) {
         if (!active || token !== attempt) return@withEpoch false
@@ -268,6 +274,7 @@ class ScenePracticeSession(
                 status = ScenePractice.status(scene, store.book.value, today()),
             ),
         )
+        attempt.lease.invalidate()
         }
     }
 
@@ -275,7 +282,9 @@ class ScenePracticeSession(
     private fun markFinished() = store.withEpoch(ownerEpoch) { store.update { it.copy(finishedScenes = it.finishedScenes + scene.id) } }
 
     private fun show(index: Int) {
+        attempt.lease.invalidate()
         attempt = Attempt()
+        store.registerLease(ownerEpoch, attempt.lease)
         val question = scene.questions[steps[index].questionIndex].id
         machine = scene.stageStep(question)?.machine?.makeMachine()
         _phase.value = Phase.Practising(index, QuestionPhase.Presenting)

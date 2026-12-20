@@ -16,6 +16,43 @@ class SceneSessionsTest {
 
     private fun sessions() = SceneSessions(SceneProgressStore(temp.root).apply { use("acct") })
 
+    @Test fun `playback lease revoked by next and direct owner switches`() {
+        val store = SceneProgressStore(temp.root).apply { use("a") }
+        val session = ScenePracticeSession(bank(1, 3), store)
+        val first = session.currentAttempt
+        val firstLease = requireNotNull(session.playbackLease(first))
+        var cancelled = 0
+        firstLease.onInvalidated { cancelled++ }
+        assertEquals("ok", firstLease.ifValid { "ok" })
+        session.answer(first, "a")
+        session.next(first)
+        assertEquals(1, cancelled)
+        assertEquals(null, firstLease.ifValid { "stale" })
+        val second = requireNotNull(session.playbackLease(session.currentAttempt))
+        second.onInvalidated { cancelled++ }
+        store.use("b")
+        store.use("a")
+        assertEquals(2, cancelled)
+        assertEquals(null, second.ifValid { "stale" })
+        val replacement = ScenePracticeSession(bank(1, 3), store)
+        assertEquals("new", requireNotNull(replacement.playbackLease(replacement.currentAttempt)).ifValid { "new" })
+    }
+
+    @Test fun `detail lease cannot revive after A B A and versions always change`() {
+        val store = SceneProgressStore(temp.root).apply { use("a") }
+        val first = store.leaseForOwner("a")
+        val version = store.ownerVersion.value
+        store.use("b")
+        val second = store.leaseForOwner("b")
+        assertEquals(null, first.ifValid { "old" })
+        assertEquals(null, store.leaseForOwner("a").ifValid { "wrong account" })
+        store.use("a")
+        assertTrue(store.ownerVersion.value > version)
+        assertEquals(null, first.ifValid { "revived" })
+        assertEquals(null, second.ifValid { "old b" })
+        assertEquals("current", store.leaseForOwner("a").ifValid { "current" })
+    }
+
     @Test fun `a pass keeps its version until it is finished`() {
         val sessions = sessions()
         val pass = sessions.session(bank(1, questions = 3), null)

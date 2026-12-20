@@ -135,6 +135,7 @@ internal fun StoryStage(
     val reduceMotion = rememberReduceMotion()
 
     val scope = rememberCoroutineScope()
+    val storyVoice = remember(speech) { speech?.owned() }
     var speaking by remember { mutableStateOf<Job?>(null) }
     val context = LocalContext.current
     val recorder = remember { ShadowingRecorder(context, scope) }
@@ -149,7 +150,7 @@ internal fun StoryStage(
 
     fun quiet() {
         speaking?.cancel()
-        speech?.stop()
+        storyVoice?.stop()
         recorder.cancel()
     }
 
@@ -188,8 +189,8 @@ internal fun StoryStage(
             quiet()
             shown += 1
             // Narration is in the interface language, so it is not read aloud.
-            if (next.speaker != Story.Speaker.Narrator && speech?.canSpeak(language, accent) == true) {
-                speaking = scope.launch { speech.speak(next.text, language, accent) }
+            if (next.speaker != Story.Speaker.Narrator && storyVoice?.canSpeak(language, accent) == true) {
+                speaking = scope.launch { storyVoice.speak(next.text, language, accent) }
             }
         } else if (finished) {
             quiet()

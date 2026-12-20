@@ -70,8 +70,8 @@ class ReviewViewModel(
      * is not a stub but the honest answer for a build with no audio wired: it
      * reports [ClipPlaying.canPlay] false, and every card lands on 選字.
      */
-    private val audio: ClipPlaying = SilentPlaying,
-    private val speech: WordSpeaking? = null,
+    audio: ClipPlaying = SilentPlaying,
+    speech: WordSpeaking? = null,
     /**
      * Whether the device has usable internet, asked per card rather than held.
      * Freezing it when the queue loaded would decide a whole session's
@@ -93,6 +93,8 @@ class ReviewViewModel(
     private val nowMs: () -> Long = System::currentTimeMillis,
     private val scope: CoroutineScope? = null,
 ) : ViewModel() {
+    private val speech = speech?.owned()
+    private val audio = audio.owned()
     private var choiceSession = StudyChoiceSession()
 
     sealed interface State {
@@ -446,9 +448,8 @@ class ReviewViewModel(
         wordJob?.cancel()
         wordJob = work.launch {
             setPlayingWord(true)
-            val result = if (hasClip) audio.play(url) else ClipPlayback.Failed
-            if (result == ClipPlayback.Failed && canSynthesizeAustralian(session)) {
-                speech?.speak(item.word.word, TargetLanguage.EN, accent)
+            audio.playOrFallback(if (hasClip) url else null) {
+                if (canSynthesizeAustralian(session)) speech?.speak(item.word.word, TargetLanguage.EN, accent)
             }
             setPlayingWord(false)
         }

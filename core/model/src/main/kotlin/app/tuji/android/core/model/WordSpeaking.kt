@@ -9,6 +9,8 @@ package app.tuji.android.core.model
  * without a real clip is not asked that way.
  */
 interface WordSpeaking {
+    /** A lifecycle-local handle. Stopping it must not stop another handle's speech. */
+    fun owned(): WordSpeaking = this
     /** Whether a voice for this language is installed and ready. */
     fun canSpeak(language: TargetLanguage): Boolean
 

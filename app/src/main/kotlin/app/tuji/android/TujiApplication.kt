@@ -297,13 +297,14 @@ class TujiApplication : Application(), SingletonImageLoader.Factory {
 
     /** One player for the process: its clip cache and its MediaPlayer are both
      *  things there should be exactly one of. */
+    private val audioTurn = app.tuji.android.core.model.AudioTurn()
     val clipPlayer: app.tuji.android.study.ClipPlayer by lazy {
-        app.tuji.android.study.ClipPlayer(this)
+        app.tuji.android.study.ClipPlayer(this, audioTurn)
     }
 
     /** The system voice, for a pronunciation button whose word has no clip. */
     val speech: app.tuji.android.study.TtsSpeaker by lazy {
-        app.tuji.android.study.TtsSpeaker(this)
+        app.tuji.android.study.TtsSpeaker(this, audioTurn)
     }
 
     /** 場面練習: the 場面 (bundled and downloaded), this device's progress, and the clip player. */

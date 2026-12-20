@@ -29,15 +29,17 @@ import kotlinx.coroutines.launch
 class WordDetailViewModel(
     private val catalog: CatalogReading,
     private val atlas: AtlasItemReading,
-    private val audio: ClipPlaying,
+    audio: ClipPlaying,
     private val direction: LearningDirection,
     private val uiLang: String,
     /** The saved 發音口音, for [SpokenVoice]. */
     private val accent: String = "us",
     /** The system voice, for a word with no recording — iOS's fallback. */
-    private val speech: WordSpeaking? = null,
+    speech: WordSpeaking? = null,
     private val scope: CoroutineScope? = null,
 ) : ViewModel() {
+    private val speech = speech?.owned()
+    private val audio = audio.owned()
 
     sealed interface State {
         data object Loading : State

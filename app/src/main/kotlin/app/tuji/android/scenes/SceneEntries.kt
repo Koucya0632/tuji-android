@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -108,10 +110,13 @@ fun SceneTodayCard(
  * and a way into its scene. A page opened from one scene leaves that scene out.
  */
 @Composable
-fun WordSceneSection(scenes: Scenes, destination: Destination, wordId: String, excluding: SceneId?, language: UiLanguage, isMember: Boolean, onOpen: (SceneId) -> Unit) {
+fun WordSceneSection(scenes: Scenes, destination: Destination, wordId: String, excluding: SceneId?, language: UiLanguage, isMember: Boolean, ownerId: String? = null, onOpen: (SceneId) -> Unit) {
     val catalog by scenes.catalog.collectAsState()
     val mentions = SceneLinks.mentions(wordId, catalog.scenesIn(destination), excluding)
     if (mentions.isEmpty()) return
+    val ownerVersion by scenes.progress.ownerVersion.collectAsState()
+    val audio = remember(scenes, wordId, ownerId, ownerVersion) { scenes.audio(ownerId) }
+    DisposableEffect(audio) { onDispose { audio.close() } }
     Column(verticalArrangement = Arrangement.spacedBy(TujiSpace.S3)) {
         Text(stringResource(R.string.scene_word_section), style = TujiType.label.copy(letterSpacing = 2.sp), color = TujiColor.Ink3, modifier = Modifier.padding(top = TujiSpace.S4))
         mentions.forEach { mention ->
@@ -127,7 +132,7 @@ fun WordSceneSection(scenes: Scenes, destination: Destination, wordId: String, e
                         }
                         // Not on the phone yet: the line, without a button that would read it out in a machine voice.
                         if (mention.scene.media.isReady) {
-                            question.lookLine?.let { line -> ScenePlayButton(stringResource(R.string.scene_play), { scenes.play(line, mention.scene) }) }
+                            question.lookLine?.let { line -> ScenePlayButton(stringResource(R.string.scene_play), { audio.play(line, mention.scene) }) }
                         }
                     }
                     SceneRule()

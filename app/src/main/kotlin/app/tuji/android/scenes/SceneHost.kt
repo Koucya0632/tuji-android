@@ -48,6 +48,7 @@ fun SceneHost(route: SceneRoute, shell: ShellContext) {
             isMember = shell.sceneMember,
             onBack = page::pop,
             online = shell.isOnline(),
+            ownerId = shell.ownerId,
             onPractise = { routeId -> page.push(SceneRoute.Practice(route.sceneId, routeId)) },
             onUnlock = shell::openMembership,
             relatedWords = { ids -> shell.sceneWords(SceneId(route.sceneId), ids) },
@@ -88,7 +89,7 @@ fun SceneHost(route: SceneRoute, shell: ShellContext) {
         is SceneRoute.Walk -> {
             val app = shell.app
             val walkScope = rememberCoroutineScope()
-            val voice = remember(route) { MoiraVoice(app.speech) }
+            val voice = remember(route) { MoiraVoice(app.speech.owned()) }
             val model = remember(route) {
                 val opened = (route.open as? SceneWalkOpen.Scene)?.let { scenes.catalog.value.scene(SceneId(it.sceneId)) }
                 SceneWalkModel(
@@ -172,7 +173,7 @@ fun themeScenes(shell: ShellContext, categoryId: String, from: AppRoute): (@Comp
 fun WordScenes(shell: ShellContext, wordId: String, fromScene: String?, from: AppRoute, modifier: Modifier) {
     if (!shell.hasScenes()) return
     Box(modifier) {
-        WordSceneSection(shell.app.scenes, shell.direction.destination, wordId, fromScene?.let(::SceneId), shell.uiLanguage, shell.sceneMember) {
+        WordSceneSection(shell.app.scenes, shell.direction.destination, wordId, fromScene?.let(::SceneId), shell.uiLanguage, shell.sceneMember, shell.ownerId) {
             shell.openScene(it, shell.from(from)::push)
         }
     }

@@ -3,11 +3,15 @@ package app.tuji.android.scenes
 import android.content.Context
 import android.media.MediaPlayer
 import android.media.PlaybackParams
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import app.tuji.android.BuildConfig
 import app.tuji.android.core.model.Destination
 import app.tuji.android.core.model.TargetLanguage
+import app.tuji.android.core.scenes.AttemptLease
 import app.tuji.android.core.scenes.PracticeScene
+import app.tuji.android.core.scenes.PlaybackGeneration
 import app.tuji.android.core.scenes.SceneBundle
 import app.tuji.android.core.scenes.SceneDownload
 import app.tuji.android.core.scenes.SceneId
@@ -25,6 +29,8 @@ import app.tuji.android.core.scenes.StageReply
 import app.tuji.android.study.TtsSpeaker
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -79,11 +85,44 @@ class Scenes(
     /** The pass on screen; see `SceneSessions`. */
     val sessions = SceneSessions(progress)
 
-    private var player: MediaPlayer? = null
+    private val main = Handler(Looper.getMainLooper())
+    private val generations = PlaybackGeneration<Audio>()
+    private var playback: Playing? = null
+    private data class Playing(val ticket: PlaybackGeneration.Ticket<Audio>, val turn: app.tuji.android.core.model.AudioTurn.Ticket, val owner: Audio, var player: MediaPlayer? = null, var job: Job? = null)
+
+    /** One view's playback; closing an old view cannot stop a newer view. Main thread only. */
+    inner class Audio internal constructor(expectedOwner: String?) {
+        internal val voice = speech.owned()
+        internal val lifetime = progress.leaseForOwner(expectedOwner)
+        private var closed = false
+        init { lifetime.onInvalidated { main.post { if (playback?.owner === this) stopCurrent() } } }
+        fun play(line: SpokenLine, scene: PracticeScene, rate: Float = 1f, lease: AttemptLease? = null) =
+            playClip(this, line.audio, line.text, scene, rate, lease)
+        fun play(response: SceneResponse, scene: PracticeScene, lease: AttemptLease? = null) {
+            response.clip?.let { playClip(this, it.audio, response.text, scene, lease = lease) }
+        }
+        fun say(reply: StageReply, scene: PracticeScene, lease: AttemptLease? = null) =
+            playClip(this, reply.clip, reply.text, scene, lease = lease)
+        fun close() {
+            check(Looper.myLooper() == Looper.getMainLooper())
+            closed = true; lifetime.invalidate(); if (playback?.owner === this) stopCurrent()
+        }
+        internal fun isOpen() = !closed
+    }
+    fun audio(expectedOwner: String?): Audio = Audio(expectedOwner)
+
+    private fun stopCurrent() {
+        val old = playback ?: return
+        playback = null
+        generations.end(old.ticket)
+        speech.turns.invalidate(old.turn)
+        old.job?.cancel()
+        old.owner.voice.stop()
+        old.player?.let { runCatching { it.stop() }; it.release() }
+    }
 
     private fun read(file: String): String = context.assets.open("scenes/$file").bufferedReader().use { it.readText() }
 
-    /** Whether the app brought a clip of this name with these contents. Each is hashed once a process. */
     private fun hasAudio(name: String, sha256: String): Boolean {
         val hash = audioHashes[name] ?: runCatching {
             context.assets.open("scenes/audio/$name").use { SceneStore.sha256(it.readBytes()) }
@@ -91,52 +130,59 @@ class Scenes(
         return hash == sha256
     }
 
-    fun play(line: SpokenLine, scene: PracticeScene, rate: Float = 1f) = playClip(line.audio, line.text, scene, rate)
-
-    fun play(response: SceneResponse, scene: PracticeScene) {
-        val clip = response.clip ?: return
-        playClip(clip.audio, response.text, scene)
-    }
-
-    /** A reply the traveller says, from its clip when there is one. */
-    fun say(reply: StageReply, scene: PracticeScene) = playClip(reply.clip, reply.text, scene)
-
-    fun stop() {
-        player?.let {
-            runCatching { it.stop() }
-            it.release()
+    /** Prepare outside the lease, then atomically check its validity before starting. */
+    private fun playClip(owner: Audio, file: String, fallback: String, scene: PracticeScene, rate: Float = 1f, lease: AttemptLease? = null) {
+        check(Looper.myLooper() == Looper.getMainLooper())
+        fun <T> commit(block: () -> T): T? = owner.lifetime.ifValid {
+            if (lease == null) block() else lease.ifValid(block)
         }
-        player = null
-        speech.stop()
-    }
-
-    /** A missing or unplayable clip is read by the device, in a voice from where the scene happens. */
-    private fun playClip(file: String, fallback: String, scene: PracticeScene, rate: Float = 1f) {
-        stop()
-        val destination = scene.destination
-        // The 場面's own clip: downloaded with it, or else the one the app brought.
-        val downloaded = scene.media.files[file]
-        val started = runCatching {
-            MediaPlayer().apply {
-                if (downloaded != null) {
-                    setDataSource(downloaded)
-                } else {
-                    context.assets.openFd("scenes/audio/$file").use { fd -> setDataSource(fd.fileDescriptor, fd.startOffset, fd.length) }
-                }
-                prepare()
-                if (rate != 1f) playbackParams = PlaybackParams().setSpeed(rate)
-                setOnCompletionListener { mp -> mp.release(); if (player === mp) player = null }
-                start()
+        var turn: app.tuji.android.core.model.AudioTurn.Ticket? = null
+        val current = commit {
+            if (!owner.isOpen()) return@commit null
+            turn = speech.turns.claim()
+            stopCurrent()
+            Playing(generations.begin(owner), requireNotNull(turn), owner).also {
+                playback = it
+                speech.turns.attach(it.turn) { if (generations.isCurrent(it.ticket)) stopCurrent() }
             }
-        }.onFailure { Log.w(TAG, "clip $file not played", it) }.getOrNull()
-        if (started != null) {
-            player = started
-        } else {
-            val (language, accent) = when (destination) {
+        } ?: return
+        lease?.onInvalidated { main.post { if (generations.isCurrent(current.ticket)) stopCurrent() } }
+        val downloaded = scene.media.files[file]
+        val candidate = runCatching { MediaPlayer() }.getOrNull()
+        val prepared = runCatching {
+            val player = requireNotNull(candidate)
+            if (downloaded != null) player.setDataSource(downloaded)
+            else context.assets.openFd("scenes/audio/$file").use { player.setDataSource(it.fileDescriptor, it.startOffset, it.length) }
+            player.prepare()
+            if (rate != 1f) player.playbackParams = PlaybackParams().setSpeed(rate)
+        }.onFailure { Log.w(TAG, "clip $file not played", it) }.isSuccess
+        val started = commit {
+            if (!speech.turns.isCurrent(requireNotNull(turn)) || !generations.isCurrent(current.ticket) || !owner.isOpen()) return@commit false
+            if (prepared && candidate != null) {
+                current.player = candidate
+                candidate.setOnCompletionListener { mp ->
+                    if (current.player === mp) {
+                        if (generations.end(current.ticket)) playback = null
+                        current.player = null
+                        mp.release()
+                    }
+                }
+                runCatching { candidate.start() }.isSuccess
+            } else false
+        } ?: false
+        if (started) return
+        if (current.player === candidate) current.player = null
+        candidate?.release()
+        commit {
+            if (!speech.turns.isCurrent(requireNotNull(turn)) || !generations.isCurrent(current.ticket) || !owner.isOpen()) return@commit
+            speech.turns.detach(requireNotNull(turn))
+            val (language, accent) = when (scene.destination) {
                 Destination.JAPAN -> TargetLanguage.JA to "jp"
                 Destination.AUSTRALIA -> TargetLanguage.EN to "au"
             }
-            scope.launch { speech.speak(fallback, language, accent) }
+            current.job = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                owner.voice.speak(fallback, language, accent, rate)
+            }
         }
     }
 
