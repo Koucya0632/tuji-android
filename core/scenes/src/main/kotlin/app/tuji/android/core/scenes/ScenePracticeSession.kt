@@ -44,6 +44,7 @@ class ScenePracticeSession(
         /** Missed or helped first, then the rest, each group in the order asked. */
         val results: List<QuestionResult>,
         val status: SceneStatus,
+        val pendingSkipped: Int = 0,
     )
 
     /** The trip this pass takes, on a staged scene. */
@@ -51,7 +52,7 @@ class ScenePracticeSession(
     val steps: List<PracticeStep> = ScenePractice.plan(scene, store.book.value, today(), this.route)
 
     private val _phase = MutableStateFlow<Phase>(
-        Phase.Finished(Summary(emptyList(), ScenePractice.status(scene, store.book.value, today()))),
+        Phase.Finished(Summary(emptyList(), ScenePractice.status(scene, store.book.value, today()), store.book.value.skippedQuestions[scene.id].orEmpty().size)),
     )
     val phase: StateFlow<Phase> = _phase.asStateFlow()
 
@@ -270,7 +271,7 @@ class ScenePracticeSession(
                 show(phase.step + 1)
                 return@withEpoch
         }
-        store.withEpoch(ownerEpoch) { store.update { it.copy(cursors = it.cursors - scene.id, finishedScenes = it.finishedScenes + scene.id) } }
+        store.withEpoch(ownerEpoch) { store.update { it.copy(cursors = it.cursors - scene.id, finishedScenes = if (it.skippedQuestions[scene.id].isNullOrEmpty()) it.finishedScenes + scene.id else it.finishedScenes) } }
         val all = steps.indices.map { index ->
             QuestionResult(
                 question = scene.questions[steps[index].questionIndex],
@@ -283,6 +284,7 @@ class ScenePracticeSession(
             Summary(
                 results = all.filter { it.needsAnotherLook } + all.filter { !it.needsAnotherLook },
                 status = ScenePractice.status(scene, store.book.value, today()),
+                pendingSkipped = store.book.value.skippedQuestions[scene.id].orEmpty().size,
             ),
         )
         attempt.lease.invalidate()
@@ -290,7 +292,7 @@ class ScenePracticeSession(
     }
 
 
-    private fun markFinished() = store.withEpoch(ownerEpoch) { store.update { it.copy(finishedScenes = it.finishedScenes + scene.id) } }
+    private fun markFinished() = store.withEpoch(ownerEpoch) { store.update { if (it.skippedQuestions[scene.id].isNullOrEmpty()) it.copy(finishedScenes = it.finishedScenes + scene.id) else it } }
 
     private fun show(index: Int) {
         attempt.lease.invalidate()
@@ -309,6 +311,10 @@ class ScenePracticeSession(
         store.withEpoch(ownerEpoch) { store.update { book ->
             book.copy(
                 questions = book.questions + (question.id to ScenePractice.completing(book.progress(question.id), step, understood, day)),
+                skippedQuestions = book.skippedQuestions.let { existing ->
+                    val remaining = existing[scene.id].orEmpty() - question.id
+                    if (remaining.isEmpty()) existing - scene.id else existing + (scene.id to remaining)
+                },
                 cursors = if (following != null) book.cursors + (scene.id to following) else book.cursors - scene.id,
                 lastSceneId = scene.id,
             )

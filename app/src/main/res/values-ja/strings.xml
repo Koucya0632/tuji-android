@@ -1307,6 +1307,7 @@
     <string name="scene_action">動作</string>
     <string name="scene_you_can_say">こう返せます</string>
     <string name="scene_see_result">結果を見る</string>
+    <string name="scene_pending_skipped_summary">今回の練習は終了しました。以前スキップした問題は未完了です。</string>
     <string name="scene_next">次へ</string>
     <string name="scene_try_again">今回の目的とは違います。もう一度。</string>
     <string name="scene_finished">%1$s 完了</string>
