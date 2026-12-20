@@ -1,0 +1,496 @@
+{
+  "schemaVersion": 4,
+  "id": "au-tutorial",
+  "revision": 1,
+  "destination": "australia",
+  "audience": {
+    "also": [],
+    "primary": "student"
+  },
+  "access": "free",
+  "questions": [
+    {
+      "id": "au-tutorial.tutorial-01",
+      "kind": "listening",
+      "goal": {
+        "zh-Hant": "你在教室、未分組",
+        "zh-Hans": "你在教室，还没有分组。"
+      },
+      "choices": [
+        {
+          "correct": true,
+          "id": "a",
+          "text": {
+            "zh-Hans": "与另外两人组队",
+            "zh-Hant": "與另外兩人組隊"
+          }
+        },
+        {
+          "correct": false,
+          "id": "b",
+          "text": {
+            "zh-Hans": "与另外三人组队",
+            "zh-Hant": "與另外三人組隊"
+          }
+        },
+        {
+          "correct": false,
+          "id": "c",
+          "text": {
+            "zh-Hans": "一个人做",
+            "zh-Hant": "一個人做"
+          }
+        }
+      ],
+      "explanation": {
+        "zh-Hans": "与另外两人组成三人一组。",
+        "zh-Hant": "請與另外兩人組成三人一組。"
+      },
+      "phrasings": [
+        {
+          "id": "au-tutorial.tutorial-01.p1",
+          "role": "first",
+          "text": "Get into groups of three.",
+          "voice": "en-AU-Chirp3-HD-Aoede",
+          "speed": "normal",
+          "ambience": false,
+          "screen": null,
+          "audio": "au-tutorial.tutorial-01.p1.mp3",
+          "speaker": "tutor"
+        },
+        {
+          "id": "au-tutorial.tutorial-01.p2",
+          "role": "review",
+          "text": "Please form groups of three.",
+          "voice": "en-AU-Chirp3-HD-Aoede",
+          "speed": "normal",
+          "ambience": false,
+          "screen": null,
+          "audio": "au-tutorial.tutorial-01.p2.mp3",
+          "speaker": "tutor"
+        },
+        {
+          "id": "au-tutorial.tutorial-01.p3",
+          "role": "review",
+          "text": "Work in groups of three, please.",
+          "voice": "en-AU-Chirp3-HD-Aoede",
+          "speed": "fast",
+          "ambience": true,
+          "screen": null,
+          "audio": "au-tutorial.tutorial-01.p3.mp3",
+          "speaker": "tutor"
+        }
+      ],
+      "response": {
+        "action": {
+          "zh-Hant": "與另外兩人組隊",
+          "zh-Hans": "与另外两人组队"
+        }
+      }
+    },
+    {
+      "id": "au-tutorial.tutorial-02",
+      "kind": "listening",
+      "goal": {
+        "zh-Hant": "畫面有投影片 3、4、5",
+        "zh-Hans": "画面有第 3、4、5 张幻灯片。"
+      },
+      "choices": [
+        {
+          "correct": true,
+          "id": "a",
+          "text": {
+            "zh-Hans": "看第 4 张",
+            "zh-Hant": "看第 4 張"
+          }
+        },
+        {
+          "correct": false,
+          "id": "b",
+          "text": {
+            "zh-Hans": "看第 3 张",
+            "zh-Hant": "看第 3 張"
+          }
+        },
+        {
+          "correct": false,
+          "id": "c",
+          "text": {
+            "zh-Hans": "看第 5 张",
+            "zh-Hant": "看第 5 張"
+          }
+        }
+      ],
+      "explanation": {
+        "zh-Hans": "请先看第 4 张幻灯片。",
+        "zh-Hant": "請先看第 4 張投影片。"
+      },
+      "phrasings": [
+        {
+          "id": "au-tutorial.tutorial-02.p1",
+          "role": "first",
+          "text": "Look at slide four first.",
+          "voice": "en-AU-Chirp3-HD-Aoede",
+          "speed": "normal",
+          "ambience": false,
+          "screen": null,
+          "audio": "au-tutorial.tutorial-02.p1.mp3",
+          "speaker": "tutor"
+        },
+        {
+          "id": "au-tutorial.tutorial-02.p2",
+          "role": "review",
+          "text": "Start with slide four.",
+          "voice": "en-AU-Chirp3-HD-Aoede",
+          "speed": "normal",
+          "ambience": false,
+          "screen": null,
+          "audio": "au-tutorial.tutorial-02.p2.mp3",
+          "speaker": "tutor"
+        },
+        {
+          "id": "au-tutorial.tutorial-02.p3",
+          "role": "review",
+          "text": "Please begin by looking at slide four.",
+          "voice": "en-AU-Chirp3-HD-Aoede",
+          "speed": "fast",
+          "ambience": true,
+          "screen": null,
+          "audio": "au-tutorial.tutorial-02.p3.mp3",
+          "speaker": "tutor"
+        }
+      ],
+      "response": {
+        "action": {
+          "zh-Hant": "看第 4 張",
+          "zh-Hans": "看第 4 张"
+        }
+      }
+    },
+    {
+      "id": "au-tutorial.tutorial-03",
+      "kind": "listening",
+      "goal": {
+        "zh-Hant": "作業已備妥，等待 tutor 說明交件方式。",
+        "zh-Hans": "作业已准备好，等待 tutor 说明提交方式。"
+      },
+      "choices": [
+        {
+          "correct": true,
+          "id": "a",
+          "text": {
+            "zh-Hans": "上传至 student portal",
+            "zh-Hant": "上傳至 student portal"
+          }
+        },
+        {
+          "correct": false,
+          "id": "b",
+          "text": {
+            "zh-Hans": "印出放桌上",
+            "zh-Hant": "印出放桌上"
+          }
+        },
+        {
+          "correct": false,
+          "id": "c",
+          "text": {
+            "zh-Hans": "寄至任意邮箱",
+            "zh-Hant": "寄至任意 email"
+          }
+        }
+      ],
+      "explanation": {
+        "zh-Hans": "此例请通过 student portal 上传作业。",
+        "zh-Hant": "此例請透過 student portal 上傳作業。"
+      },
+      "phrasings": [
+        {
+          "id": "au-tutorial.tutorial-03.p1",
+          "role": "first",
+          "text": "Submit your assignment through the student portal.",
+          "voice": "en-AU-Chirp3-HD-Aoede",
+          "speed": "normal",
+          "ambience": false,
+          "screen": null,
+          "audio": "au-tutorial.tutorial-03.p1.mp3",
+          "speaker": "tutor"
+        },
+        {
+          "id": "au-tutorial.tutorial-03.p2",
+          "role": "review",
+          "text": "Upload your assignment to the student portal.",
+          "voice": "en-AU-Chirp3-HD-Aoede",
+          "speed": "normal",
+          "ambience": false,
+          "screen": null,
+          "audio": "au-tutorial.tutorial-03.p2.mp3",
+          "speaker": "tutor"
+        },
+        {
+          "id": "au-tutorial.tutorial-03.p3",
+          "role": "review",
+          "text": "Please hand in your assignment via the student portal.",
+          "voice": "en-AU-Chirp3-HD-Aoede",
+          "speed": "fast",
+          "ambience": true,
+          "screen": null,
+          "audio": "au-tutorial.tutorial-03.p3.mp3",
+          "speaker": "tutor"
+        }
+      ],
+      "response": {
+        "action": {
+          "zh-Hant": "上傳至 student portal",
+          "zh-Hans": "上传至 student portal"
+        }
+      },
+      "wordIds": [
+        "student-portal"
+      ]
+    },
+    {
+      "id": "au-tutorial.tutorial-04",
+      "kind": "listening",
+      "goal": {
+        "zh-Hant": "老師將說明這份作業的截止時間，時間以雪梨當地時間為準。",
+        "zh-Hans": "老师将说明这份作业的截止时间，时间以悉尼当地时间为准。"
+      },
+      "choices": [
+        {
+          "correct": true,
+          "id": "a",
+          "text": {
+            "zh-Hans": "周五下午 5 点",
+            "zh-Hant": "週五下午 5 點"
+          }
+        },
+        {
+          "correct": false,
+          "id": "b",
+          "text": {
+            "zh-Hans": "周五早上 5 点",
+            "zh-Hant": "週五早上 5 點"
+          }
+        },
+        {
+          "correct": false,
+          "id": "c",
+          "text": {
+            "zh-Hans": "周六下午 5 点",
+            "zh-Hant": "週六下午 5 點"
+          }
+        }
+      ],
+      "explanation": {
+        "zh-Hans": "截止时间是周五下午 5 点，悉尼当地时间。",
+        "zh-Hant": "截止時間是星期五下午 5 點，雪梨當地時間。"
+      },
+      "phrasings": [
+        {
+          "id": "au-tutorial.tutorial-04.p1",
+          "role": "first",
+          "text": "It's due Friday at five p.m.",
+          "voice": "en-AU-Chirp3-HD-Aoede",
+          "speed": "normal",
+          "ambience": false,
+          "screen": null,
+          "audio": "au-tutorial.tutorial-04.p1.mp3",
+          "speaker": "tutor"
+        },
+        {
+          "id": "au-tutorial.tutorial-04.p2",
+          "role": "review",
+          "text": "The deadline is five p.m. on Friday.",
+          "voice": "en-AU-Chirp3-HD-Aoede",
+          "speed": "normal",
+          "ambience": false,
+          "screen": null,
+          "audio": "au-tutorial.tutorial-04.p2.mp3",
+          "speaker": "tutor"
+        },
+        {
+          "id": "au-tutorial.tutorial-04.p3",
+          "role": "review",
+          "text": "Please submit it by five on Friday afternoon.",
+          "voice": "en-AU-Chirp3-HD-Aoede",
+          "speed": "fast",
+          "ambience": true,
+          "screen": null,
+          "audio": "au-tutorial.tutorial-04.p3.mp3",
+          "speaker": "tutor"
+        }
+      ],
+      "response": {
+        "text": "Friday, five p.m.",
+        "voice": "en-AU-Chirp3-HD-Orus",
+        "audio": "au-tutorial.tutorial-04.response.mp3"
+      }
+    },
+    {
+      "id": "au-tutorial.tutorial-05",
+      "kind": "listening",
+      "goal": {
+        "zh-Hant": "你想申請延期，等待 tutor 說明怎麼申請。",
+        "zh-Hans": "你想申请延期，等待 tutor 说明怎么申请。"
+      },
+      "choices": [
+        {
+          "correct": true,
+          "id": "a",
+          "text": {
+            "zh-Hans": "通过 portal 申请延期",
+            "zh-Hant": "透過 portal 申請延期"
+          }
+        },
+        {
+          "correct": false,
+          "id": "b",
+          "text": {
+            "zh-Hans": "自动延后一周",
+            "zh-Hant": "自動延後一週"
+          }
+        },
+        {
+          "correct": false,
+          "id": "c",
+          "text": {
+            "zh-Hans": "不需要申请",
+            "zh-Hant": "不需要申請"
+          }
+        }
+      ],
+      "explanation": {
+        "zh-Hans": "通过 portal 申请延期；不保证获准。",
+        "zh-Hant": "此例請透過 portal 申請延期，不保證核准。"
+      },
+      "phrasings": [
+        {
+          "id": "au-tutorial.tutorial-05.p1",
+          "role": "first",
+          "text": "If you need an extension, use the extension application in the portal.",
+          "voice": "en-AU-Chirp3-HD-Aoede",
+          "speed": "normal",
+          "ambience": false,
+          "screen": null,
+          "audio": "au-tutorial.tutorial-05.p1.mp3",
+          "speaker": "tutor"
+        },
+        {
+          "id": "au-tutorial.tutorial-05.p2",
+          "role": "review",
+          "text": "Apply for an extension through the portal if you need one.",
+          "voice": "en-AU-Chirp3-HD-Aoede",
+          "speed": "normal",
+          "ambience": false,
+          "screen": null,
+          "audio": "au-tutorial.tutorial-05.p2.mp3",
+          "speaker": "tutor"
+        },
+        {
+          "id": "au-tutorial.tutorial-05.p3",
+          "role": "review",
+          "text": "Need an extension? Submit an extension application in the portal.",
+          "voice": "en-AU-Chirp3-HD-Aoede",
+          "speed": "fast",
+          "ambience": true,
+          "screen": null,
+          "audio": "au-tutorial.tutorial-05.p3.mp3",
+          "speaker": "tutor"
+        }
+      ],
+      "response": {
+        "action": {
+          "zh-Hant": "透過 portal 申請延期",
+          "zh-Hans": "通过 portal 申请延期"
+        }
+      }
+    },
+    {
+      "id": "au-tutorial.tutorial-06",
+      "kind": "listening",
+      "goal": {
+        "zh-Hant": "你的虛構名字為 Lin",
+        "zh-Hans": "你的虚构名字是 Lin。"
+      },
+      "choices": [
+        {
+          "correct": true,
+          "id": "a",
+          "text": {
+            "zh-Hans": "Here.",
+            "zh-Hant": "Here."
+          }
+        },
+        {
+          "correct": false,
+          "id": "b",
+          "text": {
+            "zh-Hans": "I'm absent.",
+            "zh-Hant": "I'm absent."
+          }
+        },
+        {
+          "correct": false,
+          "id": "c",
+          "text": {
+            "zh-Hans": "Later.",
+            "zh-Hant": "Later."
+          }
+        }
+      ],
+      "explanation": {
+        "zh-Hans": "回应 Here. 表示到场。",
+        "zh-Hant": "老師正在叫 Lin 的名字。回應：Here."
+      },
+      "phrasings": [
+        {
+          "id": "au-tutorial.tutorial-06.p1",
+          "role": "first",
+          "text": "Is Lin here?",
+          "voice": "en-AU-Chirp3-HD-Aoede",
+          "speed": "normal",
+          "ambience": false,
+          "screen": null,
+          "audio": "au-tutorial.tutorial-06.p1.mp3",
+          "speaker": "tutor"
+        },
+        {
+          "id": "au-tutorial.tutorial-06.p2",
+          "role": "review",
+          "text": "Lin, are you here?",
+          "voice": "en-AU-Chirp3-HD-Aoede",
+          "speed": "normal",
+          "ambience": false,
+          "screen": null,
+          "audio": "au-tutorial.tutorial-06.p2.mp3",
+          "speaker": "tutor"
+        },
+        {
+          "id": "au-tutorial.tutorial-06.p3",
+          "role": "review",
+          "text": "Is Lin present today?",
+          "voice": "en-AU-Chirp3-HD-Aoede",
+          "speed": "fast",
+          "ambience": true,
+          "screen": null,
+          "audio": "au-tutorial.tutorial-06.p3.mp3",
+          "speaker": "tutor"
+        }
+      ],
+      "response": {
+        "text": "Here.",
+        "voice": "en-AU-Chirp3-HD-Orus",
+        "audio": "au-tutorial.tutorial-06.response.mp3"
+      }
+    }
+  ],
+  "title": {
+    "zh-Hant": "大學 tutorial",
+    "zh-Hans": "大学 tutorial"
+  },
+  "summary": {
+    "zh-Hant": "在雪梨的虛構大學，以學生身分練習聽懂 tutor 的課堂指示。",
+    "zh-Hans": "在悉尼的虚构大学，以学生身份练习听懂 tutor 的课堂指示。"
+  }
+}
