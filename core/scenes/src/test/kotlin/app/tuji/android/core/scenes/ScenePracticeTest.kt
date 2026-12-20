@@ -246,6 +246,84 @@ class ScenePracticeTest {
         assertTrue(logs.any { it.contains("not saved") })
     }
 
+    @Test fun `before question confirmation guards each attempt and stale callbacks`() {
+        val context = LocalizedText("背景", "背景", "Context")
+        val questions = scene.questions.map { it.copy(beforeQuestion = context) }
+        val book = store()
+        val session = ScenePracticeSession(scene.copy(schemaVersion = 4, questions = questions), book, today = { nov8 })
+        val first = session.currentAttempt
+        val phase = session.phase.value
+        val progress = book.book.value
+        assertNull(session.playbackLease(first))
+        org.junit.Assert.assertFalse(session.isCurrentAttempt(first))
+        org.junit.Assert.assertFalse(session.noteHint(first))
+        assertNull(session.askAgain(first))
+        session.answer(first, "a")
+        assertEquals(phase, session.phase.value)
+        assertEquals(progress, book.book.value)
+        assertTrue(session.confirmBeforeQuestion(first))
+        org.junit.Assert.assertNotNull(session.playbackLease(first))
+        session.answer(first, "b")
+        assertTrue((session.phase.value as ScenePracticeSession.Phase.Practising).question is ScenePracticeSession.QuestionPhase.AnsweredWrong)
+        session.answer(first, "a")
+        session.next(first)
+        val second = session.currentAttempt
+        val secondPhase = session.phase.value
+        org.junit.Assert.assertFalse(session.confirmBeforeQuestion(first))
+        assertNull(session.playbackLease(second))
+        session.answer(second, "a")
+        assertEquals(secondPhase, session.phase.value)
+        assertTrue(session.confirmBeforeQuestion(second))
+        session.answer(second, "a")
+        assertTrue((session.phase.value as ScenePracticeSession.Phase.Practising).question is ScenePracticeSession.QuestionPhase.Revealed)
+        book.use("another")
+        org.junit.Assert.assertFalse(session.confirmBeforeQuestion(second))
+        assertNull(session.playbackLease(second))
+    }
+
+    @Test fun `before question blocks staged replies and machine actions until confirmed`() {
+        val context = LocalizedText("背景", "背景", "Context")
+        val reply = StageReply("ok", "yes", context, true, context)
+        val questions = scene.questions.map { it.copy(beforeQuestion = context) }
+        val staged = scene.copy(schemaVersion = 4, questions = questions,
+            stage = SceneStage(emptyList(), questions.associate { it.id.raw to StageStep("counter", replies = listOf(reply)) }))
+        val session = ScenePracticeSession(staged, store(), today = { nov8 })
+        val token = session.currentAttempt
+        org.junit.Assert.assertFalse(session.reply(token, "ok"))
+        assertNull(session.chosenReply(0))
+        assertTrue(session.confirmBeforeQuestion(token))
+        assertTrue(session.reply(token, "ok"))
+
+        val screens = questions.map { it.copy(kind = SceneQuestion.Kind.Screen) }
+        val machines = scene.copy(schemaVersion = 4, questions = screens,
+            stage = SceneStage(emptyList(), screens.associate { it.id.raw to StageStep("counter", machine = StageMachine(MachineKind.AgeConfirm, expect = "yes")) }))
+        val machineSession = ScenePracticeSession(machines, store(), today = { nov8 })
+        val machineToken = machineSession.currentAttempt
+        val originalMachine = machineSession.currentMachine
+        assertNull(machineSession.machineAction(machineToken, MachineAction.AnswerAge(AgeAnswer.No)))
+        assertNull(machineSession.resetMachine(machineToken))
+        assertEquals(originalMachine, machineSession.currentMachine)
+        assertTrue(machineSession.confirmBeforeQuestion(machineToken))
+        org.junit.Assert.assertNotNull(machineSession.machineAction(machineToken, MachineAction.AnswerAge(AgeAnswer.No)))
+        org.junit.Assert.assertNotNull(machineSession.resetMachine(machineToken))
+    }
+
+    @Test fun `review also requires context confirmation and old questions do not`() {
+        val context = LocalizedText("背景", "背景", "Context")
+        val questions = scene.questions.map { it.copy(beforeQuestion = context) }
+        val book = store()
+        book.update { old -> old.copy(questions = questions.associate { it.id to QuestionProgress(QuestionStage.AwaitingReview(nov8)) }) }
+        val session = ScenePracticeSession(scene.copy(schemaVersion = 4, questions = questions), book, today = { nov8 })
+        assertEquals(PracticeMode.Review, session.currentStep?.mode)
+        val token = session.currentAttempt
+        assertNull(session.askAgain(token))
+        assertNull(session.playbackLease(token))
+        assertTrue(session.confirmBeforeQuestion(token))
+        org.junit.Assert.assertNotNull(session.playbackLease(token))
+        val legacy = ScenePracticeSession(scene, store(), today = { nov8 })
+        org.junit.Assert.assertNotNull(legacy.playbackLease(legacy.currentAttempt))
+    }
+
     @Test fun `old choice callback cannot answer next question with same choice ids`() {
         val book = store()
         val questions = scene.questions.toMutableList()

@@ -21,6 +21,35 @@ class SceneContentTest {
     private val read: (String) -> String = { File(dir, it).readText() }
     private val catalog by lazy { SceneCatalog.loadAll(read) }
 
+    @Test fun `before question context is schema gated and localized`() {
+        val base = SceneFixture.sceneJson("context", schema = 4, destination = "australia")
+        fun add(value: String) = base.replace("\"kind\":\"listening\",", "\"kind\":\"listening\",\"beforeQuestion\":$value,")
+        val chinese = """{"zh-Hant":"題前背景","zh-Hans":"题前背景"}"""
+        val scene = SceneFixture.scene(add(chinese))
+        assertEquals("題前背景", scene.questions.single().beforeQuestion?.resolved(UiLanguage.ZhHant))
+        assertEquals("题前背景", scene.questions.single().beforeQuestion?.resolved(UiLanguage.ZhHans))
+        val screen = scene.questions.single().copy(kind = SceneQuestion.Kind.Screen, goal = LocalizedText("答案", "答案"))
+        assertEquals("題前背景", screen.meaning?.zhHant)
+        assertEquals("答案", screen.copy(beforeQuestion = null).meaning?.zhHant)
+        assertEquals(null, SceneFixture.scene(base).questions.single().beforeQuestion)
+        assertEquals(null, SceneFixture.scene(add("null").replace("\"schemaVersion\":4", "\"schemaVersion\":3")).questions.single().beforeQuestion)
+        for (schema in listOf(3, 5)) {
+            org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+                SceneFixture.scene(add(chinese).replace("\"schemaVersion\":4", "\"schemaVersion\":$schema"))
+            }
+        }
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            SceneFixture.scene(add(chinese).replace("\"destination\":\"australia\"", "\"destination\":\"japan\""))
+        }
+        val japanese = """{"zh-Hant":"背景","zh-Hans":"背景","en":"Context"}"""
+        assertEquals("Context", SceneFixture.scene(add(japanese).replace("\"destination\":\"australia\"", "\"destination\":\"japan\"")).questions.single().beforeQuestion?.en)
+        for (bad in listOf("""{"zh-Hant":" ","zh-Hans":"背景"}""", """{"zh-Hant":"背景","zh-Hans":"背景","en":" "}""")) {
+            org.junit.Assert.assertThrows(IllegalArgumentException::class.java) { SceneFixture.scene(add(bad)) }
+        }
+        org.junit.Assert.assertThrows(SerializationException::class.java) { SceneFixture.scene(add("""{"zh-Hant":"背景"}""")) }
+        assertEquals(3..3, SceneShelf.SUPPORTED_SCHEMAS)
+    }
+
     @Test fun `lifeguard is accepted only in schema 4 and existing speakers remain compatible`() {
         val base = SceneFixture.sceneJson("beach", schema = 4, destination = "australia", clips = listOf("beach.q0.p1.mp3"))
         val p1 = "\"role\":\"first\",\"speaker\":\"clerk\""

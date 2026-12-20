@@ -92,7 +92,7 @@ class Scenes(
 
     /** One view's playback; closing an old view cannot stop a newer view. Main thread only. */
     inner class Audio internal constructor(expectedOwner: String?) {
-        internal val voice = speech.owned()
+        internal val voice by lazy { speech.owned() }
         internal val lifetime = progress.leaseForOwner(expectedOwner)
         private var closed = false
         init { lifetime.onInvalidated { main.post { if (playback?.owner === this) stopCurrent() } } }

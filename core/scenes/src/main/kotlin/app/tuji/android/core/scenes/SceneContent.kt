@@ -93,6 +93,7 @@ data class PracticeScene(
         }
         if (schemaVersion == 3) require(questions.all { it.response.action == null }) { "schema 3 does not support action responses" }
         if (schemaVersion != 4) require(questions.all { it.safetyAfterAttempt == null }) { "safetyAfterAttempt requires schema 4" }
+        if (schemaVersion != 4) require(questions.all { it.beforeQuestion == null }) { "beforeQuestion requires schema 4" }
         if (schemaVersion == 4) require(questions.all { q ->
             val response = q.response
             if (response.action != null) response.text.isEmpty() && response.clip == null && response.action.all.all { it.isNotBlank() } &&
@@ -103,6 +104,10 @@ data class PracticeScene(
             q.safetyAfterAttempt?.let { text -> text.all.all { it.isNotBlank() } &&
                 (destination != Destination.JAPAN || !text.en.isNullOrBlank()) } ?: true
         }) { "schema 4 safetyAfterAttempt must be localized and nonempty" }
+        if (schemaVersion == 4) require(questions.all { q ->
+            q.beforeQuestion?.let { text -> text.all.all { it.isNotBlank() } &&
+                (destination != Destination.JAPAN || !text.en.isNullOrBlank()) } ?: true
+        }) { "schema 4 beforeQuestion must be localized and nonempty" }
     }
 
     fun stageStep(question: SceneQuestionId): StageStep? = stage?.steps?.get(question.raw)
@@ -136,6 +141,8 @@ data class SceneQuestion(
     val wordIds: List<String>,
     /** Safety guidance shown only after an actual answer attempt. */
     val safetyAfterAttempt: LocalizedText? = null,
+    /** Reviewed context shown before this question, without revealing the answer. */
+    val beforeQuestion: LocalizedText? = null,
 ) {
     @Serializable
     enum class Kind {
@@ -154,7 +161,7 @@ data class SceneQuestion(
     val correctChoice: SceneChoice? get() = choices.firstOrNull { it.correct }
 
     /** What the question means, in the user's language. */
-    val meaning: LocalizedText? get() = if (kind == Kind.Listening) correctChoice?.text else goal
+    val meaning: LocalizedText? get() = if (kind == Kind.Listening) correctChoice?.text else beforeQuestion ?: goal
 
     private val firstThenReview: List<Phrasing>
         get() = phrasings.filter { it.role == Phrasing.Role.First } + phrasings.filter { it.role == Phrasing.Role.Review }

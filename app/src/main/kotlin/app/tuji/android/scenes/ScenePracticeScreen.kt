@@ -128,7 +128,8 @@ fun ScenePracticeScreen(
                 val stageStep = scene.stageStep(question.id)
                 val route = session.route
                 key(now.step) {
-                    StagedQuestion(scenes, audio, session, scene, now.step, step, question, stageStep, now.question, route, entered, language, relatedWords(question.wordIds), onOpenWord) { entered = true }
+                    StagedQuestion(scenes, audio, session, scene, now.step, step, question, stageStep, now.question, route, entered, language, relatedWords(question.wordIds), onOpenWord,
+                        playLine = { token, spoken, rate -> session.playbackLease(token)?.let { audio.play(spoken, scene, rate, it) } }) { entered = true }
                 }
             }
         }
@@ -178,7 +179,7 @@ private fun TopBar(session: ScenePracticeSession, phase: Phase.Practising, onClo
 }
 
 @Composable
-private fun StagedQuestion(
+internal fun StagedQuestion(
     scenes: Scenes,
     audio: Scenes.Audio,
     session: ScenePracticeSession,
@@ -193,6 +194,7 @@ private fun StagedQuestion(
     language: UiLanguage,
     related: List<SceneWord>,
     onOpenWord: (String) -> Unit,
+    playLine: (ScenePracticeSession.Attempt, SpokenLine, Float) -> Unit,
     onEnter: () -> Unit,
 ) {
     var line by remember { mutableStateOf<SpokenLine?>(null) }
@@ -201,16 +203,19 @@ private fun StagedQuestion(
     var chosen by remember { mutableStateOf(session.chosenReply(stepIndex)?.let { id -> stage?.replies?.firstOrNull { it.id == id } }) }
     var glossed by remember { mutableStateOf<GlossToken?>(null) }
     val attempt = remember(session, stepIndex) { session.currentAttempt }
+    var contextConfirmed by remember(attempt) {
+        mutableStateOf(session.isBeforeQuestionConfirmed(attempt))
+    }
     var machine by remember { mutableStateOf(session.currentMachine) }
     val revealed = phase is QuestionPhase.Revealed
     val tried = (phase as? QuestionPhase.AnsweredWrong)?.tried.orEmpty()
     fun play(spoken: SpokenLine, rate: Float = 1f) {
         if (!session.isCurrentAttempt(attempt)) return
         line = spoken
-        session.playbackLease(attempt)?.let { audio.play(spoken, scene, rate, it) }
+        playLine(attempt, spoken, rate)
     }
-    LaunchedEffect(entered) {
-        if ((entered || route == null) && line == null) step.phrasing.spoken?.let { play(it) }
+    LaunchedEffect(entered, contextConfirmed) {
+        if ((entered || route == null) && contextConfirmed && line == null) step.phrasing.spoken?.let { play(it) }
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -239,6 +244,20 @@ private fun StagedQuestion(
                     Text(route.intent.resolved(language), style = TujiType.h3, color = TujiColor.Ink)
                     SceneCall(route.enter.resolved(language), onEnter)
                     return@Column
+                }
+                if (!contextConfirmed) {
+                    question.beforeQuestion?.let { context ->
+                        Text(context.resolved(language), style = TujiType.bodySmStrong, color = TujiColor.Ink2,
+                            modifier = Modifier.testTag("scene-before-question"))
+                    }
+                    SceneCall(stringResource(R.string.scene_continue), {
+                        if (session.confirmBeforeQuestion(attempt)) contextConfirmed = true
+                    }, modifier = Modifier.testTag("scene-confirm-context"))
+                    return@Column
+                }
+                question.beforeQuestion?.let { context ->
+                    Text(context.resolved(language), style = TujiType.bodySmStrong, color = TujiColor.Ink2,
+                        modifier = Modifier.testTag("scene-before-question"))
                 }
                 when (question.kind) {
                     SceneQuestion.Kind.Listening -> {
@@ -328,7 +347,7 @@ private fun StagedQuestion(
                                 session.machineAction(attempt, action)?.let { machine = it }
                             }
                             if (tried.isNotEmpty() && !revealed) {
-                                Result(question.goal, fits = false, language)
+                                if (question.beforeQuestion == null) Result(question.goal, fits = false, language)
                                 Box(
                                     Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).background(TujiColor.Paper2).tujiClickable { session.resetMachine(attempt)?.let { machine = it } },
                                     contentAlignment = Alignment.Center,
@@ -336,7 +355,7 @@ private fun StagedQuestion(
                             }
                         } else {
                             step.phrasing.screen?.let { screen ->
-                                Text(question.goal.resolved(language), style = TujiType.bodySm, color = TujiColor.Ink2)
+                                if (question.beforeQuestion == null) Text(question.goal.resolved(language), style = TujiType.bodySm, color = TujiColor.Ink2)
                                 ScreenMockView(screen, tried, if (revealed) question.correctChoice?.id else null) { session.answer(attempt, it) }
                             }
                         }
@@ -344,7 +363,9 @@ private fun StagedQuestion(
                 }
                 if (revealed) {
                     chosen?.let { Result(it.result, fits = true, language) }
-                    question.meaning?.let { Text(it.resolved(language), style = TujiType.bodySmStrong, color = TujiColor.Ink2) }
+                    if (question.kind != SceneQuestion.Kind.Screen || question.beforeQuestion == null) {
+                        question.meaning?.let { Text(it.resolved(language), style = TujiType.bodySmStrong, color = TujiColor.Ink2) }
+                    }
                     Text(question.explanation.resolved(language), style = TujiType.bodySm, color = TujiColor.Ink2)
                     SceneWordList(related, onOpenWord)
                     Row(Modifier.defaultMinSize(minHeight = 44.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TujiSpace.S2)) {
