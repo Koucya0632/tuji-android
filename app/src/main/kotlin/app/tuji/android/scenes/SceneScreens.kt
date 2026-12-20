@@ -301,7 +301,7 @@ private fun StartCall(title: String, trailing: String?, enabled: Boolean = true,
 }
 
 @Composable
-private fun LookRow(
+internal fun LookRow(
     audio: Scenes.Audio,
     scene: PracticeScene,
     question: SceneQuestion,

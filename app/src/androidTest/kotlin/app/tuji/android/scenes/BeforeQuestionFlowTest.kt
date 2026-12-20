@@ -225,4 +225,35 @@ class BeforeQuestionFlowTest {
         rule.onNodeWithTag("scene-confirm-context").performClick()
         rule.onNodeWithText(context.getString(R.string.scene_speaker_customer)).assertIsDisplayed()
     }
+
+    private fun managerQuestion(): SceneQuestion {
+        val q = question("manager", SceneQuestion.Kind.Listening, true, "Manager context")
+        return q.copy(phrasings = q.phrasings.map { it.copy(speaker = Phrasing.Speaker.Manager) })
+    }
+
+    @Test fun managerFirstPracticeUsesManagerLabel() {
+        val session = render(scene(listOf(managerQuestion())))
+        assertEquals(PracticeMode.First, session.steps.single().mode)
+        rule.onNodeWithTag("scene-confirm-context").performClick()
+        rule.onNodeWithText(context.getString(R.string.scene_speaker_manager)).assertIsDisplayed()
+    }
+
+    @Test fun managerReviewUsesManagerLabel() {
+        val session = render(scene(listOf(managerQuestion())), review = true)
+        assertEquals(PracticeMode.Review, session.steps.single().mode)
+        rule.onNodeWithTag("scene-confirm-context").performClick()
+        rule.onNodeWithText(context.getString(R.string.scene_speaker_manager)).assertIsDisplayed()
+    }
+
+    @Test fun managerDetailRowUsesManagerLabel() {
+        val q = managerQuestion()
+        val scene = scene(listOf(q))
+        val audio = scenes().audio(null)
+        rule.setContent {
+            TujiTheme {
+                LookRow(audio, scene, q, 1, UiLanguage.ZhHant, emptyList(), onOpenWord = {}, playable = false, onPick = {})
+            }
+        }
+        rule.onNodeWithText(context.getString(R.string.scene_speaker_manager)).assertIsDisplayed()
+    }
 }

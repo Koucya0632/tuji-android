@@ -132,6 +132,16 @@ class SceneWalkOfferTest {
         assertEquals(null, SceneWalkOffer.partner(mixed))
     }
 
+    @Test fun `manager in any phrasing cannot be offered or mapped as a walk partner`() {
+        val question = konbini.questions.single()
+        val manager = question.copy(phrasings = question.phrasings.map { it.copy(speaker = Phrasing.Speaker.Manager) })
+        for (questions in listOf(listOf(manager), listOf(question, manager), listOf(manager, question))) {
+            val future = konbini.copy(schemaVersion = 4, questions = questions)
+            assertFalse(can(entry(available = 50), future))
+            assertEquals(null, SceneWalkOffer.partner(future))
+        }
+    }
+
     @Test fun `only a lifetime purchase counts as lifetime`() {
         assertTrue(SceneWalkOffer.hasLifetime(MembershipTier.Lifetime))
         // A legacy Pro can practise the scene, but the server refuses its walk.
