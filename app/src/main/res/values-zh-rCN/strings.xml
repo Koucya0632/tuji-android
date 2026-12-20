@@ -1234,6 +1234,7 @@
     <string name="scene_speaker_lifeguard">救生员</string>
     <string name="scene_speaker_customer">客人</string>
     <string name="scene_speaker_manager">主管</string>
+    <string name="scene_speaker_tutor">导师</string>
     <string name="scene_speaker_guest">房客</string>
     <string name="scene_speaker_supervisor">领班</string>
     <!-- 走一遍's entry row on the 完成頁 and the 場面頁. -->
