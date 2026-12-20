@@ -36,6 +36,30 @@ class ReadOnlyScreenTest {
         assertEquals(3..3, SceneShelf.SUPPORTED_SCHEMAS)
     }
 
+    @Test fun `silent screen variants remain distinct and voice is never treated as silence`() {
+        val q = scene(json()).questions.single()
+        assertEquals(3, q.phrasings.size)
+        assertEquals(1, q.phrasings.count { it.role == Phrasing.Role.First })
+        assertEquals(2, q.phrasings.count { it.role == Phrasing.Role.Review })
+        assertEquals(3, q.phrasings.map { it.screen?.heading to it.screen?.detail }.distinct().size)
+        assertTrue(q.phrasings.all { it.spoken == null && it.screen?.interaction == ScreenMock.Interaction.ReadOnly })
+        assertTrue(q.phrasings.all { it.speed == Phrasing.Speed.Normal && !it.ambience })
+        val voice = SpokenLine("Tap to enter", "test", "candidate.mp3")
+        val mixed = q.copy(phrasings = q.phrasings.mapIndexed { index, p ->
+            if (index == 2) p.copy(spoken = voice, speed = Phrasing.Speed.Fast, ambience = true) else p
+        })
+        assertNotNull(mixed.phrasings[2].spoken)
+        assertTrue(mixed.phrasings[2].isHardest)
+        val progress = QuestionProgress(QuestionStage.AwaitingReview(LocalDay.of(2026, 1, 1)), passes = 1)
+        assertEquals(mixed.phrasings[2].id, ScenePractice.phrasing(mixed, progress, PracticeMode.Review)?.id)
+        val partial = json().replace("\"screen\":{\"heading\":\"Tap on\"", "\"text\":\"Tap on\",\"screen\":{\"heading\":\"Tap on\"")
+        assertThrows(SerializationException::class.java) { scene(partial) }
+        val full = json().replace("\"screen\":{\"heading\":\"Tap on\"", "\"text\":\"Tap on\",\"voice\":\"test\",\"audio\":\"candidate.mp3\",\"screen\":{\"heading\":\"Tap on\"")
+        assertNotNull(scene(full).questions.single().phrasings[0].spoken)
+        val emptyTriple = full.replace("\"text\":\"Tap on\",\"voice\":\"test\",\"audio\":\"candidate.mp3\"", "\"text\":\"\",\"voice\":\"\",\"audio\":\"\"")
+        assertNotNull(scene(emptyTriple).questions.single().phrasings[0].spoken)
+    }
+
     @Test fun `invalid and unsupported read-only data fails closed`() {
         for (raw in listOf(json(schema = 3), json(schema = 5), json(order = "null"), json(order = "[\"a\",\"a\",\"b\"]"),
             json(order = "[\"a\",\"b\",\"z\"]"), json(order = "[\"a\",\"b\"]"),
