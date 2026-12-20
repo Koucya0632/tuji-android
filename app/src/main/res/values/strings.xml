@@ -1234,6 +1234,7 @@
     <string name="scene_speaker_lifeguard">Lifeguard</string>
     <string name="scene_speaker_customer">Customer</string>
     <string name="scene_speaker_manager">Manager</string>
+    <string name="scene_speaker_station_staff">Station staff</string>
     <string name="scene_speaker_coworker">Coworker</string>
     <string name="scene_speaker_head_tenant">Head tenant</string>
     <string name="scene_speaker_tutor">Tutor</string>

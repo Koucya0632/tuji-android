@@ -1234,6 +1234,7 @@
     <string name="scene_speaker_lifeguard">ライフガード</string>
     <string name="scene_speaker_customer">お客さん</string>
     <string name="scene_speaker_manager">上司</string>
+    <string name="scene_speaker_station_staff">駅係員</string>
     <string name="scene_speaker_coworker">同僚</string>
     <string name="scene_speaker_head_tenant">主たる借主</string>
     <string name="scene_speaker_tutor">チューター</string>

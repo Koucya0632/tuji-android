@@ -392,4 +392,31 @@ class BeforeQuestionFlowTest {
         }
         rule.onNodeWithText(context.getString(R.string.scene_speaker_coworker)).assertIsDisplayed()
     }
+    private fun stationStaffQuestion(): SceneQuestion {
+        val q = question("stationStaff", SceneQuestion.Kind.Listening, true, "StationStaff context")
+        return q.copy(phrasings = q.phrasings.map { it.copy(speaker = Phrasing.Speaker.StationStaff) })
+    }
+
+    @Test fun stationStaffFirstPracticeUsesStationStaffLabel() {
+        val session = render(scene(listOf(stationStaffQuestion())))
+        assertEquals(PracticeMode.First, session.steps.single().mode)
+        rule.onNodeWithTag("scene-confirm-context").performClick()
+        rule.onNodeWithText(context.getString(R.string.scene_speaker_station_staff)).assertIsDisplayed()
+    }
+
+    @Test fun stationStaffReviewUsesStationStaffLabel() {
+        val session = render(scene(listOf(stationStaffQuestion())), review = true)
+        assertEquals(PracticeMode.Review, session.steps.single().mode)
+        rule.onNodeWithTag("scene-confirm-context").performClick()
+        rule.onNodeWithText(context.getString(R.string.scene_speaker_station_staff)).assertIsDisplayed()
+    }
+
+    @Test fun stationStaffDetailRowUsesStationStaffLabel() {
+        val q = stationStaffQuestion()
+        val audio = scenes().audio(null)
+        rule.setContent {
+            TujiTheme { LookRow(audio, scene(listOf(q)), q, 1, UiLanguage.ZhHant, emptyList(), onOpenWord = {}, playable = false, onPick = {}) }
+        }
+        rule.onNodeWithText(context.getString(R.string.scene_speaker_station_staff)).assertIsDisplayed()
+    }
 }
