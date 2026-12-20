@@ -284,4 +284,31 @@ class BeforeQuestionFlowTest {
         }
         rule.onNodeWithText(context.getString(R.string.scene_speaker_supervisor)).assertIsDisplayed()
     }
+    private fun guestQuestion(): SceneQuestion {
+        val q = question("guest", SceneQuestion.Kind.Listening, true, "Guest context")
+        return q.copy(phrasings = q.phrasings.map { it.copy(speaker = Phrasing.Speaker.Guest) })
+    }
+
+    @Test fun guestFirstPracticeUsesGuestLabel() {
+        val session = render(scene(listOf(guestQuestion())))
+        assertEquals(PracticeMode.First, session.steps.single().mode)
+        rule.onNodeWithTag("scene-confirm-context").performClick()
+        rule.onNodeWithText(context.getString(R.string.scene_speaker_guest)).assertIsDisplayed()
+    }
+
+    @Test fun guestReviewUsesGuestLabel() {
+        val session = render(scene(listOf(guestQuestion())), review = true)
+        assertEquals(PracticeMode.Review, session.steps.single().mode)
+        rule.onNodeWithTag("scene-confirm-context").performClick()
+        rule.onNodeWithText(context.getString(R.string.scene_speaker_guest)).assertIsDisplayed()
+    }
+
+    @Test fun guestDetailRowUsesGuestLabel() {
+        val q = guestQuestion()
+        val audio = scenes().audio(null)
+        rule.setContent {
+            TujiTheme { LookRow(audio, scene(listOf(q)), q, 1, UiLanguage.ZhHant, emptyList(), onOpenWord = {}, playable = false, onPick = {}) }
+        }
+        rule.onNodeWithText(context.getString(R.string.scene_speaker_guest)).assertIsDisplayed()
+    }
 }

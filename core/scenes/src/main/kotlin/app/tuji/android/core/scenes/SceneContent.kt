@@ -100,6 +100,9 @@ data class PracticeScene(
         if (schemaVersion != 4) require(questions.all { q -> q.phrasings.none { it.speaker == Phrasing.Speaker.Supervisor } }) {
             "supervisor speaker requires schema 4"
         }
+        if (schemaVersion != 4) require(questions.all { q -> q.phrasings.none { it.speaker == Phrasing.Speaker.Guest } }) {
+            "guest speaker requires schema 4"
+        }
         if (schemaVersion == 3) require(questions.all { it.response.action == null }) { "schema 3 does not support action responses" }
         if (schemaVersion != 4) require(questions.all { it.safetyAfterAttempt == null }) { "safetyAfterAttempt requires schema 4" }
         if (schemaVersion != 4) require(questions.all { it.beforeQuestion == null }) { "beforeQuestion requires schema 4" }
@@ -216,6 +219,7 @@ data class Phrasing(
         @SerialName("customer") Customer,
         @SerialName("manager") Manager,
         @SerialName("supervisor") Supervisor,
+        @SerialName("guest") Guest,
         @SerialName("register") Register,
         @SerialName("screen") Screen,
     }
