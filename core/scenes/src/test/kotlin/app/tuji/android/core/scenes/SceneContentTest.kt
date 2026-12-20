@@ -21,6 +21,30 @@ class SceneContentTest {
     private val read: (String) -> String = { File(dir, it).readText() }
     private val catalog by lazy { SceneCatalog.loadAll(read) }
 
+    @Test fun `lifeguard is accepted only in schema 4 and existing speakers remain compatible`() {
+        val base = SceneFixture.sceneJson("beach", schema = 4, destination = "australia", clips = listOf("beach.q0.p1.mp3"))
+        val p1 = "\"role\":\"first\",\"speaker\":\"clerk\""
+        val beach = base.replace(p1, "\"role\":\"first\",\"speaker\":\"lifeguard\"")
+        val scene = SceneFixture.scene(beach)
+        assertEquals(Phrasing.Speaker.Lifeguard, scene.questions.single().firstPhrasing?.speaker)
+        assertEquals(Phrasing.Speaker.Lifeguard, scene.questions.single().lookSpeaker)
+        val review = beach.replace("\"role\":\"first\"", "\"role\":\"review\"")
+        assertEquals(Phrasing.Speaker.Lifeguard, SceneFixture.scene(review).questions.single().phrasings.single().speaker)
+        assertEquals(Phrasing.Speaker.Lifeguard, SceneFixture.scene(review).questions.single().lookSpeaker)
+        for (schema in listOf(3, 5)) {
+            val invalid = beach.replace("\"schemaVersion\":4", "\"schemaVersion\":$schema")
+            org.junit.Assert.assertThrows(IllegalArgumentException::class.java) { SceneFixture.scene(invalid) }
+        }
+        for (speaker in listOf("clerk", "staff", "register", "screen")) {
+            val legacy = SceneFixture.sceneJson("old", schema = 3).replace("\"speaker\":\"clerk\"", "\"speaker\":\"$speaker\"")
+            assertEquals(speaker, SceneFixture.scene(legacy).questions.single().phrasings.single().speaker.name.lowercase())
+        }
+        org.junit.Assert.assertThrows(SerializationException::class.java) {
+            SceneFixture.scene(beach.replace("\"speaker\":\"lifeguard\"", "\"speaker\":\"unknown\""))
+        }
+        assertEquals(3..3, SceneShelf.SUPPORTED_SCHEMAS)
+    }
+
     @Test fun `action responses are exclusive localized and schema gated`() {
         val json = SceneCatalog.json
         val action = json.decodeFromString(SceneResponse.serializer(), """{"action":{"zh-Hant":"拿取講義","zh-Hans":"拿取讲义","en":"Take a handout"}}""")

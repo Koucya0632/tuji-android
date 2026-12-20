@@ -88,6 +88,9 @@ data class PracticeScene(
     @Transient val media: SceneMedia = SceneMedia.Bundled,
 ) {
     init {
+        if (schemaVersion != 4) require(questions.all { q -> q.phrasings.none { it.speaker == Phrasing.Speaker.Lifeguard } }) {
+            "lifeguard speaker requires schema 4"
+        }
         if (schemaVersion == 3) require(questions.all { it.response.action == null }) { "schema 3 does not support action responses" }
         if (schemaVersion != 4) require(questions.all { it.safetyAfterAttempt == null }) { "safetyAfterAttempt requires schema 4" }
         if (schemaVersion == 4) require(questions.all { q ->
@@ -193,6 +196,7 @@ data class Phrasing(
 
         /** Counter staff who are not shop clerks, such as at a post office (職員). */
         @SerialName("staff") Staff,
+        @SerialName("lifeguard") Lifeguard,
         @SerialName("register") Register,
         @SerialName("screen") Screen,
     }

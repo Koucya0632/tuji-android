@@ -47,7 +47,7 @@ object SceneWalkOffer {
         for (question in scene.questions) {
             for (phrasing in question.phrasings) {
                 when (phrasing.speaker) {
-                    Phrasing.Speaker.Screen, Phrasing.Speaker.Register -> continue
+                    Phrasing.Speaker.Screen, Phrasing.Speaker.Register, Phrasing.Speaker.Lifeguard -> continue
                     Phrasing.Speaker.Staff -> return WalkPartner.Staff
                     Phrasing.Speaker.Clerk -> return WalkPartner.Clerk
                 }
@@ -70,6 +70,7 @@ object SceneWalkOffer {
         finished: Set<SceneId>,
     ): Boolean {
         if (entry == null || !entry.current || !coversAReply(entry.offer)) return false
+        if (scene.questions.any { question -> question.phrasings.any { it.speaker == Phrasing.Speaker.Lifeguard } }) return false
         // Japanese 場面 only for now, and only one that is all on the phone.
         if (scene.destination != Destination.JAPAN || !scene.media.isReady) return false
         if (scene.access == SceneAccess.Lifetime && !hasLifetime) return false
