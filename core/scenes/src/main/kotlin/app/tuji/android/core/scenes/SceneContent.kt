@@ -87,6 +87,16 @@ data class PracticeScene(
     /** Where its clips and photos are; set from the 場面檔 a downloaded one came in. */
     @Transient val media: SceneMedia = SceneMedia.Bundled,
 ) {
+    init {
+        if (schemaVersion == 3) require(questions.all { it.response.action == null }) { "schema 3 does not support action responses" }
+        if (schemaVersion == 4) require(questions.all { q ->
+            val response = q.response
+            if (response.action != null) response.text.isEmpty() && response.clip == null && response.action.all.all { it.isNotBlank() } &&
+                (destination != Destination.JAPAN || !response.action.en.isNullOrBlank())
+            else response.text.isNotBlank()
+        }) { "schema 4 response must be nonempty text or a localized action" }
+    }
+
     fun stageStep(question: SceneQuestionId): StageStep? = stage?.steps?.get(question.raw)
 
     /** The words of `line`, when they are written and add up to it exactly. */
@@ -201,6 +211,8 @@ data class SceneResponse(
     val text: String,
     /** Null when the answer is a button press with nothing to say. */
     val clip: Clip?,
+    /** Localized instruction; no speech or real-world completion implied. */
+    val action: LocalizedText? = null,
 ) {
     data class Clip(val audio: String, val voice: String)
 }

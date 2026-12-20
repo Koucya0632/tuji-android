@@ -321,8 +321,8 @@ private fun StagedQuestion(
                     Text(question.explanation.resolved(language), style = TujiType.bodySm, color = TujiColor.Ink2)
                     SceneWordList(related, onOpenWord)
                     Row(Modifier.defaultMinSize(minHeight = 44.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TujiSpace.S2)) {
-                        Text(stringResource(R.string.scene_you_can_say), style = TujiType.label, color = TujiColor.Ink3)
-                        Box(Modifier.weight(1f)) { GlossedLine(question.response.text, scene.gloss(question.response.text), TujiType.bodyStrong) { glossed = it } }
+                        Text(stringResource(if (question.response.action == null) R.string.scene_you_can_say else R.string.scene_action), style = TujiType.label, color = TujiColor.Ink3)
+                        Box(Modifier.weight(1f)) { if (question.response.action != null) Text(requireNotNull(question.response.action).resolved(language), style = TujiType.bodyStrong) else GlossedLine(question.response.text, scene.gloss(question.response.text), TujiType.bodyStrong) { glossed = it } }
                         if (question.response.clip != null) ScenePlayButton(stringResource(R.string.scene_play_response), { scenes.play(question.response, scene) }, filled = false)
                     }
                     val last = session.position?.let { it.first == it.second } ?: true

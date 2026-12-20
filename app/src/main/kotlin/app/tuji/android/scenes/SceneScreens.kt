@@ -327,8 +327,8 @@ private fun LookRow(
                 question.firstPhrasing?.screen?.let { ScreenMockView(it, emptySet(), question.correctChoice?.id, null) }
             }
             Row(Modifier.defaultMinSize(minHeight = 44.dp).padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TujiSpace.S2)) {
-                Text(stringResource(R.string.scene_response), style = TujiType.label, color = TujiColor.Ink3, modifier = Modifier.width(28.dp))
-                Box(Modifier.weight(1f)) { GlossedLine(question.response.text, scene.gloss(question.response.text), TujiType.bodyStrong, onPick) }
+                Text(stringResource(if (question.response.action == null) R.string.scene_response else R.string.scene_action), style = TujiType.label, color = TujiColor.Ink3, modifier = Modifier.padding(end = 8.dp))
+                Box(Modifier.weight(1f)) { if (question.response.action != null) Text(requireNotNull(question.response.action).resolved(language), style = TujiType.bodyStrong) else GlossedLine(question.response.text, scene.gloss(question.response.text), TujiType.bodyStrong, onPick) }
                 if (playable && question.response.clip != null) {
                     ScenePlayButton(stringResource(R.string.scene_play_response), { scenes.play(question.response, scene) }, filled = false)
                 }

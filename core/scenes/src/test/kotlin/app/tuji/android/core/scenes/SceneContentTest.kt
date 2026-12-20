@@ -21,6 +21,43 @@ class SceneContentTest {
     private val read: (String) -> String = { File(dir, it).readText() }
     private val catalog by lazy { SceneCatalog.loadAll(read) }
 
+    @Test fun `action responses are exclusive localized and schema gated`() {
+        val json = SceneCatalog.json
+        val action = json.decodeFromString(SceneResponse.serializer(), """{"action":{"zh-Hant":"拿取講義","zh-Hans":"拿取讲义","en":"Take a handout"}}""")
+        assertEquals("拿取講義", action.action?.resolved(UiLanguage.ZhHant))
+        assertEquals("拿取讲义", action.action?.resolved(UiLanguage.ZhHans))
+        assertEquals("Take a handout", action.action?.resolved(UiLanguage.En))
+        assertEquals(null, action.clip)
+        val explicitNulls = json.decodeFromString(SceneResponse.serializer(), """{"action":{"zh-Hant":"拿取講義","zh-Hans":"拿取讲义","en":"Take a handout"},"audio":null,"voice":null}""")
+        assertEquals(action, explicitNulls)
+        val legacyEmpty = json.decodeFromString(SceneResponse.serializer(), """{"text":""}""")
+        assertEquals("", legacyEmpty.text)
+        assertEquals(action, json.decodeFromString(SceneResponse.serializer(), json.encodeToString(SceneResponse.serializer(), action)))
+        val legacy = json.decodeFromString(SceneResponse.serializer(), """{"text":"按下按鈕"}""")
+        assertEquals("按下按鈕", legacy.text)
+        assertEquals(null, legacy.clip)
+        val scene = catalog.scenes.first()
+        val questions = scene.questions.toMutableList()
+        questions[0] = questions[0].copy(response = action)
+        assertEquals(action, scene.copy(schemaVersion = 4, questions = questions).questions[0].response)
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) { scene.copy(schemaVersion = 3, questions = questions) }
+        val noEnglish = action.copy(action = LocalizedText("動作", "动作"))
+        questions[0] = questions[0].copy(response = noEnglish)
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) { scene.copy(schemaVersion = 4, destination = Destination.JAPAN, questions = questions) }
+        assertEquals(noEnglish, scene.copy(schemaVersion = 4, destination = Destination.AUSTRALIA, questions = questions).questions[0].response)
+        questions[0] = questions[0].copy(response = legacyEmpty)
+        assertEquals(legacyEmpty, scene.copy(schemaVersion = 3, questions = questions).questions[0].response)
+        val blank = action.copy(action = LocalizedText("", "动作"))
+        questions[0] = questions[0].copy(response = blank)
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) { scene.copy(schemaVersion = 4, questions = questions) }
+        for (invalid in listOf(
+            """{}""",
+            """{"text":"x","action":{"zh-Hant":"動作","zh-Hans":"动作"}}""",
+            """{"action":{"zh-Hant":"動作","zh-Hans":"动作"},"audio":"a.mp3","voice":"v"}""",
+            """{"text":"x","audio":"a.mp3"}""",
+        )) org.junit.Assert.assertThrows(SerializationException::class.java) { json.decodeFromString(SceneResponse.serializer(), invalid) }
+    }
+
     @Test fun `every scene in the index decodes, and every scene file is in the index`() {
         val files = dir.listFiles { f -> f.extension == "json" && f.name != "index.json" }!!.map { it.nameWithoutExtension }.toSet()
         assertEquals(files, catalog.scenes.map { it.id.raw }.toSet())
