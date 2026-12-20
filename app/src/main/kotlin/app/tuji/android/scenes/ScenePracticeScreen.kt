@@ -33,6 +33,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.tuji.android.R
@@ -120,6 +123,7 @@ fun ScenePracticeScreen(
             val question = scene.questions[step.questionIndex]
             Column(Modifier.fillMaxSize().background(TujiColor.Paper)) {
                 TopBar(session, now, close)
+                session.safetyAfterAttempt?.let { SafetyAfterAttemptBanner(it.resolved(language)) }
                 val stageStep = scene.stageStep(question.id)
                 val route = session.route
                 key(now.step) {
@@ -127,6 +131,24 @@ fun ScenePracticeScreen(
                 }
             }
         }
+    }
+}
+
+/** Outside the answer scroll: appears immediately and stays reachable at large font sizes. */
+@Composable
+internal fun SafetyAfterAttemptBanner(text: String) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // A bounded scroll area keeps long localized guidance and the rest of the screen reachable.
+        val maxBannerHeight = minOf(160.dp, maxHeight * 0.35f)
+        Text(
+            text,
+            style = TujiType.bodySmStrong,
+            color = TujiColor.Ink,
+            modifier = Modifier.fillMaxWidth().heightIn(max = maxBannerHeight)
+                .background(TujiColor.Paper2).verticalScroll(rememberScrollState())
+                .semantics { liveRegion = LiveRegionMode.Polite }.testTag("scene-safety-guidance")
+                .padding(TujiSpace.S3),
+        )
     }
 }
 

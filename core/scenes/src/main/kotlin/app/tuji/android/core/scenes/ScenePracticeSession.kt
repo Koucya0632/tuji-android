@@ -71,6 +71,13 @@ class ScenePracticeSession(
 
     val currentQuestion: SceneQuestion? get() = currentStep?.let { scene.questions[it.questionIndex] }
 
+    /** No guidance before an attempt; wrong and revealed phases both retain it. */
+    val safetyAfterAttempt: LocalizedText? get() {
+        val active = _phase.value as? Phase.Practising ?: return null
+        if (active.question is QuestionPhase.Presenting) return null
+        return currentQuestion?.safetyAfterAttempt
+    }
+
     /** 1-based position for the progress line. */
     val position: Pair<Int, Int>? get() = (_phase.value as? Phase.Practising)?.let { it.step + 1 to steps.size }
 

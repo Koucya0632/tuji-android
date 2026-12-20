@@ -41,6 +41,13 @@ class SceneContentTest {
         questions[0] = questions[0].copy(response = action)
         assertEquals(action, scene.copy(schemaVersion = 4, questions = questions).questions[0].response)
         org.junit.Assert.assertThrows(IllegalArgumentException::class.java) { scene.copy(schemaVersion = 3, questions = questions) }
+        val noEnglishSafety = LocalizedText("注意安全", "注意安全")
+        questions[0] = questions[0].copy(safetyAfterAttempt = noEnglishSafety)
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) { scene.copy(schemaVersion = 4, destination = Destination.JAPAN, questions = questions) }
+        assertEquals(noEnglishSafety, scene.copy(schemaVersion = 4, destination = Destination.AUSTRALIA, questions = questions).questions[0].safetyAfterAttempt)
+        questions[0] = questions[0].copy(safetyAfterAttempt = LocalizedText("", "安全", "Safe"))
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) { scene.copy(schemaVersion = 4, questions = questions) }
+        questions[0] = questions[0].copy(safetyAfterAttempt = null)
         val noEnglish = action.copy(action = LocalizedText("動作", "动作"))
         questions[0] = questions[0].copy(response = noEnglish)
         org.junit.Assert.assertThrows(IllegalArgumentException::class.java) { scene.copy(schemaVersion = 4, destination = Destination.JAPAN, questions = questions) }

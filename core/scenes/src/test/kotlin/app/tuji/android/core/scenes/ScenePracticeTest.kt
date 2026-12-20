@@ -208,6 +208,43 @@ class ScenePracticeTest {
         assertEquals(setOf(SceneId("s")), SceneProgressStore(dir).apply { use("acct") }.book.value.finishedScenes)
     }
 
+    @Test fun `safety guidance appears on a valid attempt and resets on next question`() {
+        val safety = LocalizedText("保持安全", "保持安全", "Stay safe")
+        val questions = scene.questions.toMutableList()
+        questions[0] = questions[0].copy(safetyAfterAttempt = safety)
+        val withSafety = scene.copy(schemaVersion = 4, questions = questions)
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) { scene.copy(questions = questions) }
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) { scene.copy(schemaVersion = 5, questions = questions) }
+        val session = ScenePracticeSession(withSafety, store(), today = { nov8 })
+        assertEquals(null, session.safetyAfterAttempt)
+        session.answer("not-a-choice")
+        assertEquals(null, session.safetyAfterAttempt)
+        session.answer("b")
+        assertTrue((session.phase.value as ScenePracticeSession.Phase.Practising).question is ScenePracticeSession.QuestionPhase.AnsweredWrong)
+        assertEquals(safety, session.safetyAfterAttempt)
+        session.answer("a")
+        assertEquals(safety, session.safetyAfterAttempt)
+        org.junit.Assert.assertFalse(((session.phase.value as ScenePracticeSession.Phase.Practising).question as ScenePracticeSession.QuestionPhase.Revealed).firstTry)
+        session.next()
+        assertEquals(null, session.safetyAfterAttempt)
+        val correctFirst = ScenePracticeSession(withSafety, store(), today = { nov8 })
+        correctFirst.answer("a")
+        assertEquals(safety, correctFirst.safetyAfterAttempt)
+    }
+
+    @Test fun `safety is visible when progress cannot be saved`() {
+        val safety = LocalizedText("注意安全", "注意安全", "Stay safe")
+        val questions = scene.questions.toMutableList()
+        questions[0] = questions[0].copy(safetyAfterAttempt = safety)
+        val logs = mutableListOf<String>()
+        val directoryIsAFile = Files.createTempFile("scene-unwritable-directory", ".tmp").toFile()
+        val failingStore = SceneProgressStore(directoryIsAFile, log = { logs.add(it) }).apply { use("acct") }
+        val session = ScenePracticeSession(scene.copy(schemaVersion = 4, questions = questions), failingStore, today = { nov8 })
+        session.answer("a")
+        assertEquals(safety, session.safetyAfterAttempt)
+        assertTrue(logs.any { it.contains("not saved") })
+    }
+
     @Test fun `reaching the done page marks the scene finished`() {
         val store = store()
         val session = ScenePracticeSession(scene, store, today = { nov8 })

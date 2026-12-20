@@ -89,12 +89,17 @@ data class PracticeScene(
 ) {
     init {
         if (schemaVersion == 3) require(questions.all { it.response.action == null }) { "schema 3 does not support action responses" }
+        if (schemaVersion != 4) require(questions.all { it.safetyAfterAttempt == null }) { "safetyAfterAttempt requires schema 4" }
         if (schemaVersion == 4) require(questions.all { q ->
             val response = q.response
             if (response.action != null) response.text.isEmpty() && response.clip == null && response.action.all.all { it.isNotBlank() } &&
                 (destination != Destination.JAPAN || !response.action.en.isNullOrBlank())
             else response.text.isNotBlank()
         }) { "schema 4 response must be nonempty text or a localized action" }
+        if (schemaVersion == 4) require(questions.all { q ->
+            q.safetyAfterAttempt?.let { text -> text.all.all { it.isNotBlank() } &&
+                (destination != Destination.JAPAN || !text.en.isNullOrBlank()) } ?: true
+        }) { "schema 4 safetyAfterAttempt must be localized and nonempty" }
     }
 
     fun stageStep(question: SceneQuestionId): StageStep? = stage?.steps?.get(question.raw)
@@ -126,6 +131,8 @@ data class SceneQuestion(
     val response: SceneResponse,
     val explanation: LocalizedText,
     val wordIds: List<String>,
+    /** Safety guidance shown only after an actual answer attempt. */
+    val safetyAfterAttempt: LocalizedText? = null,
 ) {
     @Serializable
     enum class Kind {
