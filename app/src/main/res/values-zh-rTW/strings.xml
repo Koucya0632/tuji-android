@@ -1308,6 +1308,8 @@
     <string name="scene_you_can_say">你可以回</string>
     <string name="scene_see_result">看結果</string>
     <string name="scene_pending_skipped_summary">本次練習結束，先前略過的題目尚未完成。</string>
+    <string name="scene_choice_incorrect_state">答錯</string>
+    <string name="scene_choice_correct_state">正確</string>
     <string name="scene_next">下一句</string>
     <string name="scene_try_again">這不是這次想要的。再試一次。</string>
     <string name="scene_finished">%1$s練完了</string>

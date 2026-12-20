@@ -125,7 +125,7 @@ data class PracticeScene(
                 q.choices.map { it.id }.all { it.isNotBlank() } &&
                 q.choices.map { it.id }.distinct().size == q.choices.size &&
                 q.choices.count { it.correct } == 1 &&
-                q.choices.all { it.text.zhHant.isNotBlank() && it.text.zhHans.isNotBlank() &&
+                q.choices.all { it.text.all.all { value -> value.isNotBlank() } &&
                     (destination != Destination.JAPAN || !it.text.en.isNullOrBlank()) } &&
                 screen.choiceOrder?.let { order -> order.size == q.choices.size && order.distinct().size == order.size &&
                     order.toSet() == q.choices.map { it.id }.toSet() } == true

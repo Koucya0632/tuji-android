@@ -49,6 +49,21 @@ class ReadOnlyScreenTest {
         assertThrows(IllegalArgumentException::class.java) { scene(json(interaction = "null")) }
     }
 
+    @Test fun `every provided locale is nonblank and Japan requires English`() {
+        val base = json()
+        assertNotNull(scene(base))
+        assertThrows(IllegalArgumentException::class.java) {
+            scene(base.replace("\"zh-Hans\":\"感应卡\"", "\"zh-Hans\":\"感应卡\",\"en\":\"  \""))
+        }
+        assertNotNull(scene(base.replace("\"zh-Hans\":\"感应卡\"", "\"zh-Hans\":\"感应卡\",\"en\":null")))
+        assertThrows(IllegalArgumentException::class.java) { scene(base.replace("\"australia\"", "\"japan\"")) }
+        val japan = base.replace("\"australia\"", "\"japan\"")
+            .replace("\"zh-Hans\":\"感应卡\"", "\"zh-Hans\":\"感应卡\",\"en\":\"Tap card\"")
+            .replace("\"zh-Hans\":\"现金\"", "\"zh-Hans\":\"现金\",\"en\":\"Cash\"")
+            .replace("\"zh-Hans\":\"取消\"", "\"zh-Hans\":\"取消\",\"en\":\"Cancel\"")
+        assertNotNull(scene(japan))
+    }
+
     @Test fun `read-only cannot be combined with a stage machine`() {
         val base = scene(json())
         val stage = SceneStage(emptyList(), mapOf("readonly.q1" to StageStep("background", machine = StageMachine(MachineKind.Payment))))

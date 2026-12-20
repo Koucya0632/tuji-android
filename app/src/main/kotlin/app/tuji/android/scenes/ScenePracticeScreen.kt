@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
@@ -358,15 +359,21 @@ internal fun StagedQuestion(
                                 if (question.beforeQuestion == null && screen.interaction == null) Text(question.goal.resolved(language), style = TujiType.bodySm, color = TujiColor.Ink2)
                                 ScreenMockView(screen, tried, if (revealed) question.correctChoice?.id else null,
                                     if (screen.interaction == null) ({ id -> session.answer(attempt, id) }) else null)
-                                if (screen.interaction == app.tuji.android.core.scenes.ScreenMock.Interaction.ReadOnly && !revealed) {
+                                if (screen.interaction == app.tuji.android.core.scenes.ScreenMock.Interaction.ReadOnly) {
+                                    val incorrectState = stringResource(R.string.scene_choice_incorrect_state)
+                                    val correctState = stringResource(R.string.scene_choice_correct_state)
                                     screen.choiceOrder.orEmpty().forEach { id ->
                                         val choice = requireNotNull(question.choices.firstOrNull { it.id == id })
-                                        val missed = id in tried
-                                        Text(choice.text.resolved(language), style = TujiType.bodyStrong,
-                                            color = if (missed) TujiColor.Ink3 else TujiColor.Ink,
-                                            modifier = Modifier.fillMaxWidth().background(TujiColor.Paper2)
-                                                .border(3.dp, if (missed) TujiColor.Alert else TujiColor.Paper2)
-                                                .tujiClickable(enabled = !missed) { session.answer(attempt, id) }.padding(TujiSpace.S3))
+                                        if (!revealed || choice.correct) {
+                                            val missed = id in tried
+                                            Text(choice.text.resolved(language), style = TujiType.bodyStrong,
+                                                color = if (revealed) TujiColor.Paper else if (missed) TujiColor.Ink3 else TujiColor.Ink,
+                                                modifier = Modifier.fillMaxWidth().background(if (revealed) TujiColor.Ink else TujiColor.Paper2)
+                                                    .border(3.dp, if (revealed) TujiColor.Accumulation else if (missed) TujiColor.Alert else TujiColor.Paper2)
+                                                    .tujiClickable(enabled = !missed && !revealed) { session.answer(attempt, id) }
+                                                    .semantics { if (revealed) stateDescription = correctState else if (missed) stateDescription = incorrectState }
+                                                    .padding(TujiSpace.S3))
+                                        }
                                     }
                                 }
                             }

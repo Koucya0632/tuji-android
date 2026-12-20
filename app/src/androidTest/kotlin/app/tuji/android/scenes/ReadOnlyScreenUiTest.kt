@@ -3,6 +3,8 @@ package app.tuji.android.scenes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.*
 import androidx.compose.ui.test.*
+import androidx.compose.ui.semantics.SemanticsProperties
+import app.tuji.android.R
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import app.tuji.android.core.design.TujiTheme
@@ -55,6 +57,7 @@ class ReadOnlyScreenUiTest {
         rule.onNodeWithText(if(lastReview) "Tap to enter" else if(review) "Tap card" else "Tap on").assertIsDisplayed()
         rule.onNodeWithTag("scene-skip-question").assertDoesNotExist()
         rule.onNodeWithText("GOAL SECRET").assertDoesNotExist()
+        rule.onNodeWithText(a).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription))
         val ay=rule.onNodeWithText(a).fetchSemanticsNode().boundsInRoot.top
         val by=rule.onNodeWithText(b).fetchSemanticsNode().boundsInRoot.top
         val cy=rule.onNodeWithText("取消").fetchSemanticsNode().boundsInRoot.top
@@ -62,8 +65,13 @@ class ReadOnlyScreenUiTest {
         rule.onNodeWithText(b).performScrollTo().performClick()
         rule.onNodeWithTag("scene-safety-guidance").assertIsDisplayed()
         rule.onNodeWithText("GOAL SECRET").assertDoesNotExist()
-        rule.onNodeWithText(a).performScrollTo().performClick()
+        rule.onNodeWithText(b).assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, context.getString(R.string.scene_choice_incorrect_state)))
+        rule.onNodeWithText(a).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription)).performScrollTo().performClick()
         rule.runOnIdle { assertTrue((session.phase.value as ScenePracticeSession.Phase.Practising).question is ScenePracticeSession.QuestionPhase.Revealed) }
+        rule.onNodeWithText(a).performScrollTo().assertIsDisplayed().assertIsNotEnabled()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, context.getString(R.string.scene_choice_correct_state)))
+        rule.onNodeWithText(b).assertDoesNotExist()
+        rule.onNodeWithText("取消").assertDoesNotExist()
         rule.runOnIdle { session.next(session.currentAttempt) }
         rule.onNodeWithTag("scene-safety-guidance").assertDoesNotExist()
         rule.onNodeWithText("GOAL SECRET").assertDoesNotExist()
