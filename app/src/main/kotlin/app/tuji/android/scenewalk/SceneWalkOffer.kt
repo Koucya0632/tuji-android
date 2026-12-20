@@ -44,7 +44,7 @@ object SceneWalkOffer {
      * the server knows (customer, manager) cannot come from here.
      */
     private fun hasUnsupportedSpeaker(scene: PracticeScene): Boolean = scene.questions.any { question ->
-        question.phrasings.any { it.speaker == Phrasing.Speaker.Lifeguard || it.speaker == Phrasing.Speaker.Customer || it.speaker == Phrasing.Speaker.Manager }
+        question.phrasings.any { it.speaker == Phrasing.Speaker.Lifeguard || it.speaker == Phrasing.Speaker.Customer || it.speaker == Phrasing.Speaker.Manager || it.speaker == Phrasing.Speaker.Supervisor }
     }
 
     fun partner(scene: PracticeScene): WalkPartner? {
@@ -54,7 +54,7 @@ object SceneWalkOffer {
                 // The server sync includes only phrasings with text.
                 if (phrasing.spoken == null) continue
                 when (phrasing.speaker) {
-                    Phrasing.Speaker.Screen, Phrasing.Speaker.Register, Phrasing.Speaker.Lifeguard, Phrasing.Speaker.Customer, Phrasing.Speaker.Manager -> continue
+                    Phrasing.Speaker.Screen, Phrasing.Speaker.Register, Phrasing.Speaker.Lifeguard, Phrasing.Speaker.Customer, Phrasing.Speaker.Manager, Phrasing.Speaker.Supervisor -> continue
                     Phrasing.Speaker.Staff -> return WalkPartner.Staff
                     Phrasing.Speaker.Clerk -> return WalkPartner.Clerk
                 }

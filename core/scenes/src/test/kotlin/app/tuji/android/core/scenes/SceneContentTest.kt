@@ -99,7 +99,7 @@ class SceneContentTest {
         assertEquals(3..3, SceneShelf.SUPPORTED_SCHEMAS)
     }
 
-    @Test fun `manager is schema 4 only while supervisor remains unknown`() {
+    @Test fun `manager is schema 4 only while unknown speakers remain unknown`() {
         val raw = SceneFixture.sceneJson("manager-scene", schema = 4, destination = "japan")
             .replace("\"speaker\":\"clerk\"", "\"speaker\":\"manager\"")
         val question = SceneFixture.scene(raw).questions.single()
@@ -113,13 +113,36 @@ class SceneContentTest {
                 SceneFixture.scene(raw.replace("\"schemaVersion\":4", "\"schemaVersion\":$schema"))
             }
         }
-        for (unknown in listOf("supervisor", "unknown")) {
+        for (unknown in listOf("guest", "unknown")) {
             org.junit.Assert.assertThrows(SerializationException::class.java) {
                 SceneFixture.scene(raw.replace("\"speaker\":\"manager\"", "\"speaker\":\"$unknown\""))
             }
         }
         for (role in listOf("clerk", "staff", "register", "screen", "lifeguard", "customer")) {
             assertNotNull(SceneFixture.scene(raw.replace("\"speaker\":\"manager\"", "\"speaker\":\"$role\"")))
+        }
+        assertEquals(3..3, SceneShelf.SUPPORTED_SCHEMAS)
+    }
+
+    @Test fun `supervisor is schema 4 only and is not manager`() {
+        val raw = SceneFixture.sceneJson("supervisor-scene", schema = 4, destination = "australia")
+            .replace("\"speaker\":\"clerk\"", "\"speaker\":\"supervisor\"")
+        val q = SceneFixture.scene(raw).questions.single()
+        assertEquals(Phrasing.Speaker.Supervisor, q.firstPhrasing?.speaker)
+        assertEquals(Phrasing.Speaker.Supervisor, q.lookSpeaker)
+        val review = SceneFixture.scene(raw.replace("\"role\":\"first\"", "\"role\":\"review\""))
+        assertEquals(Phrasing.Speaker.Supervisor, review.questions.single().phrasings.single().speaker)
+        assertEquals(Phrasing.Speaker.Supervisor, review.questions.single().lookSpeaker)
+        for (schema in listOf(2, 3, 5)) {
+            org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+                SceneFixture.scene(raw.replace("\"schemaVersion\":4", "\"schemaVersion\":$schema"))
+            }
+        }
+        org.junit.Assert.assertThrows(SerializationException::class.java) {
+            SceneFixture.scene(raw.replace("\"speaker\":\"supervisor\"", "\"speaker\":\"unknown\""))
+        }
+        for (role in listOf("clerk", "staff", "register", "screen", "lifeguard", "customer", "manager")) {
+            assertNotNull(SceneFixture.scene(raw.replace("\"speaker\":\"supervisor\"", "\"speaker\":\"$role\"")))
         }
         assertEquals(3..3, SceneShelf.SUPPORTED_SCHEMAS)
     }

@@ -360,7 +360,7 @@ class SceneWalkModelTest {
 
     @Test fun `unsupported saved scenes cannot show or start again`() = runTest {
         val first = normalScene.questions.first()
-        val variants = listOf(Phrasing.Speaker.Customer, Phrasing.Speaker.Lifeguard, Phrasing.Speaker.Manager).map { speaker ->
+        val variants = listOf(Phrasing.Speaker.Customer, Phrasing.Speaker.Lifeguard, Phrasing.Speaker.Manager, Phrasing.Speaker.Supervisor).map { speaker ->
             val question = first.copy(phrasings = first.phrasings.map { it.copy(speaker = speaker) })
             normalScene.copy(schemaVersion = 4, questions = listOf(question))
         } + normalScene.copy(schemaVersion = 5) + normalScene.copy(destination = app.tuji.android.core.model.Destination.AUSTRALIA) +
@@ -380,6 +380,26 @@ class SceneWalkModelTest {
         val first = normalScene.questions.first()
         val manager = first.copy(phrasings = first.phrasings.map { it.copy(speaker = Phrasing.Speaker.Manager) })
         val mixed = normalScene.copy(schemaVersion = 4, questions = listOf(first, manager))
+        val direct = model { mixed }
+        direct.load(); runCurrent()
+        assertEquals(Phase.Failed(Failure.SceneUnavailable), direct.now.phase)
+        assertNull(direct.now.state)
+        assertTrue(fake.starts.isEmpty())
+        var resolved = normalScene
+        val saved = model(SceneWalkOpen.Saved("walk-1")) { resolved }
+        saved.load(); runCurrent(); saved.end()
+        resolved = mixed
+        saved.walkAgain(); runCurrent()
+        assertEquals(Phase.Failed(Failure.SceneUnavailable), saved.now.phase)
+        assertNull(saved.now.state)
+        assertTrue(fake.starts.isEmpty())
+    }
+
+    @Test fun `supervisor scene fails direct and again even when mixed with ordinary speakers`() = runTest {
+        val first = normalScene.questions.first()
+        val next = normalScene.questions[1]
+        val supervisor = next.copy(phrasings = next.phrasings.map { it.copy(speaker = Phrasing.Speaker.Supervisor) })
+        val mixed = normalScene.copy(schemaVersion = 4, questions = listOf(first, supervisor))
         val direct = model { mixed }
         direct.load(); runCurrent()
         assertEquals(Phase.Failed(Failure.SceneUnavailable), direct.now.phase)
