@@ -118,6 +118,18 @@ class SceneWalkOfferTest {
         val lifeguard = question.copy(phrasings = question.phrasings.map { it.copy(speaker = Phrasing.Speaker.Lifeguard) })
         val future = konbini.copy(schemaVersion = 4, questions = listOf(lifeguard))
         assertFalse(can(entry(available = 50), future))
+        assertEquals(null, SceneWalkOffer.partner(future))
+    }
+
+    @Test fun `customer cannot be offered or mapped as a walk partner`() {
+        val question = konbini.questions.single()
+        val customer = question.copy(phrasings = question.phrasings.map { it.copy(speaker = Phrasing.Speaker.Customer) })
+        val future = konbini.copy(schemaVersion = 4, questions = listOf(customer))
+        assertFalse(can(entry(available = 50), future))
+        assertEquals(null, SceneWalkOffer.partner(future))
+        val mixed = konbini.copy(schemaVersion = 4, questions = listOf(question, customer))
+        assertFalse(can(entry(available = 50), mixed))
+        assertEquals(null, SceneWalkOffer.partner(mixed))
     }
 
     @Test fun `only a lifetime purchase counts as lifetime`() {
@@ -134,6 +146,14 @@ class SceneWalkOfferTest {
             speakers = listOf(Phrasing.Speaker.Screen, Phrasing.Speaker.Register, Phrasing.Speaker.Staff, Phrasing.Speaker.Clerk),
         )
         assertEquals(WalkPartner.Staff, SceneWalkOffer.partner(post))
+    }
+
+    @Test fun `silent phrasing is excluded from partner just like server sync`() {
+        val question = konbini.questions.single()
+        val first = question.phrasings.first().copy(speaker = Phrasing.Speaker.Staff, spoken = null)
+        val spoken = question.phrasings.last().copy(speaker = Phrasing.Speaker.Clerk)
+        val sample = konbini.copy(questions = listOf(question.copy(phrasings = listOf(first, spoken))))
+        assertEquals(WalkPartner.Clerk, SceneWalkOffer.partner(sample))
     }
 
     @Test fun `detail keeps the price on one line`() {

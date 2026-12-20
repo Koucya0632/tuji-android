@@ -9,6 +9,8 @@ import app.tuji.android.core.model.SceneWalkState
 import app.tuji.android.core.model.TargetLanguage
 import app.tuji.android.core.model.WalkSupport
 import app.tuji.android.core.model.WordSpeaking
+import app.tuji.android.core.scenes.PracticeScene
+import app.tuji.android.core.scenes.SceneId
 import app.tuji.android.core.network.ApiError
 import app.tuji.android.core.network.SceneWalking
 import kotlinx.coroutines.CancellationException
@@ -52,8 +54,7 @@ class SceneWalkModel(
     private val scope: CoroutineScope,
     private val makeRequestId: () -> String = { UUID.randomUUID().toString().lowercase() },
     private val pollIntervalMillis: Long = 2_000,
-    /** The app's copy of the 場面. The server walks its own copy and only records this. */
-    private val sceneRevision: Int = 1,
+    private val resolveScene: suspend (SceneId) -> PracticeScene? = { null },
     /** The walk offer's kept balance is behind: `AssistantCaches.sceneWalkOffer.balanceChanged`. */
     private val balanceChanged: () -> Unit = {},
 ) {
@@ -106,6 +107,7 @@ class SceneWalkModel(
 
     data class Ui(
         val phase: Phase = Phase.Idle,
+        val scene: PracticeScene? = null,
         val state: SceneWalkState? = null,
         val outgoing: Outgoing? = null,
         /** What the person leaned on for Moira's current line. */
@@ -158,6 +160,24 @@ class SceneWalkModel(
     private var dictationBase: String? = null
     /** The screen is gone: nothing is read out and nothing is waited for. */
     private var left = false
+    private var pinnedSceneId: SceneId? = null
+
+    private suspend fun ensureScene(id: SceneId): PracticeScene? {
+        if (left) return null
+        if (pinnedSceneId != null && pinnedSceneId != id) return null
+        val scene = resolveScene(id) ?: return null
+        currentCoroutineContext().ensureActive()
+        if (!SceneWalkSceneResolver.accepts(scene, id)) return null
+        pinnedSceneId = id
+        return scene
+    }
+
+    private fun rejectScene() {
+        speakJob?.cancel(); speakJob = null
+        pollJob?.cancel(); pollJob = null
+        speaker.stop()
+        update { it.copy(phase = Phase.Failed(Failure.SceneUnavailable), state = null, scene = null, outgoing = null) }
+    }
 
     // MARK: - 進入
 
@@ -175,12 +195,23 @@ class SceneWalkModel(
             work(null) {
                 try {
                     val state = when (val open = open) {
-                        is SceneWalkOpen.Scene ->
-                            repository.start(makeRequestId(), uiLanguage(), open.sceneId, sceneRevision, open.entry, fresh = false)
-                        is SceneWalkOpen.Saved -> repository.read(open.walkId, uiLanguage())
+                        is SceneWalkOpen.Scene -> {
+                            val scene = ensureScene(SceneId(open.sceneId)) ?: run { rejectScene(); return@work }
+                            update { it.copy(scene = scene) }
+                            repository.start(makeRequestId(), uiLanguage(), open.sceneId, scene.revision, open.entry, fresh = false)
+                        }
+                        is SceneWalkOpen.Saved -> {
+                            val read = repository.read(open.walkId, uiLanguage())
+                            if (read.walk.id != open.walkId) {
+                                rejectScene(); return@work
+                            }
+                            val scene = ensureScene(SceneId(read.walk.sceneId)) ?: run { rejectScene(); return@work }
+                            update { it.copy(scene = scene) }
+                            read
+                        }
                     }
                     ensureActive()
-                    apply(state, switching = true)
+                    if (!apply(state, switching = true)) return@work
                     update { it.copy(phase = Phase.Ready) }
                 } catch (e: CancellationException) {
                     throw e
@@ -515,21 +546,25 @@ class SceneWalkModel(
 
     /** The recap's 再走一遍: a new walk on the same 場面, which ends any other. */
     suspend fun walkAgain() {
-        val sceneId = now.state?.walk?.sceneId ?: (open as? SceneWalkOpen.Scene)?.sceneId ?: return
-        if (now.work != null) return
-        cancelReply()
-        pollJob?.cancel()
-        dictationBase = null
-        update { it.copy(outgoing = null, draft = "") }
-        val requestId = againRequestId ?: makeRequestId().also { againRequestId = it }
+        val walk = now.state?.walk ?: return
+        val sceneId = walk.sceneId
+        if (left || now.phase != Phase.Ready || !now.isEnded || now.work != null) return
         work(Work.Starting) {
             try {
-                val state = repository.start(requestId, uiLanguage(), sceneId, sceneRevision, SceneWalkEntry.Again, fresh = true)
+                val scene = ensureScene(SceneId(sceneId)) ?: run { rejectScene(); return@work }
+                if (now.phase != Phase.Ready || now.state?.walk?.id != walk.id || !now.isEnded) return@work
+                update { it.copy(scene = scene) }
+                cancelReply()
+                pollJob?.cancel()
+                dictationBase = null
+                update { it.copy(outgoing = null, draft = "") }
+                val requestId = againRequestId ?: makeRequestId().also { againRequestId = it }
+                val state = repository.start(requestId, uiLanguage(), sceneId, scene.revision, SceneWalkEntry.Again, fresh = true)
                 ensureActive()
-                againRequestId = null
                 // A walk without its opening yet has no line to clear these on.
                 update { it.copy(used = emptySet(), subtitlesShown = false, exampleShown = false) }
-                apply(state, switching = true)
+                if (!apply(state, switching = true)) return@work
+                againRequestId = null
                 update { it.copy(phase = Phase.Ready) }
             } catch (e: CancellationException) {
                 throw e
@@ -600,6 +635,13 @@ class SceneWalkModel(
      * line again. Only a load or 再走一遍 ([switching]) moves to another walk.
      */
     private fun apply(state: SceneWalkState, switching: Boolean = false): Boolean {
+        val scene = now.scene
+        if (scene == null || pinnedSceneId != SceneId(state.walk.sceneId) ||
+            !SceneWalkSceneResolver.accepts(scene, SceneId(state.walk.sceneId)) ||
+            SceneWalkOffer.partner(scene) != state.partner) {
+            rejectScene()
+            return false
+        }
         val shown = now.state
         if (shown != null) {
             if (shown.walk.id != state.walk.id && !switching) return false

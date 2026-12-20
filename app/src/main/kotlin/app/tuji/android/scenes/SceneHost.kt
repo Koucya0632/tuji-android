@@ -22,6 +22,7 @@ import app.tuji.android.core.scenes.canPractise
 import app.tuji.android.scenewalk.MoiraVoice
 import app.tuji.android.scenewalk.SceneWalkModel
 import app.tuji.android.scenewalk.SceneWalkScreen
+import app.tuji.android.scenewalk.SceneWalkSceneResolver
 import app.tuji.android.scenewalk.SceneWalkSlot
 
 /** 場面練習's pages, and 走一遍. */
@@ -89,9 +90,8 @@ fun SceneHost(route: SceneRoute, shell: ShellContext) {
         is SceneRoute.Walk -> {
             val app = shell.app
             val walkScope = rememberCoroutineScope()
-            val voice = remember(route) { MoiraVoice(app.speech.owned()) }
-            val model = remember(route) {
-                val opened = (route.open as? SceneWalkOpen.Scene)?.let { scenes.catalog.value.scene(SceneId(it.sceneId)) }
+            val voice = remember(route, shell.ownerId, shell.sceneMember) { MoiraVoice(app.speech.owned()) }
+            val model = remember(route, shell.ownerId, shell.sceneMember) {
                 SceneWalkModel(
                     open = route.open,
                     repository = app.sceneWalk,
@@ -99,13 +99,14 @@ fun SceneHost(route: SceneRoute, shell: ShellContext) {
                     // Read at call time, not captured: the interface language can change under an open page.
                     uiLanguage = { app.settingsStore.current.value.language.wire },
                     scope = walkScope,
-                    sceneRevision = opened?.revision ?: 1,
+                    resolveScene = { id -> SceneWalkSceneResolver.resolve(id, scenes.catalog,
+                        request = { scenes.library.open(it, shell.sceneMember) },
+                        allowed = { it.canPractise(shell.sceneMember) }) },
                     // Points went: every kept 助手 balance is behind, the walk rows' included.
                     balanceChanged = app.assistantCaches::balanceChanged,
                 )
             }
-            val catalog by scenes.catalog.collectAsState()
-            SceneWalkScreen(model, voice, catalog, shell.uiLanguage, onClose = page::pop, onSceneMissing = { scenes.library.open(it, shell.sceneMember) })
+            SceneWalkScreen(model, voice, shell.uiLanguage, onClose = page::pop)
         }
     }
 }

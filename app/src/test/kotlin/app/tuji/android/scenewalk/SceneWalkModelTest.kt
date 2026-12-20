@@ -21,6 +21,14 @@ import app.tuji.android.core.model.WalkSupport
 import app.tuji.android.core.model.WordSpeaking
 import app.tuji.android.core.network.ApiError
 import app.tuji.android.core.network.SceneWalking
+import app.tuji.android.core.scenes.SceneCatalog
+import app.tuji.android.core.scenes.SceneId
+import app.tuji.android.core.scenes.PracticeScene
+import app.tuji.android.core.scenes.Phrasing
+import app.tuji.android.core.scenes.SceneMedia
+import app.tuji.android.core.scenes.SceneMediaFile
+import kotlinx.coroutines.flow.MutableStateFlow
+import java.io.File
 import app.tuji.android.scenewalk.SceneWalkModel.Failure
 import app.tuji.android.scenewalk.SceneWalkModel.Outgoing
 import app.tuji.android.scenewalk.SceneWalkModel.Phase
@@ -233,7 +241,12 @@ class SceneWalkModelTest {
     private val speech = SpeechLog()
     private var balanceChanges = 0
 
-    private fun TestScope.model(open: SceneWalkOpen = SceneWalkOpen.Scene(KONBINI, SceneWalkEntry.Done)): SceneWalkModel {
+    private val normalScene: PracticeScene by lazy {
+        SceneCatalog.decode(SceneId(KONBINI)) { file -> File("src/main/assets/scenes", file).readText() }
+    }
+
+    private fun TestScope.model(open: SceneWalkOpen = SceneWalkOpen.Scene(KONBINI, SceneWalkEntry.Done),
+        resolver: suspend (SceneId) -> PracticeScene? = { id -> normalScene.takeIf { it.id == id } }): SceneWalkModel {
         var ids = 0
         return SceneWalkModel(
             open = open,
@@ -243,6 +256,7 @@ class SceneWalkModelTest {
             scope = this,
             makeRequestId = { "request-${++ids}" },
             pollIntervalMillis = POLL,
+            resolveScene = resolver,
             balanceChanged = { balanceChanges++ },
         )
     }
@@ -255,6 +269,185 @@ class SceneWalkModelTest {
     private val SceneWalkModel.now get() = ui.value
 
     // MARK: - 進入
+
+    @Test fun `saved walk is read then validated before showing or speaking`() = runTest {
+        val m = model(SceneWalkOpen.Saved("walk-1"))
+        m.load(); runCurrent()
+        assertEquals(1, fake.reads)
+        assertTrue(fake.starts.isEmpty())
+        assertEquals(Phase.Ready, m.now.phase)
+        assertEquals(normalScene.id, m.now.scene?.id)
+        assertEquals("a1", m.now.latestTurn?.id)
+    }
+
+    @Test fun `saved response with a different walk id is rejected`() = runTest {
+        fake.state = fake.state.copy(walk = fake.state.walk.copy(id = "other-walk"))
+        val m = model(SceneWalkOpen.Saved("walk-1"))
+        m.load(); runCurrent()
+        assertEquals(Phase.Failed(Failure.SceneUnavailable), m.now.phase)
+        assertNull(m.now.state)
+        assertTrue(fake.starts.isEmpty())
+        assertTrue(speech.plays.isEmpty())
+    }
+
+    @Test fun `different server partner is rejected for saved direct and refresh`() = runTest {
+        fake.state = fake.state.copy(partner = WalkPartner.Manager)
+        val saved = model(SceneWalkOpen.Saved("walk-1"))
+        saved.load(); runCurrent()
+        assertEquals(Phase.Failed(Failure.SceneUnavailable), saved.now.phase)
+        assertNull(saved.now.state)
+        assertTrue(fake.starts.isEmpty())
+        assertTrue(speech.plays.isEmpty())
+
+        val direct = model()
+        direct.load(); runCurrent()
+        assertEquals(Phase.Failed(Failure.SceneUnavailable), direct.now.phase)
+        assertNull(direct.now.state)
+        assertTrue(speech.plays.isEmpty())
+
+        fake.state = fake.state.copy(partner = WalkPartner.Clerk)
+        val live = model(SceneWalkOpen.Saved("walk-1"))
+        live.load(); runCurrent()
+        assertEquals(Phase.Ready, live.now.phase)
+        val spoken = speech.plays.size
+        fake.queuedReads.add(fake.state.copy(partner = WalkPartner.Manager))
+        live.refresh(); runCurrent()
+        assertEquals(Phase.Failed(Failure.SceneUnavailable), live.now.phase)
+        assertNull(live.now.state)
+        assertEquals(spoken, speech.plays.size)
+    }
+
+    @Test fun `matching staff partner remains available`() = runTest {
+        val staffScene = normalScene.copy(questions = normalScene.questions.map { q ->
+            q.copy(phrasings = q.phrasings.map { it.copy(speaker = if (it.speaker == Phrasing.Speaker.Clerk) Phrasing.Speaker.Staff else it.speaker) })
+        })
+        assertEquals(WalkPartner.Staff, SceneWalkOffer.partner(staffScene))
+        fake.state = fake.state.copy(partner = WalkPartner.Staff)
+        val m = model(SceneWalkOpen.Saved("walk-1")) { staffScene }
+        m.load(); runCurrent()
+        assertEquals(Phase.Ready, m.now.phase)
+        assertEquals(WalkPartner.Staff, m.now.state?.partner)
+    }
+
+    @Test fun `saved walk waits for catalog arrival before showing and can retry`() = runTest {
+        val catalog = MutableStateFlow(SceneCatalog.empty)
+        var requests = 0
+        val m = model(SceneWalkOpen.Saved("walk-1")) { id ->
+            SceneWalkSceneResolver.resolve(id, catalog, request = { requests++ }, allowed = { true }, timeoutMillis = 100)
+        }
+        val loading = launch { m.load() }
+        runCurrent()
+        assertEquals(1, fake.reads)
+        assertNull(m.now.state)
+        assertTrue(speech.plays.isEmpty())
+        assertEquals(1, requests)
+        catalog.value = SceneCatalog.of(listOf(normalScene))
+        runCurrent(); loading.join()
+        assertEquals(Phase.Ready, m.now.phase)
+        assertEquals(normalScene.id, m.now.scene?.id)
+        assertTrue(fake.starts.isEmpty())
+
+        val empty = MutableStateFlow(SceneCatalog.empty)
+        val retry = model(SceneWalkOpen.Saved("walk-1")) { id ->
+            SceneWalkSceneResolver.resolve(id, empty, request = {}, allowed = { true }, timeoutMillis = 100)
+        }
+        retry.load()
+        assertEquals(Phase.Failed(Failure.SceneUnavailable), retry.now.phase)
+        empty.value = SceneCatalog.of(listOf(normalScene))
+        retry.load()
+        assertEquals(Phase.Ready, retry.now.phase)
+    }
+
+    @Test fun `unsupported saved scenes cannot show or start again`() = runTest {
+        val first = normalScene.questions.first()
+        val variants = listOf(Phrasing.Speaker.Customer, Phrasing.Speaker.Lifeguard).map { speaker ->
+            val question = first.copy(phrasings = first.phrasings.map { it.copy(speaker = speaker) })
+            normalScene.copy(schemaVersion = 4, questions = listOf(question))
+        } + normalScene.copy(schemaVersion = 5) + normalScene.copy(destination = app.tuji.android.core.model.Destination.AUSTRALIA) +
+            normalScene.copy(media = SceneMedia(missing = listOf(SceneMediaFile("x.mp3", "a".repeat(64) + ".mp3", 1))))
+        for (scene in variants) {
+            val m = model(SceneWalkOpen.Saved("walk-1")) { scene }
+            m.load(); runCurrent()
+            assertEquals(Phase.Failed(Failure.SceneUnavailable), m.now.phase)
+            assertNull(m.now.state)
+            m.walkAgain()
+            assertTrue(fake.starts.isEmpty())
+        }
+        assertTrue(speech.plays.isEmpty())
+    }
+
+    @Test fun `unknown speaker fails decoding and missing direct entry never starts backend`() = runTest {
+        val asset = File("src/main/assets/scenes/$KONBINI.json").readText()
+        org.junit.Assert.assertThrows(Exception::class.java) {
+            SceneCatalog.decode(SceneId(KONBINI)) { asset.replaceFirst("\"speaker\": \"clerk\"", "\"speaker\": \"unknown\"") }
+        }
+        val m = model(resolver = { null })
+        m.load()
+        assertEquals(Phase.Failed(Failure.SceneUnavailable), m.now.phase)
+        assertTrue(fake.starts.isEmpty())
+    }
+
+    @Test fun `changed scene from server is rejected and again revalidates`() = runTest {
+        var allowed = true
+        val m = model(SceneWalkOpen.Saved("walk-1")) { if (allowed) normalScene else null }
+        m.load(); runCurrent()
+        m.end()
+        allowed = false
+        m.walkAgain()
+        assertTrue(fake.starts.isEmpty())
+        assertEquals(Phase.Failed(Failure.SceneUnavailable), m.now.phase)
+        assertNull(m.now.state)
+
+        val valid = model(SceneWalkOpen.Saved("walk-1"))
+        valid.load(); runCurrent()
+        fake.queuedReads.add(fake.state.copy(walk = fake.state.walk.copy(sceneId = "different-scene")))
+        valid.refresh()
+        assertEquals(Phase.Failed(Failure.SceneUnavailable), valid.now.phase)
+        assertNull(valid.now.state)
+        valid.walkAgain()
+        assertTrue(fake.starts.isEmpty())
+    }
+
+    @Test fun `entry and again reject a changed scene returned from start`() = runTest {
+        fake.state = fake.state.copy(walk = fake.state.walk.copy(sceneId = "wrong-scene"))
+        val direct = model()
+        direct.load(); runCurrent()
+        assertEquals(1, fake.starts.size)
+        assertEquals(Phase.Failed(Failure.SceneUnavailable), direct.now.phase)
+        assertNull(direct.now.state)
+        assertTrue(speech.plays.isEmpty())
+
+        fake.state = walkState(listOf(ai("a1", "line")))
+        val saved = model(SceneWalkOpen.Saved("walk-1"))
+        saved.load(); runCurrent()
+        saved.end()
+        val spokenBefore = speech.plays.size
+        fake.state = fake.state.copy(walk = fake.state.walk.copy(id = "walk-other", sceneId = "wrong-scene"))
+        saved.walkAgain(); runCurrent()
+        assertEquals(Phase.Failed(Failure.SceneUnavailable), saved.now.phase)
+        assertNull(saved.now.state)
+        assertEquals(spokenBefore, speech.plays.size)
+    }
+
+    @Test fun `again does not start if state becomes invalid while resolver waits`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        var calls = 0
+        val m = model(SceneWalkOpen.Saved("walk-1")) {
+            calls++
+            if (calls > 1) gate.await()
+            normalScene
+        }
+        m.load(); runCurrent(); m.end()
+        val again = launch { m.walkAgain() }
+        runCurrent()
+        fake.queuedReads.add(fake.state.copy(walk = fake.state.walk.copy(sceneId = "changed")))
+        m.refresh()
+        assertEquals(Phase.Failed(Failure.SceneUnavailable), m.now.phase)
+        gate.complete(Unit); again.join(); runCurrent()
+        assertTrue(fake.starts.isEmpty())
+        assertNull(m.now.state)
+        assertNull(m.now.scene)
+    }
 
     @Test fun `load from an entry resumes instead of starting fresh`() = runTest {
         val model = model(SceneWalkOpen.Scene(KONBINI, SceneWalkEntry.Done))

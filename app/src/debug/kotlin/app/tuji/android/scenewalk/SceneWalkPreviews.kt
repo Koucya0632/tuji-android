@@ -28,6 +28,7 @@ import app.tuji.android.core.model.UiLanguage
 import app.tuji.android.core.model.WalkPartner
 import app.tuji.android.core.model.WalkSupport
 import app.tuji.android.core.model.WordSpeaking
+import app.tuji.android.core.scenes.SceneCatalog
 import app.tuji.android.core.network.ApiError
 import app.tuji.android.core.network.SceneWalking
 import kotlinx.coroutines.CoroutineScope
@@ -59,7 +60,7 @@ internal enum class SceneWalkPreview(val wire: String) {
      * A walk on the bundled café 場面, loaded and put in this state. Moira stays
      * quiet. Its work runs unconfined, so the state is there when this returns.
      */
-    fun makeModel(speaker: WordSpeaking): SceneWalkModel {
+    fun makeModel(speaker: WordSpeaking, catalog: SceneCatalog): SceneWalkModel {
         val repository = PreviewWalks(
             state = when (this) {
                 Opening -> PreviewWalks.opening
@@ -75,6 +76,7 @@ internal enum class SceneWalkPreview(val wire: String) {
             speaker = speaker,
             uiLanguage = { "zh-Hant" },
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
+            resolveScene = { catalog.scene(it) },
         )
         runBlocking { model.load() }
         when (this) {
@@ -97,9 +99,9 @@ internal enum class SceneWalkPreview(val wire: String) {
 @Composable
 internal fun SceneWalkPreviewHost(preview: SceneWalkPreview, onClose: () -> Unit = {}) {
     val voice = remember { MoiraVoice(PreviewSilence) }
-    val model = remember(preview) { preview.makeModel(voice) }
     val catalog by (LocalContext.current.applicationContext as TujiApplication).scenes.catalog.collectAsState()
-    SceneWalkScreen(model, voice, catalog, UiLanguage.ZhHant, onClose)
+    val model = remember(preview, catalog) { preview.makeModel(voice, catalog) }
+    SceneWalkScreen(model, voice, UiLanguage.ZhHant, onClose)
 }
 
 @Preview(name = "開場", heightDp = 860)

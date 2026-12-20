@@ -21,6 +21,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.platform.app.InstrumentationRegistry
 import app.tuji.android.core.model.Destination
+import app.tuji.android.R
 import app.tuji.android.core.model.UiLanguage
 import app.tuji.android.core.design.TujiTheme
 import app.tuji.android.core.scenes.*
@@ -204,5 +205,24 @@ class BeforeQuestionFlowTest {
         rule.onNodeWithText("いいえ").performScrollTo().performClick()
         rule.runOnIdle { assertEquals(true, (session.phase.value as ScenePracticeSession.Phase.Practising).question is ScenePracticeSession.QuestionPhase.AnsweredWrong) }
         rule.onNodeWithText("LEGACY MACHINE GOAL").performScrollTo().assertIsDisplayed()
+    }
+
+    private fun customerQuestion(): SceneQuestion {
+        val q = question("customer", SceneQuestion.Kind.Listening, true, "Customer context")
+        return q.copy(phrasings = q.phrasings.map { it.copy(speaker = Phrasing.Speaker.Customer) })
+    }
+
+    @Test fun customerFirstPracticeUsesCustomerLabel() {
+        val session = render(scene(listOf(customerQuestion())))
+        assertEquals(PracticeMode.First, session.steps.single().mode)
+        rule.onNodeWithTag("scene-confirm-context").performClick()
+        rule.onNodeWithText(context.getString(R.string.scene_speaker_customer)).assertIsDisplayed()
+    }
+
+    @Test fun customerReviewUsesCustomerLabel() {
+        val session = render(scene(listOf(customerQuestion())), review = true)
+        assertEquals(PracticeMode.Review, session.steps.single().mode)
+        rule.onNodeWithTag("scene-confirm-context").performClick()
+        rule.onNodeWithText(context.getString(R.string.scene_speaker_customer)).assertIsDisplayed()
     }
 }
