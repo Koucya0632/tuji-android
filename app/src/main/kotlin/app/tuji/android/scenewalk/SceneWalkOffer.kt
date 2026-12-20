@@ -44,7 +44,7 @@ object SceneWalkOffer {
      * the server knows (customer, manager) cannot come from here.
      */
     private fun hasUnsupportedSpeaker(scene: PracticeScene): Boolean = scene.questions.any { question ->
-        question.phrasings.any { it.speaker == Phrasing.Speaker.Lifeguard || it.speaker == Phrasing.Speaker.Customer || it.speaker == Phrasing.Speaker.Manager || it.speaker == Phrasing.Speaker.Supervisor || it.speaker == Phrasing.Speaker.Guest || it.speaker == Phrasing.Speaker.Tutor || it.speaker == Phrasing.Speaker.HeadTenant }
+        question.phrasings.any { it.speaker == Phrasing.Speaker.Lifeguard || it.speaker == Phrasing.Speaker.Customer || it.speaker == Phrasing.Speaker.Manager || it.speaker == Phrasing.Speaker.Supervisor || it.speaker == Phrasing.Speaker.Guest || it.speaker == Phrasing.Speaker.Tutor || it.speaker == Phrasing.Speaker.HeadTenant || it.speaker == Phrasing.Speaker.Coworker }
     }
 
     fun partner(scene: PracticeScene): WalkPartner? {
@@ -54,7 +54,7 @@ object SceneWalkOffer {
                 // The server sync includes only phrasings with text.
                 if (phrasing.spoken == null) continue
                 when (phrasing.speaker) {
-                    Phrasing.Speaker.Screen, Phrasing.Speaker.Register, Phrasing.Speaker.Lifeguard, Phrasing.Speaker.Customer, Phrasing.Speaker.Manager, Phrasing.Speaker.Supervisor, Phrasing.Speaker.Guest, Phrasing.Speaker.Tutor, Phrasing.Speaker.HeadTenant -> continue
+                    Phrasing.Speaker.Screen, Phrasing.Speaker.Register, Phrasing.Speaker.Lifeguard, Phrasing.Speaker.Customer, Phrasing.Speaker.Manager, Phrasing.Speaker.Supervisor, Phrasing.Speaker.Guest, Phrasing.Speaker.Tutor, Phrasing.Speaker.HeadTenant, Phrasing.Speaker.Coworker -> continue
                     Phrasing.Speaker.Staff -> return WalkPartner.Staff
                     Phrasing.Speaker.Clerk -> return WalkPartner.Clerk
                 }
