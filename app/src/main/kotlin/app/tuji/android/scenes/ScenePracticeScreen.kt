@@ -203,6 +203,7 @@ private fun StagedQuestion(
     val revealed = phase is QuestionPhase.Revealed
     val tried = (phase as? QuestionPhase.AnsweredWrong)?.tried.orEmpty()
     fun play(spoken: SpokenLine, rate: Float = 1f) {
+        if (!session.isCurrentAttempt(attempt)) return
         line = spoken
         scenes.play(spoken, scene, rate)
     }
@@ -250,11 +251,12 @@ private fun StagedQuestion(
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(TujiSpace.S2)) {
                             step.phrasing.spoken?.let { original -> ScenePill(stringResource(R.string.scene_replay), { play(original) }) }
                             if (!revealed) {
-                                ScenePill(stringResource(R.string.scene_say_again), { session.askAgain()?.let { play(it) } })
-                                shown?.let { ScenePill(stringResource(R.string.scene_slow), { session.noteHint(); play(it, 0.8f) }) }
+                                ScenePill(stringResource(R.string.scene_say_again), { session.askAgain(attempt)?.let { play(it) } })
+                                shown?.let { ScenePill(stringResource(R.string.scene_slow), { if (session.noteHint(attempt)) play(it, 0.8f) }) }
                                 ScenePill(stringResource(R.string.scene_subtitles), {
-                                    subtitles = !subtitles
-                                    if (subtitles) session.noteHint()
+                                    if (subtitles) {
+                                        if (session.isCurrentAttempt(attempt)) subtitles = false
+                                    } else if (session.noteHint(attempt)) subtitles = true
                                 }, pressed = subtitles)
                             }
                         }
@@ -310,8 +312,9 @@ private fun StagedQuestion(
                                 Text(speakerLabel(step.phrasing.speaker), style = TujiType.label, color = TujiColor.Ink2, modifier = Modifier.weight(1f))
                                 ScenePill(stringResource(R.string.scene_replay), { play(spoken) })
                                 ScenePill(stringResource(R.string.scene_subtitles), {
-                                    subtitles = !subtitles
-                                    if (subtitles) session.noteHint()
+                                    if (subtitles) {
+                                        if (session.isCurrentAttempt(attempt)) subtitles = false
+                                    } else if (session.noteHint(attempt)) subtitles = true
                                 }, pressed = subtitles || revealed)
                             }
                             if (subtitles || revealed) Text(spoken.text, style = TujiType.bodyStrong, color = TujiColor.Ink)
@@ -345,10 +348,10 @@ private fun StagedQuestion(
                     Row(Modifier.defaultMinSize(minHeight = 44.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TujiSpace.S2)) {
                         Text(stringResource(if (question.response.action == null) R.string.scene_you_can_say else R.string.scene_action), style = TujiType.label, color = TujiColor.Ink3)
                         Box(Modifier.weight(1f)) { if (question.response.action != null) Text(requireNotNull(question.response.action).resolved(language), style = TujiType.bodyStrong) else GlossedLine(question.response.text, scene.gloss(question.response.text), TujiType.bodyStrong) { glossed = it } }
-                        if (question.response.clip != null) ScenePlayButton(stringResource(R.string.scene_play_response), { scenes.play(question.response, scene) }, filled = false)
+                        if (question.response.clip != null) ScenePlayButton(stringResource(R.string.scene_play_response), { if (session.canPlayResponse(attempt)) scenes.play(question.response, scene) }, filled = false)
                     }
                     val last = session.position?.let { it.first == it.second } ?: true
-                    SceneCall(stringResource(if (last) R.string.scene_see_result else R.string.scene_next), { session.next() })
+                    SceneCall(stringResource(if (last) R.string.scene_see_result else R.string.scene_next), { session.next(attempt) })
                 }
             }
         }

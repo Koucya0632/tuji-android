@@ -160,9 +160,25 @@ class ScenePracticeSession(
 
     /** Slow playback or the subtitle on the 問句 on screen. A review answered with either is not understood. */
     @Synchronized
-    fun noteHint() {
-        store.withEpoch(ownerEpoch) { note { helped += it } }
-    }
+    fun isCurrentAttempt(token: Attempt): Boolean = store.withEpoch(ownerEpoch) {
+        active && token === attempt && _phase.value is Phase.Practising
+    } ?: false
+
+    /** Response playback is available only for this revealed question. */
+    @Synchronized
+    fun canPlayResponse(token: Attempt): Boolean = store.withEpoch(ownerEpoch) {
+        val phase = _phase.value as? Phase.Practising
+        active && token === attempt && phase?.question is QuestionPhase.Revealed
+    } ?: false
+
+    @Synchronized
+    fun noteHint(token: Attempt): Boolean = store.withEpoch(ownerEpoch) {
+        if (!active || token !== attempt) return@withEpoch false
+        val phase = _phase.value as? Phase.Practising ?: return@withEpoch false
+        if (phase.question is QuestionPhase.Revealed) return@withEpoch false
+        note { helped += it }
+        true
+    } ?: false
 
     /** Marks the 問句 on screen as hinted, unless it is already answered. */
     private fun note(also: (Int) -> Unit = {}) {
@@ -180,8 +196,10 @@ class ScenePracticeSession(
      * one already heard. Null when there is nothing else to say.
      */
     @Synchronized
-    fun askAgain(): SpokenLine? = store.withEpoch(ownerEpoch) {
-        if (!active) return@withEpoch null
+    fun askAgain(token: Attempt): SpokenLine? = store.withEpoch(ownerEpoch) {
+        if (!active || token !== attempt) return@withEpoch null
+        val phase = _phase.value as? Phase.Practising ?: return@withEpoch null
+        if (phase.question is QuestionPhase.Revealed) return@withEpoch null
         val step = currentStep ?: return@withEpoch null
         val question = currentQuestion ?: return@withEpoch null
         val heard = store.book.value.progress(question.id).usedPhrasingIds + step.phrasing.id
@@ -226,9 +244,9 @@ class ScenePracticeSession(
     }
 
     @Synchronized
-    fun next() {
+    fun next(token: Attempt) {
         store.withEpoch(ownerEpoch) {
-            if (!active) return@withEpoch
+            if (!active || token !== attempt) return@withEpoch
             val phase = _phase.value as? Phase.Practising ?: return@withEpoch
             if (phase.question !is QuestionPhase.Revealed) return@withEpoch
             if (phase.step + 1 < steps.size) {

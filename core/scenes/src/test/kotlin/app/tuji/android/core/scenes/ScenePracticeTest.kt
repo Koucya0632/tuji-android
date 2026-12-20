@@ -94,7 +94,7 @@ class ScenePracticeTest {
         repeat(3) {
             session.answer(session.currentAttempt, "b")
             session.answer(session.currentAttempt, "a")
-            session.next()
+            session.next(session.currentAttempt)
         }
         val finished = session.phase.value as ScenePracticeSession.Phase.Finished
         assertEquals(SceneStatus.ReviewLater(nov9), finished.summary.status)
@@ -108,7 +108,7 @@ class ScenePracticeTest {
         val first = SceneProgressStore(dir).apply { use("acct") }
         ScenePracticeSession(scene, first, today = { nov8 }).apply {
             answer(currentAttempt, "a")
-            next()
+            next(currentAttempt)
         }
         val again = SceneProgressStore(dir).apply { use("acct") }
         val session = ScenePracticeSession(scene, again, today = { nov8 })
@@ -118,9 +118,9 @@ class ScenePracticeTest {
 
     @Test fun `missed or hinted 問句 come first on the summary`() {
         val session = ScenePracticeSession(scene, store(), today = { nov8 })
-        session.answer(session.currentAttempt, "a"); session.next()
-        session.noteHint(); session.answer(session.currentAttempt, "a"); session.next()
-        session.answer(session.currentAttempt, "b"); session.answer(session.currentAttempt, "a"); session.next()
+        session.answer(session.currentAttempt, "a"); session.next(session.currentAttempt)
+        session.noteHint(session.currentAttempt); session.answer(session.currentAttempt, "a"); session.next(session.currentAttempt)
+        session.answer(session.currentAttempt, "b"); session.answer(session.currentAttempt, "a"); session.next(session.currentAttempt)
         val results = (session.phase.value as ScenePracticeSession.Phase.Finished).summary.results
         assertEquals(listOf("s.q1", "s.q2", "s.q0"), results.map { it.question.id.raw })
     }
@@ -142,9 +142,9 @@ class ScenePracticeTest {
     @Test fun `asking again keeps the hardest phrasing for the review`() {
         val store = store()
         val session = ScenePracticeSession(scene, store, today = { nov8 })
-        assertEquals("s.q0.p2.mp3", session.askAgain()?.audio)
-        assertEquals("s.q0.p4.mp3", session.askAgain()?.audio)
-        assertEquals("s.q0.p2.mp3", session.askAgain()?.audio)
+        assertEquals("s.q0.p2.mp3", session.askAgain(session.currentAttempt)?.audio)
+        assertEquals("s.q0.p4.mp3", session.askAgain(session.currentAttempt)?.audio)
+        assertEquals("s.q0.p2.mp3", session.askAgain(session.currentAttempt)?.audio)
         assertEquals(
             setOf(PhrasingId("s.q0.p2"), PhrasingId("s.q0.p4")),
             store.book.value.progress(SceneQuestionId("s.q0")).usedPhrasingIds,
@@ -154,7 +154,7 @@ class ScenePracticeTest {
         val first = reviewOn(store, nov9)
         assertEquals(PracticeMode.Review, first.currentStep?.mode)
         assertEquals("s.q0.p2", first.currentStep?.phrasing?.id?.raw)
-        repeat(4) { first.askAgain() }
+        repeat(4) { first.askAgain(first.currentAttempt) }
         assertTrue(PhrasingId("s.q0.p3") !in store.book.value.progress(q0).usedPhrasingIds)
         // Asking again does not make it a miss.
         first.answer(first.currentAttempt, "a")
@@ -170,7 +170,7 @@ class ScenePracticeTest {
         val store = store()
         ScenePracticeSession(scene, store, today = { nov8 }).also { it.answer(it.currentAttempt, "a") }
         reviewOn(store, nov9).also { it.answer(it.currentAttempt, "a") }
-        assertEquals("s.q0.p4.mp3", reviewOn(store, LocalDay.of(2026, 11, 12)).askAgain()?.audio)
+        assertEquals("s.q0.p4.mp3", reviewOn(store, LocalDay.of(2026, 11, 12)).let { it.askAgain(it.currentAttempt) }?.audio)
     }
 
     @Test fun `a review with help or a wrong try comes back tomorrow`() {
@@ -178,14 +178,14 @@ class ScenePracticeTest {
             val store = store()
             ScenePracticeSession(scene, store, today = { nov8 }).also { it.answer(it.currentAttempt, "a") }
             val review = reviewOn(store, nov9)
-            if (helped) review.noteHint() else review.answer(review.currentAttempt, "b")
+            if (helped) review.noteHint(review.currentAttempt) else review.answer(review.currentAttempt, "b")
             review.answer(review.currentAttempt, "a")
             // A hint after the answer changes nothing.
-            review.noteHint()
+            review.noteHint(review.currentAttempt)
             assertEquals(0, store.book.value.progress(q0).passes)
             assertEquals(QuestionStage.AwaitingReview(LocalDay.of(2026, 11, 10)), store.book.value.progress(q0).stage)
             while (review.phase.value is ScenePracticeSession.Phase.Practising) {
-                review.next()
+                review.next(review.currentAttempt)
                 review.answer(review.currentAttempt, "a")
             }
             val summary = (review.phase.value as ScenePracticeSession.Phase.Finished).summary
@@ -226,7 +226,7 @@ class ScenePracticeTest {
         session.answer(session.currentAttempt, "a")
         assertEquals(safety, session.safetyAfterAttempt)
         org.junit.Assert.assertFalse(((session.phase.value as ScenePracticeSession.Phase.Practising).question as ScenePracticeSession.QuestionPhase.Revealed).firstTry)
-        session.next()
+        session.next(session.currentAttempt)
         assertEquals(null, session.safetyAfterAttempt)
         val correctFirst = ScenePracticeSession(withSafety, store(), today = { nov8 })
         correctFirst.answer(correctFirst.currentAttempt, "a")
@@ -253,7 +253,7 @@ class ScenePracticeTest {
         val session = ScenePracticeSession(scene.copy(schemaVersion = 4, questions = questions), book, today = { nov8 })
         val old = session.currentAttempt
         session.answer(old, "a")
-        session.next()
+        session.next(session.currentAttempt)
         val before = book.book.value
         val phase = session.phase.value
         session.answer(old, "a")
@@ -274,7 +274,7 @@ class ScenePracticeTest {
         org.junit.Assert.assertFalse(session.reply(old, "unknown"))
         assertNull(session.chosenReply(0))
         assertEquals(ScenePracticeSession.QuestionPhase.Presenting, (session.phase.value as ScenePracticeSession.Phase.Practising).question)
-        assertTrue(session.reply(old, "bad")); assertTrue(session.reply(old, "same")); session.next()
+        assertTrue(session.reply(old, "bad")); assertTrue(session.reply(old, "same")); session.next(session.currentAttempt)
         val before = book.book.value; val phase = session.phase.value
         org.junit.Assert.assertFalse(session.reply(old, "same")); session.answer(old, "a")
         assertNull(session.chosenReply(1))
@@ -291,26 +291,71 @@ class ScenePracticeTest {
         org.junit.Assert.assertNotNull(session.machineAction(old, MachineAction.AnswerAge(AgeAnswer.No)))
         assertTrue((session.phase.value as ScenePracticeSession.Phase.Practising).question is ScenePracticeSession.QuestionPhase.AnsweredWrong)
         session.resetMachine(old)
-        session.machineAction(old, MachineAction.AnswerAge(AgeAnswer.Yes)); session.next()
+        session.machineAction(old, MachineAction.AnswerAge(AgeAnswer.Yes)); session.next(session.currentAttempt)
         val before = book.book.value; val phase = session.phase.value
         assertNull(session.machineAction(old, MachineAction.AnswerAge(AgeAnswer.Yes)))
         assertEquals(phase, session.phase.value); assertEquals(before, book.book.value)
     }
 
+    @Test fun `old question hint and replay callbacks cannot touch the next question`() {
+        val book = store()
+        val session = ScenePracticeSession(scene, book, today = { nov8 })
+        val old = session.currentAttempt
+        session.answer(old, "a")
+        session.next(session.currentAttempt)
+        val phase = session.phase.value
+        val before = book.book.value
+        org.junit.Assert.assertFalse(session.noteHint(old))
+        assertNull(session.askAgain(old))
+        org.junit.Assert.assertFalse(session.isCurrentAttempt(old))
+        assertEquals(phase, session.phase.value)
+        assertEquals(before, book.book.value)
+        // Same choice IDs are present in both questions; the current token still works.
+        assertTrue(session.noteHint(session.currentAttempt))
+        org.junit.Assert.assertNotNull(session.askAgain(session.currentAttempt))
+        session.answer(session.currentAttempt, "a")
+        val revealed = session.phase.value
+        val after = book.book.value
+        session.next(old)
+        assertEquals(revealed, session.phase.value)
+        assertEquals(after, book.book.value)
+    }
+
+    @Test fun `response playback requires current revealed attempt and owner`() {
+        val book = store()
+        val session = ScenePracticeSession(scene, book, today = { nov8 })
+        val a = session.currentAttempt
+        org.junit.Assert.assertFalse(session.canPlayResponse(a))
+        session.answer(a, "b")
+        org.junit.Assert.assertFalse(session.canPlayResponse(a))
+        session.answer(a, "a")
+        assertTrue(session.canPlayResponse(a))
+        session.next(a)
+        val b = session.currentAttempt
+        org.junit.Assert.assertFalse(session.canPlayResponse(a))
+        org.junit.Assert.assertFalse(session.canPlayResponse(b))
+        session.answer(b, "a")
+        assertTrue(session.canPlayResponse(b))
+        book.use("other")
+        org.junit.Assert.assertFalse(session.canPlayResponse(b))
+        book.use("acct")
+        org.junit.Assert.assertFalse(session.canPlayResponse(b))
+    }
+
     @Test fun `old account replay is rejected even when another phrasing exists`() {
         val control = ScenePracticeSession(scene, store(), today = { nov8 })
-        org.junit.Assert.assertNotNull(control.askAgain())
+        org.junit.Assert.assertNotNull(control.askAgain(control.currentAttempt))
         val book = store()
         val old = ScenePracticeSession(scene, book, today = { nov8 })
         val phase = old.phase.value
         book.use("other")
         val other = book.book.value
-        assertNull(old.askAgain())
+        assertNull(old.askAgain(old.currentAttempt))
         assertEquals(phase, old.phase.value)
         assertEquals(other, book.book.value)
         book.use("acct")
         val restored = book.book.value
-        assertNull(old.askAgain())
+        assertNull(old.askAgain(old.currentAttempt))
         assertEquals(phase, old.phase.value)
         assertEquals(restored, book.book.value)
     }
@@ -320,7 +365,7 @@ class ScenePracticeTest {
         val session = ScenePracticeSession(scene, store, today = { nov8 })
         repeat(3) {
             session.answer(session.currentAttempt, "a")
-            session.next()
+            session.next(session.currentAttempt)
         }
         assertTrue(session.phase.value is ScenePracticeSession.Phase.Finished)
         assertEquals(setOf(SceneId("s")), store.book.value.finishedScenes)
@@ -330,7 +375,7 @@ class ScenePracticeTest {
         val store = store()
         val session = ScenePracticeSession(scene, store, today = { nov8 })
         session.answer(session.currentAttempt, "a")
-        session.next()
+        session.next(session.currentAttempt)
         assertTrue(store.book.value.finishedScenes.isEmpty())
     }
 
@@ -339,7 +384,7 @@ class ScenePracticeTest {
         val session = ScenePracticeSession(scene, store, today = { nov8 })
         repeat(2) {
             session.answer(session.currentAttempt, "a")
-            session.next()
+            session.next(session.currentAttempt)
         }
         session.answer(session.currentAttempt, "a")
         assertTrue(store.book.value.finishedScenes.isEmpty())
@@ -359,7 +404,7 @@ class ScenePracticeTest {
         val session = ScenePracticeSession(scene, store, today = { nov8 })
         repeat(3) {
             session.answer(session.currentAttempt, "a")
-            session.next()
+            session.next(session.currentAttempt)
         }
         assertEquals(SceneId("s"), store.book.value.lastSceneId)
         assertTrue(store.book.value.cursors.isEmpty())
@@ -475,7 +520,7 @@ class ScenePracticeTest {
     @Test fun `a session saves the question it shows, not its number`() {
         val dir = Files.createTempDirectory("scenes").toFile()
         val store = SceneProgressStore(dir, bundled = { bundled }).apply { use("acct") }
-        ScenePracticeSession(scene, store, today = { nov8 }).apply { answer(currentAttempt, "a"); next() }
+        ScenePracticeSession(scene, store, today = { nov8 }).apply { answer(currentAttempt, "a"); next(currentAttempt) }
         assertEquals(mapOf(SceneId("s") to q("s.q1")), store.book.value.cursors)
         assertEquals(1, older(dir).cursors[SceneId("s")])
     }

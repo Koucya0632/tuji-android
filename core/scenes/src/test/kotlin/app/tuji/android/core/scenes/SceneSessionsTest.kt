@@ -20,7 +20,7 @@ class SceneSessionsTest {
         val sessions = sessions()
         val pass = sessions.session(bank(1, questions = 3), null)
         pass.answer(pass.currentAttempt, "a")
-        pass.next()
+        pass.next(pass.currentAttempt)
         // A shorter version arrived while a word page was open.
         val back = sessions.session(bank(2, questions = 2), null)
         assertSame(pass, back)
@@ -28,7 +28,7 @@ class SceneSessionsTest {
         assertEquals(3, back.steps.size)
         repeat(2) {
             back.answer(back.currentAttempt, "a")
-            back.next()
+            back.next(back.currentAttempt)
         }
         assertTrue(back.phase.value is ScenePracticeSession.Phase.Finished)
         val next = sessions.session(bank(2, questions = 2), null)
@@ -90,14 +90,14 @@ class SceneSessionsTest {
         val originalHints = hinted()
         store.use("b")
         val b = store.book.value
-        old.next(); presenting.noteHint()
-        assertEquals(null, presenting.askAgain())
+        old.next(old.currentAttempt); presenting.noteHint(presenting.currentAttempt)
+        assertEquals(null, presenting.askAgain(presenting.currentAttempt))
         assertEquals(oldPhase, old.phase.value); assertEquals(presentingPhase, presenting.phase.value)
         assertEquals(originalHints, hinted()); assertEquals(b, store.book.value)
         store.use("a")
         val aBook = store.book.value
-        old.next(); presenting.noteHint()
-        assertEquals(null, presenting.askAgain())
+        old.next(old.currentAttempt); presenting.noteHint(presenting.currentAttempt)
+        assertEquals(null, presenting.askAgain(presenting.currentAttempt))
         assertEquals(oldPhase, old.phase.value); assertEquals(presentingPhase, presenting.phase.value)
         assertEquals(originalHints, hinted()); assertEquals(aBook, store.book.value)
     }
