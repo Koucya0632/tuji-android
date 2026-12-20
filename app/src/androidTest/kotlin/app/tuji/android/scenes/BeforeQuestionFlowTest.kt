@@ -338,4 +338,31 @@ class BeforeQuestionFlowTest {
         }
         rule.onNodeWithText(context.getString(R.string.scene_speaker_tutor)).assertIsDisplayed()
     }
+    private fun headTenantQuestion(): SceneQuestion {
+        val q = question("headTenant", SceneQuestion.Kind.Listening, true, "HeadTenant context")
+        return q.copy(phrasings = q.phrasings.map { it.copy(speaker = Phrasing.Speaker.HeadTenant) })
+    }
+
+    @Test fun headTenantFirstPracticeUsesHeadTenantLabel() {
+        val session = render(scene(listOf(headTenantQuestion())))
+        assertEquals(PracticeMode.First, session.steps.single().mode)
+        rule.onNodeWithTag("scene-confirm-context").performClick()
+        rule.onNodeWithText(context.getString(R.string.scene_speaker_head_tenant)).assertIsDisplayed()
+    }
+
+    @Test fun headTenantReviewUsesHeadTenantLabel() {
+        val session = render(scene(listOf(headTenantQuestion())), review = true)
+        assertEquals(PracticeMode.Review, session.steps.single().mode)
+        rule.onNodeWithTag("scene-confirm-context").performClick()
+        rule.onNodeWithText(context.getString(R.string.scene_speaker_head_tenant)).assertIsDisplayed()
+    }
+
+    @Test fun headTenantDetailRowUsesHeadTenantLabel() {
+        val q = headTenantQuestion()
+        val audio = scenes().audio(null)
+        rule.setContent {
+            TujiTheme { LookRow(audio, scene(listOf(q)), q, 1, UiLanguage.ZhHant, emptyList(), onOpenWord = {}, playable = false, onPick = {}) }
+        }
+        rule.onNodeWithText(context.getString(R.string.scene_speaker_head_tenant)).assertIsDisplayed()
+    }
 }

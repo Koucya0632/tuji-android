@@ -193,6 +193,31 @@ class SceneContentTest {
         assertEquals(3..3, SceneShelf.SUPPORTED_SCHEMAS)
     }
 
+    @Test fun `headTenant is schema 4 only and is a distinct speaker`() {
+        val raw = SceneFixture.sceneJson("headTenant-scene", schema = 4, destination = "australia")
+            .replace("\"speaker\":\"clerk\"", "\"speaker\":\"headTenant\"")
+        val q = SceneFixture.scene(raw).questions.single()
+        assertEquals(Phrasing.Speaker.HeadTenant, q.firstPhrasing?.speaker)
+        assertEquals(Phrasing.Speaker.HeadTenant, q.lookSpeaker)
+        val review = SceneFixture.scene(raw.replace("\"role\":\"first\"", "\"role\":\"review\""))
+        assertEquals(Phrasing.Speaker.HeadTenant, review.questions.single().phrasings.single().speaker)
+        assertEquals(Phrasing.Speaker.HeadTenant, review.questions.single().lookSpeaker)
+        for (schema in listOf(2, 3, 5)) {
+            org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+                SceneFixture.scene(raw.replace("\"schemaVersion\":4", "\"schemaVersion\":$schema"))
+            }
+        }
+        for (unknown in listOf("unknown", "head-tenant")) {
+            org.junit.Assert.assertThrows(SerializationException::class.java) {
+                SceneFixture.scene(raw.replace("\"speaker\":\"headTenant\"", "\"speaker\":\"$unknown\""))
+            }
+        }
+        for (role in listOf("clerk", "staff", "register", "screen", "lifeguard", "customer", "manager", "supervisor", "guest", "tutor")) {
+            assertNotNull(SceneFixture.scene(raw.replace("\"speaker\":\"headTenant\"", "\"speaker\":\"$role\"")))
+        }
+        assertEquals(3..3, SceneShelf.SUPPORTED_SCHEMAS)
+    }
+
     @Test fun `action responses are exclusive localized and schema gated`() {
         val json = SceneCatalog.json
         val action = json.decodeFromString(SceneResponse.serializer(), """{"action":{"zh-Hant":"拿取講義","zh-Hans":"拿取讲义","en":"Take a handout"}}""")
