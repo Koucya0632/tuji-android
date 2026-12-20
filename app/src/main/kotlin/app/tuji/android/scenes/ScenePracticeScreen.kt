@@ -355,8 +355,20 @@ internal fun StagedQuestion(
                             }
                         } else {
                             step.phrasing.screen?.let { screen ->
-                                if (question.beforeQuestion == null) Text(question.goal.resolved(language), style = TujiType.bodySm, color = TujiColor.Ink2)
-                                ScreenMockView(screen, tried, if (revealed) question.correctChoice?.id else null) { session.answer(attempt, it) }
+                                if (question.beforeQuestion == null && screen.interaction == null) Text(question.goal.resolved(language), style = TujiType.bodySm, color = TujiColor.Ink2)
+                                ScreenMockView(screen, tried, if (revealed) question.correctChoice?.id else null,
+                                    if (screen.interaction == null) ({ id -> session.answer(attempt, id) }) else null)
+                                if (screen.interaction == app.tuji.android.core.scenes.ScreenMock.Interaction.ReadOnly && !revealed) {
+                                    screen.choiceOrder.orEmpty().forEach { id ->
+                                        val choice = requireNotNull(question.choices.firstOrNull { it.id == id })
+                                        val missed = id in tried
+                                        Text(choice.text.resolved(language), style = TujiType.bodyStrong,
+                                            color = if (missed) TujiColor.Ink3 else TujiColor.Ink,
+                                            modifier = Modifier.fillMaxWidth().background(TujiColor.Paper2)
+                                                .border(3.dp, if (missed) TujiColor.Alert else TujiColor.Paper2)
+                                                .tujiClickable(enabled = !missed) { session.answer(attempt, id) }.padding(TujiSpace.S3))
+                                    }
+                                }
                             }
                         }
                     }

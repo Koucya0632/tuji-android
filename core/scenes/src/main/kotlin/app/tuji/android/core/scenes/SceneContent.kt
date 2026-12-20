@@ -115,6 +115,21 @@ data class PracticeScene(
         if (schemaVersion != 4) require(questions.all { q -> q.phrasings.none { it.speaker == Phrasing.Speaker.StationStaff } }) {
             "stationStaff speaker requires schema 4"
         }
+        require(questions.all { q -> q.phrasings.all { phrasing ->
+            val screen = phrasing.screen
+            if (screen == null) true else if (screen.interaction == null) screen.choiceOrder == null
+            else schemaVersion == 4 && q.kind == SceneQuestion.Kind.Screen &&
+                stage?.steps?.get(q.id.raw)?.machine == null &&
+                screen.heading.isNotBlank() && (screen.detail == null || screen.detail.isNotBlank()) &&
+                screen.buttons.isEmpty() && q.choices.isNotEmpty() &&
+                q.choices.map { it.id }.all { it.isNotBlank() } &&
+                q.choices.map { it.id }.distinct().size == q.choices.size &&
+                q.choices.count { it.correct } == 1 &&
+                q.choices.all { it.text.zhHant.isNotBlank() && it.text.zhHans.isNotBlank() &&
+                    (destination != Destination.JAPAN || !it.text.en.isNullOrBlank()) } &&
+                screen.choiceOrder?.let { order -> order.size == q.choices.size && order.distinct().size == order.size &&
+                    order.toSet() == q.choices.map { it.id }.toSet() } == true
+        } }) { "invalid read-only screen interaction or choice order" }
         if (schemaVersion == 3) require(questions.all { it.response.action == null }) { "schema 3 does not support action responses" }
         if (schemaVersion != 4) require(questions.all { it.safetyAfterAttempt == null }) { "safetyAfterAttempt requires schema 4" }
         if (schemaVersion != 4) require(questions.all { it.beforeQuestion == null }) { "beforeQuestion requires schema 4" }
@@ -279,7 +294,12 @@ data class ScreenMock(
     val detail: String? = null,
     /** In the order the screen lays them out. */
     val buttons: List<Button>,
+    val interaction: Interaction? = null,
+    val choiceOrder: List<String>? = null,
 ) {
+    @Serializable
+    enum class Interaction { @SerialName("read-only") ReadOnly }
+
     @Serializable
     data class Button(val choiceId: String, val text: String)
 
