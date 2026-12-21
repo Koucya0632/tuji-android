@@ -434,8 +434,8 @@ internal fun StagedQuestion(
                     Text(question.explanation.resolved(language), style = TujiType.bodySm, color = TujiColor.Ink2)
                     SceneWordList(related) { id -> if (session.canOpenRelatedWord(attempt, id)) onOpenWord(id) }
                     Row(Modifier.defaultMinSize(minHeight = 44.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TujiSpace.S2)) {
-                        Text(stringResource(if (question.response.action == null) R.string.scene_you_can_say else R.string.scene_action), style = TujiType.label, color = TujiColor.Ink3)
-                        Box(Modifier.weight(1f)) { if (question.response.action != null) Text(requireNotNull(question.response.action).resolved(language), style = TujiType.bodyStrong) else GlossedLine(question.response.text, scene.gloss(question.response.text), TujiType.bodyStrong) { glossed = it } }
+                        Text(stringResource(if (question.response.answer != null) R.string.scene_correct_answer else if (question.response.action == null) R.string.scene_you_can_say else R.string.scene_action), style = TujiType.label, color = TujiColor.Ink3)
+                        Box(Modifier.weight(1f)) { if (question.response.answer != null) Text(requireNotNull(question.response.answer).resolved(language), modifier = Modifier.testTag("scene-response-answer"), style = TujiType.bodyStrong) else if (question.response.action != null) Text(requireNotNull(question.response.action).resolved(language), style = TujiType.bodyStrong) else GlossedLine(question.response.text, scene.gloss(question.response.text), TujiType.bodyStrong) { glossed = it } }
                         if (question.response.clip != null) ScenePlayButton(stringResource(R.string.scene_play_response), { session.playbackLease(attempt, response = true)?.let { audio.play(question.response, scene, it) } }, filled = false)
                     }
                     val last = session.position?.let { it.first == it.second } ?: true

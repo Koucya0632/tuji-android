@@ -146,6 +146,14 @@ data class PracticeScene(
                 screen.choiceOrder?.let { order -> order.size == q.choices.size && order.distinct().size == order.size &&
                     order.toSet() == q.choices.map { it.id }.toSet() } == true
         } }) { "invalid read-only screen interaction or choice order" }
+        require(questions.all { q ->
+            val answer = q.response.answer
+            answer == null || (schemaVersion == 4 && q.kind == SceneQuestion.Kind.Screen &&
+                q.wordReveal == SceneQuestion.WordReveal.AfterResolution && q.beforeQuestion != null &&
+                q.phrasings.isNotEmpty() && q.phrasings.all { it.screen?.interaction == ScreenMock.Interaction.ReadOnly } &&
+                q.choices.count { it.correct } == 1 && q.choices.single { it.correct }.text == answer &&
+                answer.all.all { it.isNotBlank() } && (destination != Destination.JAPAN || !answer.en.isNullOrBlank()))
+        }) { "answer requires protected read-only schema 4 and the exact correct choice" }
         if (schemaVersion == 3) require(questions.all { it.response.action == null }) { "schema 3 does not support action responses" }
         if (schemaVersion != 4) require(questions.all { it.safetyAfterAttempt == null }) { "safetyAfterAttempt requires schema 4" }
         if (schemaVersion != 4) require(questions.all { it.wordReveal == null }) { "wordReveal requires schema 4" }
@@ -155,7 +163,8 @@ data class PracticeScene(
         if (schemaVersion != 4) require(questions.all { it.beforeQuestion == null }) { "beforeQuestion requires schema 4" }
         if (schemaVersion == 4) require(questions.all { q ->
             val response = q.response
-            if (response.action != null) response.text.isEmpty() && response.clip == null && response.action.all.all { it.isNotBlank() } &&
+            if (response.answer != null) response.text.isEmpty() && response.clip == null && response.action == null
+            else if (response.action != null) response.text.isEmpty() && response.clip == null && response.action.all.all { it.isNotBlank() } &&
                 (destination != Destination.JAPAN || !response.action.en.isNullOrBlank())
             else response.text.isNotBlank()
         }) { "schema 4 response must be nonempty text or a localized action" }
@@ -314,6 +323,7 @@ data class SceneResponse(
     val clip: Clip?,
     /** Localized instruction; no speech or real-world completion implied. */
     val action: LocalizedText? = null,
+    val answer: LocalizedText? = null,
 ) {
     data class Clip(val audio: String, val voice: String)
 }

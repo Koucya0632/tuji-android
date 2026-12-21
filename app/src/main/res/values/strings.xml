@@ -1308,6 +1308,7 @@
     <string name="scene_what_do">What do you do?</string>
     <string name="scene_what_say">What do you say?</string>
     <string name="scene_restart">Start over</string>
+    <string name="scene_correct_answer">Correct answer</string>
     <string name="scene_action">Action</string>
     <string name="scene_you_can_say">You can reply</string>
     <string name="scene_see_result">See results</string>

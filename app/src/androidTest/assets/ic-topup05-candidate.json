@@ -315,10 +315,10 @@
         }
       ],
       "response": {
-        "action": {
-          "zh-Hant": "選擇 1,500 円",
-          "zh-Hans": "选择 1,500 日元",
-          "en": "Select ¥1,500"
+        "answer": {
+          "en": "¥1,500",
+          "zh-Hans": "1,500 日元",
+          "zh-Hant": "1,500 円"
         }
       },
       "kind": "screen",
@@ -331,7 +331,8 @@
         "zh-Hant": "加值程序完成，請閱讀畫面並選出卡片餘額。",
         "zh-Hans": "充值完成，请阅读屏幕并选择卡片余额。",
         "en": "The top-up is complete. Read the screen and choose the card balance."
-      }
+      },
+      "wordReveal": "afterResolution"
     },
     {
       "id": "ic-card-top-up.topup-06",
