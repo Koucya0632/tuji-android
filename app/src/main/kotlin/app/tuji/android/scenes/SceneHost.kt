@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -15,6 +17,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import app.tuji.android.R
+import app.tuji.android.core.design.TujiButton
 import app.tuji.android.core.design.TujiColor
 import app.tuji.android.core.design.TujiNavBar
 import app.tuji.android.core.design.TujiSpace
@@ -38,14 +41,16 @@ import app.tuji.android.scenewalk.SceneWalkSlot
 
 /** Do not resolve a saved route or its entitlement against an unverified cache. */
 @Composable
-internal fun SceneCacheStatus(state: SceneCacheState, onBack: () -> Unit): Boolean {
+internal fun SceneCacheStatus(state: SceneCacheState, onBack: () -> Unit, onRetry: () -> Unit): Boolean {
     if (state == SceneCacheState.Ready) return true
     Column(Modifier.fillMaxSize().background(TujiColor.Paper)) {
         TujiNavBar(onLeading = onBack, leadingLabel = stringResource(R.string.scene_back))
-        Text(
-            stringResource(if (state == SceneCacheState.Loading) R.string.study_loading else R.string.load_failed),
-            modifier = Modifier.padding(TujiSpace.S4),
-        )
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(TujiSpace.S4)) {
+            Text(stringResource(if (state == SceneCacheState.Loading) R.string.study_loading else R.string.load_failed))
+            if (state == SceneCacheState.Failed) {
+                TujiButton(text = stringResource(R.string.retry), onClick = onRetry, modifier = Modifier.padding(top = TujiSpace.S4))
+            }
+        }
     }
     return false
 }
@@ -56,7 +61,7 @@ fun SceneHost(route: SceneRoute, shell: ShellContext) {
     val page = shell.from(route)
     val scenes = shell.app.scenes
     val cacheState by scenes.library.cacheState.collectAsState()
-    if (!SceneCacheStatus(cacheState, page::pop)) return
+    if (!SceneCacheStatus(cacheState, page::pop, scenes.library::retryCacheLoad)) return
     when (route) {
         SceneRoute.All -> SceneListScreen(
             scenes = scenes,

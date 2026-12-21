@@ -164,6 +164,55 @@ class SceneLibraryTest {
         assertTrue(remote.requested.isEmpty())
     }
 
+    @Test fun `failed cache can be retried once and opened after recovery`() = runTest {
+        remote.publish(listOf(bankAt(1, clips = 1)))
+        val first = library()
+        refresh(first)
+        val clip = SceneFixture.file("r1 bank.q0.p1.mp3", "mp3")
+        File(SceneStore(directory).path(clip)).delete()
+        remote.forget()
+        var broken = true
+        var ioDispatches = 0
+        val delegate = StandardTestDispatcher(testScheduler)
+        val countingIo = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) {
+                ioDispatches++
+                delegate.dispatch(context, block)
+            }
+        }
+        val recovering = SceneLibrary(
+            bundle = SceneBundle(bundle.catalog) { _, _ ->
+                if (broken) error("fixture read failure")
+                false
+            },
+            store = SceneStore(directory),
+            remote = remote,
+            network = network,
+            scope = CoroutineScope(SupervisorJob() + delegate),
+            io = countingIo,
+        )
+        recovering.open(bank, isMember = false)
+        advanceUntilIdle()
+        assertEquals(SceneCacheState.Failed, recovering.cacheState.value)
+        assertEquals(1, ioDispatches)
+        assertTrue(remote.requested.isEmpty())
+        recovering.retryCacheLoad()
+        advanceUntilIdle()
+        assertEquals(SceneCacheState.Failed, recovering.cacheState.value)
+        assertEquals(2, ioDispatches)
+        broken = false
+        recovering.retryCacheLoad()
+        recovering.retryCacheLoad()
+        advanceUntilIdle()
+        assertEquals(SceneCacheState.Ready, recovering.cacheState.value)
+        assertEquals(3, ioDispatches)
+        assertEquals(SceneDownload.Waiting, state(recovering, bank))
+        assertTrue(remote.requested.isEmpty())
+        open(recovering, bank)
+        assertEquals(listOf("taxi r1", "bank r1"), ready(recovering))
+        assertTrue(clip in remote.mediaRequested)
+    }
+
     @Test fun `an older catalogue served after a newer one changes nothing`() = runTest {
         remote.publish(listOf(bankAt(1, clips = 1)), number = 5)
         val library = library()
