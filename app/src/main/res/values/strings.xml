@@ -1366,4 +1366,5 @@
     <string name="scene_walk_recap_protected_question">Protected question</string>
     <string name="scene_context_illustration">Illustration only, not interactive</string>
     <string name="scene_context_example_selected">Example: %1$s</string>
+    <string name="scene_context_hidden">Listening question</string>
 </resources>

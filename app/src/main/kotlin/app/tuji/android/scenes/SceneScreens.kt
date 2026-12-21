@@ -270,8 +270,10 @@ fun SceneDetailScreen(
             SceneRule()
             scene.questions.forEachIndexed { index, question ->
                 // The look-ahead row also exposes meaning, response and glosses.
-                if (question.showInLookAhead) {
-                    LookRow(audio, scene, question, index + 1, language, relatedWords(question.publicWordIds), onOpenWord, playable = here) { glossed = it }
+                val hasContextScreen = question.phrasings.any { it.screen?.interaction == app.tuji.android.core.scenes.ScreenMock.Interaction.ContextOnly }
+                if (question.showInLookAhead || hasContextScreen) {
+                    val related = if (hasContextScreen) emptyList() else relatedWords(question.publicWordIds)
+                    LookRow(audio, scene, question, index + 1, language, related, onOpenWord, playable = here) { glossed = it }
                     SceneRule()
                 }
             }
@@ -316,6 +318,15 @@ internal fun LookRow(
     playable: Boolean,
     onPick: (GlossToken) -> Unit,
 ) {
+    // Progress currently has no version-bound proof of a correct answer. The detail page is
+    // a pre-practice entry, so never expose this question's line, answer, response or illustration.
+    if (question.phrasings.any { it.screen?.interaction == app.tuji.android.core.scenes.ScreenMock.Interaction.ContextOnly }) {
+        Row(Modifier.padding(start = TujiSpace.S4, end = 12.dp, top = 18.dp, bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("$number", style = TujiType.label, color = TujiColor.Ink3, modifier = Modifier.width(16.dp))
+            Text(stringResource(R.string.scene_context_hidden), style = TujiType.bodySmStrong, color = TujiColor.Ink2)
+        }
+        return
+    }
     Row(Modifier.padding(start = TujiSpace.S4, end = 12.dp, top = 18.dp, bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("$number", style = TujiType.label, color = TujiColor.Ink3, modifier = Modifier.width(16.dp).padding(top = 2.dp))
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {

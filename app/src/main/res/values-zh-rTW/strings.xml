@@ -1366,4 +1366,5 @@
     <string name="scene_walk_recap_protected_question">受保護題目</string>
     <string name="scene_context_illustration">示意畫面，不能操作</string>
     <string name="scene_context_example_selected">示範：%1$s</string>
+    <string name="scene_context_hidden">聽辨題</string>
 </resources>
