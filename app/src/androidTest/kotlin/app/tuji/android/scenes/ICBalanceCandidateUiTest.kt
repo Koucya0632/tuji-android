@@ -99,6 +99,28 @@ class ICBalanceCandidateUiTest {
         }
     }
 
+    @Test fun protectedBalanceDetailDoesNotRevealScreenOrAnswer() {
+        val scene = candidate()
+        val directory = File(context.cacheDir, "ic-balance-detail-${System.nanoTime()}")
+        val scenes = Scenes(context, lazy { error("no TTS") }, object : SceneRemote {
+            override suspend fun index(): RemoteSceneIndex = error("no network")
+            override suspend fun file(name: String, base: String, anyNetwork: Boolean): ByteArray = error("no network")
+        }, object : SceneNetwork { override val online = false; override val allowsAutoDownload = false }, File(directory, "packages"))
+        val audio = scenes.audio(null)
+        try {
+            rule.setContent { TujiTheme {
+                LookRow(audio, scene, scene.questions.single(), 1, UiLanguage.ZhHant, emptyList(), {}, playable = true, onPick = {})
+            } }
+            rule.onNodeWithText(context.getString(R.string.scene_context_hidden)).assertIsDisplayed()
+            rule.onNodeWithText("チャージ完了").assertDoesNotExist()
+            rule.onNodeWithText("1,500 円").assertDoesNotExist()
+            rule.onNodeWithText(context.getString(R.string.scene_play_response)).assertDoesNotExist()
+        } finally {
+            instrumentation.runOnMainSync { audio.close() }
+            directory.deleteRecursively()
+        }
+    }
+
     @Test fun firstTraditional() = runCase(1, UiLanguage.ZhHant,
         "加值程序完成，請閱讀畫面並選出卡片餘額。", "1,500 円", "500 円", "1,000 円", "1,500 円")
     @Test fun reviewSimplified() = runCase(2, UiLanguage.ZhHans,

@@ -320,7 +320,7 @@ internal fun LookRow(
 ) {
     // Progress currently has no version-bound proof of a correct answer. The detail page is
     // a pre-practice entry, so never expose this question's line, answer, response or illustration.
-    if (question.hasContextScreen) {
+    if (question.hasProtectedPreview) {
         Row(Modifier.padding(start = TujiSpace.S4, end = 12.dp, top = 18.dp, bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("$number", style = TujiType.label, color = TujiColor.Ink3, modifier = Modifier.width(16.dp))
             Text(stringResource(R.string.scene_context_hidden), style = TujiType.bodySmStrong, color = TujiColor.Ink2)
