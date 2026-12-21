@@ -1364,4 +1364,6 @@
     <string name="travel_words">%1$d 個詞</string>
     <string name="travel_photographed_here">你在這裡拍過</string>
     <string name="scene_walk_recap_protected_question">受保護題目</string>
+    <string name="scene_context_illustration">示意畫面，不能操作</string>
+    <string name="scene_context_example_selected">示範：%1$s</string>
 </resources>

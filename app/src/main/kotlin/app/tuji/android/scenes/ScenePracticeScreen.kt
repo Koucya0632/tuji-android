@@ -282,6 +282,9 @@ internal fun StagedQuestion(
                                 }, pressed = subtitles)
                             }
                         }
+                        step.phrasing.screen?.takeIf { it.interaction == app.tuji.android.core.scenes.ScreenMock.Interaction.ContextOnly }?.let { screen ->
+                            ContextScreenView(screen, if (revealed) question.correctChoice?.id else null)
+                        }
                         if (!revealed && stage != null) {
                             chosen?.takeIf { "reply:" + it.id in tried }?.let { Result(it.result, fits = false, language) }
                             Text(

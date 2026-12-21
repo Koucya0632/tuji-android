@@ -330,7 +330,11 @@ internal fun LookRow(
                     if (playable) ScenePlayButton(stringResource(R.string.scene_play), { audio.play(line, scene) })
                 }
             } else {
-                question.firstPhrasing?.screen?.let { ScreenMockView(it, emptySet(), question.correctChoice?.id, null) }
+                question.firstPhrasing?.screen?.let { screen ->
+                    if (screen.interaction == app.tuji.android.core.scenes.ScreenMock.Interaction.ContextOnly) {
+                        ContextScreenView(screen, question.correctChoice?.id)
+                    } else ScreenMockView(screen, emptySet(), question.correctChoice?.id, null)
+                }
             }
             Row(Modifier.defaultMinSize(minHeight = 44.dp).padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TujiSpace.S2)) {
                 Text(stringResource(if (question.response.action == null) R.string.scene_response else R.string.scene_action), style = TujiType.label, color = TujiColor.Ink3, modifier = Modifier.padding(end = 8.dp))

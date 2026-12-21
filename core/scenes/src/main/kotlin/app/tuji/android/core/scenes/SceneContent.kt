@@ -124,7 +124,17 @@ data class PracticeScene(
         require(questions.all { q -> q.phrasings.all { phrasing ->
             val screen = phrasing.screen
             if (screen == null) true else if (screen.interaction == null) screen.choiceOrder == null
-            else schemaVersion == 4 && q.kind == SceneQuestion.Kind.Screen &&
+            else if (screen.interaction == ScreenMock.Interaction.ContextOnly) {
+                val ids = q.choices.map { it.id }
+                schemaVersion == 4 && q.kind == SceneQuestion.Kind.Listening &&
+                    stage?.steps?.get(q.id.raw) == null && screen.choiceOrder == null &&
+                    screen.heading.isNotBlank() && (screen.detail == null || screen.detail.isNotBlank()) &&
+                    ids.isNotEmpty() && ids.all { it.isNotBlank() } && ids.distinct().size == ids.size &&
+                    q.choices.count { it.correct } == 1 && screen.buttons.size == ids.size &&
+                    screen.buttons.all { it.choiceId.isNotBlank() && it.text.isNotBlank() } &&
+                    screen.buttons.map { it.choiceId }.distinct().size == ids.size &&
+                    screen.buttons.map { it.choiceId }.toSet() == ids.toSet()
+            } else schemaVersion == 4 && q.kind == SceneQuestion.Kind.Screen &&
                 stage?.steps?.get(q.id.raw)?.machine == null &&
                 screen.heading.isNotBlank() && (screen.detail == null || screen.detail.isNotBlank()) &&
                 screen.buttons.isEmpty() && q.choices.isNotEmpty() &&
@@ -321,7 +331,7 @@ data class ScreenMock(
     val choiceOrder: List<String>? = null,
 ) {
     @Serializable
-    enum class Interaction { @SerialName("read-only") ReadOnly }
+    enum class Interaction { @SerialName("read-only") ReadOnly, @SerialName("context-only") ContextOnly }
 
     @Serializable
     data class Button(val choiceId: String, val text: String)

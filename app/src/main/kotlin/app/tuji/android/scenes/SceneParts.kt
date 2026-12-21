@@ -469,3 +469,22 @@ internal fun StageBackdropView(scenes: Scenes, background: String, props: List<S
 
 @Composable
 internal fun FullBleed(content: @Composable () -> Unit) = Box(Modifier.fillMaxSize()) { content() }
+
+/** An illustration only: it never exposes a click action or a selected state before resolution. */
+@Composable
+internal fun ContextScreenView(screen: ScreenMock, correctId: String?) {
+    Column(Modifier.fillMaxWidth().background(MachineColor.Bezel).padding(12.dp)) {
+        Text(stringResource(R.string.scene_context_illustration), style = TujiType.label, color = TujiColor.Paper)
+        Column(Modifier.fillMaxWidth().background(MachineColor.Face).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(screen.heading, style = TujiType.bodySmStrong, color = MachineColor.Bezel)
+            screen.detail?.let { Text(it, style = TujiType.bodyStrong, color = MachineColor.Bezel) }
+            screen.buttons.forEach { button ->
+                val selected = correctId == button.choiceId
+                val label = if (selected) stringResource(R.string.scene_context_example_selected, button.text) else button.text
+                Text(label, style = TujiType.bodyStrong, color = if (selected) TujiColor.Paper else MachineColor.Bezel,
+                    modifier = Modifier.fillMaxWidth().background(if (selected) TujiColor.Ink else MachineColor.Face)
+                        .border(if (selected) 3.dp else 1.dp, if (selected) TujiColor.Accumulation else MachineColor.Edge).padding(12.dp))
+            }
+        }
+    }
+}

@@ -1364,4 +1364,6 @@
     <string name="travel_words">%1$d語</string>
     <string name="travel_photographed_here">ここで撮った</string>
     <string name="scene_walk_recap_protected_question">保護された問題</string>
+    <string name="scene_context_illustration">操作できない画面の例</string>
+    <string name="scene_context_example_selected">操作例：%1$s</string>
 </resources>

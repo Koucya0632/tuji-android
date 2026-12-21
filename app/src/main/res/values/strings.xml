@@ -1364,4 +1364,6 @@
     <string name="travel_words">%1$d words</string>
     <string name="travel_photographed_here">You took a photo here</string>
     <string name="scene_walk_recap_protected_question">Protected question</string>
+    <string name="scene_context_illustration">Illustration only, not interactive</string>
+    <string name="scene_context_example_selected">Example: %1$s</string>
 </resources>
