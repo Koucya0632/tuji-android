@@ -1208,6 +1208,7 @@
     <string name="scene_download_offline">Offline. Can\'t download yet</string>
     <string name="scene_offline_downloaded">Downloaded scenes work offline, audio too.</string>
     <string name="scene_back">Back</string>
+    <string name="scene_not_found">Scene not found</string>
     <string name="scene_count">%1$d questions</string>
     <string name="scene_count_minutes">%1$d questions · about %2$d min</string>
     <string name="scene_at_question">Up to question %1$d</string>
