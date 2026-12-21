@@ -1208,6 +1208,7 @@
     <string name="scene_download_offline">オフラインのためダウンロードできません</string>
     <string name="scene_offline_downloaded">ダウンロード済みの場面は、オフラインでも見られて、再生できます。</string>
     <string name="scene_back">戻る</string>
+    <string name="scene_not_found">場面が見つかりません</string>
     <string name="scene_count">%1$d 問</string>
     <string name="scene_count_minutes">%1$d 問・約 %2$d 分</string>
     <string name="scene_at_question">%1$d 問目から</string>

@@ -194,7 +194,16 @@ fun SceneDetailScreen(
 ) {
     val catalog by scenes.catalog.collectAsState()
     val downloads by scenes.downloads.collectAsState()
-    val scene = catalog.scene(sceneId) ?: return
+    val scene = catalog.scene(sceneId)
+    if (scene == null) {
+        Column(Modifier.fillMaxSize().background(TujiColor.Paper)) {
+            TujiNavBar(onLeading = onBack, leadingLabel = stringResource(R.string.scene_back))
+            Box(Modifier.weight(1f).fillMaxWidth().padding(TujiSpace.S4), contentAlignment = Alignment.Center) {
+                Text(stringResource(R.string.scene_not_found), style = TujiType.bodySm, color = TujiColor.Ink2)
+            }
+        }
+        return
+    }
     val canPractise = scene.canPractise(isMember)
     // Asked again when the network comes back.
     LaunchedEffect(sceneId, online, canPractise) { if (canPractise) scenes.library.open(sceneId, isMember) }

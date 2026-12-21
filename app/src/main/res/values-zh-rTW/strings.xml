@@ -1208,6 +1208,7 @@
     <string name="scene_download_offline">沒有網路，還不能下載</string>
     <string name="scene_offline_downloaded">已下載的場面，不用網路也能看、能播。</string>
     <string name="scene_back">返回</string>
+    <string name="scene_not_found">找不到場面</string>
     <string name="scene_count">%1$d 句</string>
     <string name="scene_count_minutes">%1$d 句 · 約 %2$d 分鐘</string>
     <string name="scene_at_question">練到第 %1$d 句</string>
