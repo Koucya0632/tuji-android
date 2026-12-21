@@ -13,14 +13,26 @@ class SceneProgressAtomicWriteTest {
         val file = directory.resolve("account.json")
         val originalBytes = file.readBytes()
         val errors = mutableListOf<String>()
-        val failing = SceneProgressStore(directory, log = errors::add, replaceFile = { _, _ -> throw IOException("test") })
-        failing.use("account")
+        val failing = SceneProgressStore(directory, log = errors::add).apply {
+            replaceFile = { _, _ -> throw IOException("test") }
+            use("account")
+        }
         failing.update { it.copy(finishedScenes = setOf(SceneId("candidate"))) }
         assertArrayEquals(originalBytes, file.readBytes())
         assertEquals(listOf("account.json"), directory.list()?.sorted())
         assertTrue(errors.any { it.contains("not saved") })
         val reopened = SceneProgressStore(directory).apply { use("account") }
         assertEquals(setOf(SceneId("original")), reopened.book.value.finishedScenes)
+    }
+
+    @Test fun `existing trailing log lambda still receives write errors`() {
+        val parent = Files.createTempDirectory("scene-log-compat").toFile()
+        val blocked = parent.resolve("not-directory").apply { writeText("keep") }
+        val messages = mutableListOf<String>()
+        val store = SceneProgressStore(blocked, bundled = { SceneCatalog.empty }) { messages.add(it) }
+        store.use("account")
+        store.update { it.copy(finishedScenes = setOf(SceneId("candidate"))) }
+        assertTrue(messages.any { it.contains("not saved") })
     }
 
     @Test fun `successful replacement remains readable after reopening`() {

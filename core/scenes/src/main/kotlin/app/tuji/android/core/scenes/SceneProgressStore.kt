@@ -26,10 +26,10 @@ class SceneProgressStore(
     private val directory: File,
     private val bundled: () -> SceneCatalog = { SceneCatalog.empty },
     private val log: (String) -> Unit = {},
-    private val replaceFile: (Path, Path) -> Unit = { source, target ->
-        Files.move(source, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
-    },
 ) {
+    internal var replaceFile: (Path, Path) -> Unit = { source, target ->
+        Files.move(source, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+    }
     private val json = Json { ignoreUnknownKeys = true; allowStructuredMapKeys = true }
     private val _book = MutableStateFlow(SceneProgressBook())
     val book: StateFlow<SceneProgressBook> = _book.asStateFlow()
