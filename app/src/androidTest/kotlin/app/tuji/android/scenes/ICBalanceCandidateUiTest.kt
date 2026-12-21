@@ -5,6 +5,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -32,7 +33,7 @@ class ICBalanceCandidateUiTest {
     private fun candidate(): PracticeScene {
         val bytes = instrumentation.context.assets.open("ic-topup05-candidate.json").use { it.readBytes() }
         val hash = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
-        assertEquals("0ea96023f1817dabbada762bad13ff5f271455ff54059aa1be3687828365eeb7", hash)
+        assertEquals("445caeed20a4e0c8ce58f3ee0cae225df0b43a4e8e56e3d07a2e46df51796141", hash)
         val root = JSONObject(bytes.toString(Charsets.UTF_8))
         val all = root.getJSONArray("questions")
         val question = (0 until all.length()).map { all.getJSONObject(it) }
@@ -74,7 +75,7 @@ class ICBalanceCandidateUiTest {
             } }
             rule.onNodeWithText(before).assertIsDisplayed()
             rule.onNodeWithText("チャージ完了").assertDoesNotExist()
-            rule.onNodeWithText(action).assertDoesNotExist()
+            rule.onNodeWithTag("scene-response-answer").assertDoesNotExist()
             rule.onNodeWithTag("scene-confirm-context").performClick()
             rule.onNodeWithText("チャージ完了").assertIsDisplayed()
             val ay = rule.onNodeWithText(answer).fetchSemanticsNode().boundsInRoot.top
@@ -86,9 +87,10 @@ class ICBalanceCandidateUiTest {
                 else -> assertTrue(by < ay && ay < cy)
             }
             rule.onNodeWithText(wrong).performScrollTo().performClick()
-            rule.onNodeWithText(action).assertDoesNotExist()
+            rule.onNodeWithTag("scene-response-answer").assertDoesNotExist()
             rule.onNodeWithText(answer).performScrollTo().performClick()
-            rule.onNodeWithText(action).performScrollTo().assertIsDisplayed()
+            rule.onNodeWithTag("scene-response-answer").performScrollTo().assertIsDisplayed()
+            rule.onNodeWithTag("scene-response-answer").assertTextEquals(action)
         } finally {
             instrumentation.runOnMainSync { audio.close() }
             directory.deleteRecursively()
@@ -96,9 +98,9 @@ class ICBalanceCandidateUiTest {
     }
 
     @Test fun firstTraditional() = runCase(1, UiLanguage.ZhHant,
-        "加值程序完成，請閱讀畫面並選出卡片餘額。", "1,500 円", "500 円", "1,000 円", "選擇 1,500 円")
+        "加值程序完成，請閱讀畫面並選出卡片餘額。", "1,500 円", "500 円", "1,000 円", "1,500 円")
     @Test fun reviewSimplified() = runCase(2, UiLanguage.ZhHans,
-        "充值完成，请阅读屏幕并选择卡片余额。", "1,500 日元", "500 日元", "1,000 日元", "选择 1,500 日元")
+        "充值完成，请阅读屏幕并选择卡片余额。", "1,500 日元", "500 日元", "1,000 日元", "1,500 日元")
     @Test fun finalReviewEnglish() = runCase(3, UiLanguage.En,
-        "The top-up is complete. Read the screen and choose the card balance.", "¥1,500", "¥500", "¥1,000", "Select ¥1,500")
+        "The top-up is complete. Read the screen and choose the card balance.", "¥1,500", "¥500", "¥1,000", "¥1,500")
 }

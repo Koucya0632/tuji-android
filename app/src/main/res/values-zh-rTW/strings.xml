@@ -1308,6 +1308,7 @@
     <string name="scene_what_do">你要怎麼做？</string>
     <string name="scene_what_say">你要怎麼回？</string>
     <string name="scene_restart">重來</string>
+    <string name="scene_correct_answer">正確答案</string>
     <string name="scene_action">動作</string>
     <string name="scene_you_can_say">你可以回</string>
     <string name="scene_see_result">看結果</string>
