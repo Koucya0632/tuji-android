@@ -17,7 +17,6 @@ class ExistingSkippedDebtTest {
         assertTrue(ScenePractice.status(scene, restored.book.value, LocalDay.of(2026, 11, 8)) is SceneStatus.InProgress)
         val session = ScenePracticeSession(scene, restored, today = { LocalDay.of(2026, 11, 8) })
         assertEquals(scene.questions[2].id, session.currentQuestion?.id)
-        assertTrue(ScenePracticeSession::class.java.methods.none { it.name == "skip" })
         session.answer(session.currentAttempt, "b")
         assertTrue(scene.questions[2].id in restored.book.value.skippedQuestions[scene.id].orEmpty())
         session.answer(session.currentAttempt, "a")
