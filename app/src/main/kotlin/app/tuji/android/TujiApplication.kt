@@ -393,8 +393,7 @@ class TujiApplication : Application(), SingletonImageLoader.Factory {
         // Anything parked by a previous run goes out as soon as there is a
         // network, whether or not the user opens 複習 again.
         AnswerDrainWorker.enqueue(this)
-        // The 場面 folder is read as the library is made: here, not on the
-        // first screen that shows a 場面.
+        // Start loading the 場面 cache before the first scene screen opens.
         appScope.launch { scenes }
     }
 }

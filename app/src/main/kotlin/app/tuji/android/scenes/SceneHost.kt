@@ -1,6 +1,11 @@
 package app.tuji.android.scenes
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -8,6 +13,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import app.tuji.android.R
+import app.tuji.android.core.design.TujiColor
+import app.tuji.android.core.design.TujiNavBar
+import app.tuji.android.core.design.TujiSpace
+import app.tuji.android.core.scenes.SceneCacheState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tuji.android.AccountRoute
 import app.tuji.android.AppRoute
@@ -25,11 +36,27 @@ import app.tuji.android.scenewalk.SceneWalkScreen
 import app.tuji.android.scenewalk.SceneWalkSceneResolver
 import app.tuji.android.scenewalk.SceneWalkSlot
 
+/** Do not resolve a saved route or its entitlement against an unverified cache. */
+@Composable
+internal fun SceneCacheStatus(state: SceneCacheState, onBack: () -> Unit): Boolean {
+    if (state == SceneCacheState.Ready) return true
+    Column(Modifier.fillMaxSize().background(TujiColor.Paper)) {
+        TujiNavBar(onLeading = onBack, leadingLabel = stringResource(R.string.scene_back))
+        Text(
+            stringResource(if (state == SceneCacheState.Loading) R.string.study_loading else R.string.load_failed),
+            modifier = Modifier.padding(TujiSpace.S4),
+        )
+    }
+    return false
+}
+
 /** 場面練習's pages, and 走一遍. */
 @Composable
 fun SceneHost(route: SceneRoute, shell: ShellContext) {
     val page = shell.from(route)
     val scenes = shell.app.scenes
+    val cacheState by scenes.library.cacheState.collectAsState()
+    if (!SceneCacheStatus(cacheState, page::pop)) return
     when (route) {
         SceneRoute.All -> SceneListScreen(
             scenes = scenes,
