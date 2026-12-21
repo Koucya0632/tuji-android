@@ -95,12 +95,13 @@ class SceneLibrary(
     init {
         val index = store.index()
         val stored = store.packages()
-        val contents = SceneShelf.contents(bundle, index, stored, store.files(), store::path)
+        val verifiedFiles = store.files()
+        val contents = SceneShelf.contents(bundle, index, stored, verifiedFiles, store::path)
         val kept = stored.filter { it.file in contents.keep }
         store.prune(kept)
         this.index = index
         packages = kept
-        files = store.files()
+        files = verifiedFiles.intersect(kept.flatMap { pkg -> pkg.content.media.map { it.file } }.toSet())
         onShow = contents.onShow
         shownCatalog = MutableStateFlow(contents.catalog)
         catalog = shownCatalog.asStateFlow()
