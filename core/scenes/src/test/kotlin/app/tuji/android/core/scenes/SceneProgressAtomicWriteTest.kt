@@ -19,7 +19,7 @@ class SceneProgressAtomicWriteTest {
         }
         failing.update { it.copy(finishedScenes = setOf(SceneId("candidate"))) }
         assertArrayEquals(originalBytes, file.readBytes())
-        assertEquals(listOf("account.json"), directory.list()?.sorted())
+        assertEquals(listOf("account.json", "account.json.lock"), directory.list()?.sorted())
         assertTrue(errors.any { it.contains("not saved") })
         val reopened = SceneProgressStore(directory).apply { use("account") }
         assertEquals(setOf(SceneId("original")), reopened.book.value.finishedScenes)
@@ -27,10 +27,10 @@ class SceneProgressAtomicWriteTest {
 
     @Test fun `existing trailing log lambda still receives write errors`() {
         val parent = Files.createTempDirectory("scene-log-compat").toFile()
-        val blocked = parent.resolve("not-directory").apply { writeText("keep") }
         val messages = mutableListOf<String>()
-        val store = SceneProgressStore(blocked, bundled = { SceneCatalog.empty }) { messages.add(it) }
+        val store = SceneProgressStore(parent, bundled = { SceneCatalog.empty }) { messages.add(it) }
         store.use("account")
+        store.replaceFile = { _, _ -> throw IOException("test write failure") }
         store.update { it.copy(finishedScenes = setOf(SceneId("candidate"))) }
         assertTrue(messages.any { it.contains("not saved") })
     }
@@ -42,6 +42,6 @@ class SceneProgressAtomicWriteTest {
         store.update { it.copy(finishedScenes = setOf(SceneId("second"))) }
         val reopened = SceneProgressStore(directory).apply { use("account") }
         assertEquals(setOf(SceneId("second")), reopened.book.value.finishedScenes)
-        assertEquals(listOf("account.json"), directory.list()?.sorted())
+        assertEquals(listOf("account.json", "account.json.lock"), directory.list()?.sorted())
     }
 }

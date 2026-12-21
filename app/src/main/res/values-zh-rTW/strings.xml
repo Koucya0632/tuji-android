@@ -1368,4 +1368,8 @@
     <string name="scene_context_example_selected">示範：%1$s</string>
     <string name="scene_context_hidden">聽辨題</string>
     <string name="word_audio_failed">無法播放音訊，請再試一次。</string>
+    <string name="scene_progress_read_error">無法讀取場面練習進度，請重試或返回。</string>
+    <string name="scene_progress_retry">重試</string>
+    <string name="scene_save_failed">無法儲存進度。離開前請重試；重新啟動 App 或切換帳號可能遺失這次進度。</string>
+    <string name="scene_save_conflict">已儲存的進度有變動，重試已暫停以避免覆寫；重新啟動或切換帳號可能遺失這次未儲存的進度。</string>
 </resources>

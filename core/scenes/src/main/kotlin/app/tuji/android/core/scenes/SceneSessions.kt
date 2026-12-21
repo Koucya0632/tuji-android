@@ -11,11 +11,19 @@ class SceneSessions(private val progress: SceneProgressStore) {
 
     @Synchronized
     fun session(scene: PracticeScene, routeId: String?): ScenePracticeSession {
+        check(progress.readable.value) { "scene progress is unavailable" }
         val key = scene.id.raw + "|" + routeId
         active?.let { (k, s) -> if (k == key && s.phase.value !is ScenePracticeSession.Phase.Finished) return s }
         active?.second?.invalidate()
         return ScenePracticeSession(scene, progress, scene.stage?.route(routeId)).also { active = key to it }
     }
+
+    /** Refuse creation if a read failure or account change won the race. */
+    @Synchronized
+    fun sessionIfReadable(scene: PracticeScene, routeId: String?, expectedOwner: String?, expectedEpoch: Long): ScenePracticeSession? =
+        progress.withEpoch(expectedEpoch) {
+            if (progress.accountId == expectedOwner) session(scene, routeId) else null
+        }
 
     /** Account changes invalidate the pass before progress changes owner. */
     @Synchronized
