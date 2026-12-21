@@ -1314,6 +1314,9 @@
     <string name="scene_pending_skipped_summary">今回の練習は終了しました。以前スキップした問題は未完了です。</string>
     <string name="scene_choice_incorrect_state">不正解</string>
     <string name="scene_choice_correct_state">正解</string>
+    <string name="scene_skip_question">この問題をスキップ</string>
+    <string name="scene_skipped_message">この問題をスキップしました。</string>
+    <string name="scene_skipped_summary">今回の練習は終了しました。スキップした問題は未完了です。</string>
     <string name="scene_next">次へ</string>
     <string name="scene_try_again">今回の目的とは違います。もう一度。</string>
     <string name="scene_finished">%1$s 完了</string>

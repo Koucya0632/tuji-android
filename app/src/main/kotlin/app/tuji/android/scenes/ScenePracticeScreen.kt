@@ -201,6 +201,7 @@ private fun TopBar(session: ScenePracticeSession, phase: Phase.Practising, onClo
         SceneSegments(
             session.steps.indices.map { i ->
                 when {
+                    session.isSkippedStep(i) -> Segment.Todo
                     i < phase.step || (i == phase.step && revealed) -> Segment.Done
                     i == phase.step -> Segment.Current
                     else -> Segment.Todo
@@ -288,6 +289,11 @@ internal fun StagedQuestion(
                     SceneCall(stringResource(R.string.scene_continue), {
                         if (session.confirmBeforeQuestion(attempt)) contextConfirmed = true
                     }, modifier = Modifier.testTag("scene-confirm-context"))
+                    return@Column
+                }
+                if (phase is QuestionPhase.Skipped) {
+                    Text(stringResource(R.string.scene_skipped_message), style = TujiType.bodyStrong, color = TujiColor.Ink)
+                    SceneCall(stringResource(if (session.position?.let { it.first == it.second } == true) R.string.scene_see_result else R.string.scene_next), { session.next(attempt) })
                     return@Column
                 }
                 question.beforeQuestion?.let { context ->
@@ -417,6 +423,9 @@ internal fun StagedQuestion(
                         }
                     }
                 }
+                if (!revealed) {
+                    SceneCall(stringResource(R.string.scene_skip_question), { session.skip(attempt) }, modifier = Modifier.testTag("scene-skip-question"))
+                }
                 if (revealed) {
                     chosen?.let { Result(it.result, fits = true, language) }
                     if (question.kind != SceneQuestion.Kind.Screen || question.beforeQuestion == null) {
@@ -468,7 +477,7 @@ private fun SceneDoneScreen(
     Column(Modifier.fillMaxSize().background(TujiColor.Paper)) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = TujiSpace.S4).padding(top = TujiSpace.S4)) {
             Text(stringResource(R.string.scene_practice), style = TujiType.label, color = TujiColor.Ink2)
-            Text(if (summary.pendingSkipped > 0) stringResource(R.string.scene_pending_skipped_summary) else stringResource(R.string.scene_finished, scene.title.resolved(language)), style = TujiType.h2, color = TujiColor.Ink, modifier = Modifier.padding(top = 6.dp))
+            Text(if (summary.pendingSkipped > 0) stringResource(R.string.scene_skipped_summary) else stringResource(R.string.scene_finished, scene.title.resolved(language)), style = TujiType.h2, color = TujiColor.Ink, modifier = Modifier.padding(top = 6.dp))
             val flags = scene.practised(book)
             Row(Modifier.padding(top = TujiSpace.S3), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TujiSpace.S3)) {
                 SceneSegments(practisedSegments(flags), Modifier.weight(1f))

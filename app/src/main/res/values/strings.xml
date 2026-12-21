@@ -1314,6 +1314,9 @@
     <string name="scene_pending_skipped_summary">Practice ended; previously skipped questions remain.</string>
     <string name="scene_choice_incorrect_state">Incorrect</string>
     <string name="scene_choice_correct_state">Correct</string>
+    <string name="scene_skip_question">Skip question</string>
+    <string name="scene_skipped_message">Skipped this question.</string>
+    <string name="scene_skipped_summary">Practice ended; skipped questions remain.</string>
     <string name="scene_next">Next</string>
     <string name="scene_try_again">That\'s not what you wanted this time. Try again.</string>
     <string name="scene_finished">%1$s done</string>

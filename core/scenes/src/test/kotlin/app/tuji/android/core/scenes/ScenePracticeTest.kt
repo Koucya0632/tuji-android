@@ -1,6 +1,10 @@
 package app.tuji.android.core.scenes
 
 import java.nio.file.Files
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -678,4 +682,139 @@ class ScenePracticeTest {
         assertEquals(SceneId("t"), SceneCards.pick(listOf(other, scene), SceneProgressBook(), nov8) { true }!!.scene.id)
         assertNull(SceneCards.pick(listOf(scene), SceneProgressBook(), nov8) { false })
     }
+    @Test fun `skip shows safety without revealing and is owed after completing other questions`() {
+        val safety = LocalizedText("保持安全", "保持安全", "Stay safe")
+        val q = scene.questions.toMutableList(); q[0] = q[0].copy(safetyAfterAttempt = safety)
+        val fixture = scene.copy(schemaVersion = 4, questions = q)
+        val dir = Files.createTempDirectory("skip-progress").toFile()
+        val store = SceneProgressStore(dir).apply { use("acct") }
+        val session = ScenePracticeSession(fixture, store, today = { nov8 })
+        val skipped = session.currentAttempt
+        assertTrue(session.skip(skipped)); assertEquals(safety, session.safetyAfterAttempt)
+        assertEquals(ScenePracticeSession.QuestionPhase.Skipped, (session.phase.value as ScenePracticeSession.Phase.Practising).question)
+        assertEquals(QuestionStage.New, store.book.value.progress(q0).stage)
+        assertNull(session.playbackLease(skipped)); assertNull(session.askAgain(skipped))
+        session.answer(skipped, "a")
+        assertEquals(ScenePracticeSession.QuestionPhase.Skipped, (session.phase.value as ScenePracticeSession.Phase.Practising).question)
+        session.next(skipped); assertNull(session.safetyAfterAttempt)
+        assertTrue(!session.skip(skipped))
+        repeat(2) { val attempt = session.currentAttempt; session.answer(attempt, "a"); session.next(attempt) }
+        val summary = (session.phase.value as ScenePracticeSession.Phase.Finished).summary
+        assertEquals(1, summary.pendingSkipped); assertTrue(summary.results.none { it.question.id == q0 })
+        assertTrue(scene.id !in store.book.value.finishedScenes)
+        val restored = SceneProgressStore(dir).apply { use("acct") }
+        assertTrue(q0 in restored.book.value.skippedQuestions[scene.id].orEmpty())
+        val next = ScenePracticeSession(fixture, restored, today = { nov8 })
+        assertEquals(q0, next.currentQuestion?.id)
+        next.answer(next.currentAttempt, "b")
+        assertTrue(q0 in restored.book.value.skippedQuestions[scene.id].orEmpty())
+        next.answer(next.currentAttempt, "a")
+        assertTrue(q0 !in restored.book.value.skippedQuestions[scene.id].orEmpty())
+    }
+
+    @Test fun `skip cannot advance before safety and pending debt are committed`() {
+        val safety = LocalizedText("安全", "安全", "Stay safe")
+        val only = scene.questions.first().copy(safetyAfterAttempt = safety)
+        val fixture = scene.copy(schemaVersion = 4, questions = listOf(only))
+        val store = store()
+        val session = ScenePracticeSession(fixture, store, today = { nov8 })
+        val token = session.currentAttempt
+        val scope = CoroutineScope(Dispatchers.Unconfined)
+        val observer = scope.launch {
+            session.phase.collect { phase ->
+                if (phase is ScenePracticeSession.Phase.Practising && phase.question is ScenePracticeSession.QuestionPhase.Skipped) {
+                    session.next(token)
+                }
+            }
+        }
+        assertTrue(session.skip(token))
+        assertTrue(session.phase.value is ScenePracticeSession.Phase.Practising)
+        assertEquals(safety, session.safetyAfterAttempt)
+        assertTrue(only.id in store.book.value.skippedQuestions[fixture.id].orEmpty())
+        session.next(token)
+        val summary = (session.phase.value as ScenePracticeSession.Phase.Finished).summary
+        assertEquals(1, summary.pendingSkipped)
+        assertTrue(fixture.id !in store.book.value.finishedScenes)
+        observer.cancel(); scope.cancel()
+    }
+
+    @Test fun `skip audio cancellation switching account cannot write to the new account`() {
+        val dir = Files.createTempDirectory("skip-switch-owner").toFile()
+        val store = SceneProgressStore(dir).apply { use("a") }
+        val session = ScenePracticeSession(scene, store, today = { nov8 })
+        val token = session.currentAttempt
+        val lease = requireNotNull(session.playbackLease(token))
+        lease.onInvalidated { store.use("b") }
+        assertTrue(!session.skip(token))
+        assertEquals("b", store.accountId)
+        assertTrue(store.book.value.skippedQuestions.isEmpty())
+        assertTrue(SceneProgressStore(dir).apply { use("b") }.book.value.skippedQuestions.isEmpty())
+    }
+
+    @Test fun `last question skip preserves prior entitlement and review progress`() {
+        val dir = Files.createTempDirectory("skip-review").toFile()
+        val store = SceneProgressStore(dir).apply { use("acct") }
+        val old = QuestionProgress(QuestionStage.Reviewed, setOf(PhrasingId("s.q2.p1")), passes = 2)
+        store.update { book -> book.copy(finishedScenes = setOf(scene.id), questions = scene.questions.associate { it.id to old }) }
+        val session = ScenePracticeSession(scene, store, today = { nov8 })
+        repeat(2) { val attempt = session.currentAttempt; session.answer(attempt, "a"); session.next(attempt) }
+        val last = session.currentAttempt; val question = requireNotNull(session.currentQuestion)
+        assertTrue(session.skip(last)); assertEquals(old, store.book.value.progress(question.id))
+        assertTrue(session.phase.value is ScenePracticeSession.Phase.Practising)
+        session.next(last)
+        assertEquals(1, (session.phase.value as ScenePracticeSession.Phase.Finished).summary.pendingSkipped)
+        assertTrue(scene.id in store.book.value.finishedScenes)
+        assertTrue(ScenePractice.status(scene, store.book.value, nov8) is SceneStatus.InProgress)
+        val restored = SceneProgressStore(dir).apply { use("acct") }
+        val next = ScenePracticeSession(scene, restored, today = { nov8 })
+        assertEquals(question.id, next.currentQuestion?.id)
+    }
+
+    @Test fun `skip safety survives save failure and prior cursor remains safe`() {
+        val dir = Files.createTempDirectory("skip-failure").toFile()
+        val logs = mutableListOf<String>()
+        val store = SceneProgressStore(dir, log = logs::add).apply { use("acct") }
+        val safety = LocalizedText("安全", "安全", "Safe")
+        val q = scene.questions.toMutableList(); q[0] = q[0].copy(safetyAfterAttempt = safety)
+        val fixture = scene.copy(schemaVersion = 4, questions = q)
+        val session = ScenePracticeSession(fixture, store, today = { nov8 })
+        store.replaceFile = { _, _ -> throw java.io.IOException("test failure") }
+        assertTrue(session.skip(session.currentAttempt)); assertEquals(safety, session.safetyAfterAttempt)
+        assertTrue(logs.any { it.contains("not saved") })
+        val reopened = SceneProgressStore(dir).apply { use("acct") }
+        val resumed = ScenePracticeSession(fixture, reopened, today = { nov8 })
+        assertEquals(q0, resumed.currentQuestion?.id)
+    }
+
+    @Test fun `skipped alternate route is selected on later practice and cannot create completion on another route`() {
+        val label = LocalizedText("x", "x", "x")
+        val first = StageRoute("first", label, label, label, listOf(scene.questions[0].id))
+        val other = StageRoute("other", label, label, label, listOf(scene.questions[1].id), optional = true)
+        val fixture = scene.copy(stage = SceneStage(listOf(first, other), emptyMap()))
+        val store = store()
+        val pass = ScenePracticeSession(fixture, store, route = other, today = { nov8 })
+        assertTrue(pass.skip(pass.currentAttempt)); pass.next(pass.currentAttempt)
+        assertEquals(other, ScenePractice.suggestedRoute(fixture, store.book.value, nov8))
+        val otherPass = ScenePracticeSession(fixture, store, route = first, today = { nov8 })
+        otherPass.answer(otherPass.currentAttempt, "a"); otherPass.next(otherPass.currentAttempt)
+        assertTrue(fixture.id !in store.book.value.finishedScenes)
+        assertEquals(1, (otherPass.phase.value as ScenePracticeSession.Phase.Finished).summary.pendingSkipped)
+        val retry = ScenePracticeSession(fixture, store, today = { nov8 })
+        assertEquals(scene.questions[1].id, retry.currentQuestion?.id)
+    }
+
+    @Test fun `old session skip cannot alter another account or a later attempt`() {
+        val store = store(); val old = ScenePracticeSession(scene, store, today = { nov8 })
+        val token = old.currentAttempt; store.use("other")
+        val before = store.book.value
+        assertTrue(!old.skip(token)); old.next(token); assertEquals(before, store.book.value)
+        val active = ScenePracticeSession(scene, store, today = { nov8 })
+        val first = active.currentAttempt
+        assertTrue(active.skip(first)); active.next(first)
+        val current = store.book.value
+        assertTrue(!active.skip(first)); active.next(first)
+        assertEquals(current, store.book.value)
+        assertEquals(scene.questions[1].id, active.currentQuestion?.id)
+    }
+
 }

@@ -20,6 +20,7 @@ class ScenePracticeSession(
 ) {
     sealed interface QuestionPhase {
         data object Presenting : QuestionPhase
+        data object Skipped : QuestionPhase
         data class AnsweredWrong(val tried: Set<String>) : QuestionPhase
         data class Revealed(val firstTry: Boolean) : QuestionPhase
     }
@@ -59,6 +60,7 @@ class ScenePracticeSession(
     private val ownerEpoch = store.currentEpoch()
     private val wrongTries = mutableMapOf<Int, Int>()
     private val hinted = mutableSetOf<Int>()
+    private val skippedSteps = mutableSetOf<Int>()
 
     /** Steps where the subtitle or slow playback was used: not understood. */
     private val helped = mutableSetOf<Int>()
@@ -68,6 +70,7 @@ class ScenePracticeSession(
     class Attempt internal constructor(internal var contextConfirmed: Boolean) { internal val lease = AttemptLease() }
     private var attempt = Attempt(true)
     private var active = true
+    private var skipTransitioning = false
     @Synchronized internal fun invalidate() { active = false; attempt.lease.invalidate() }
     private var machine: SceneMachine? = null
     @get:Synchronized val currentAttempt: Attempt get() = attempt
@@ -90,24 +93,26 @@ class ScenePracticeSession(
         return currentQuestion?.safetyAfterAttempt
     }
 
+    @Synchronized fun isSkippedStep(index: Int): Boolean = index in skippedSteps
+
     /** 1-based position for the progress line. */
     val position: Pair<Int, Int>? get() = (_phase.value as? Phase.Practising)?.let { it.step + 1 to steps.size }
 
     /** Confirmation belongs to the current attempt and is invalid across account or question changes. */
     @Synchronized fun confirmBeforeQuestion(token: Attempt): Boolean = store.withEpoch(ownerEpoch) {
-        if (!active || token !== attempt || _phase.value !is Phase.Practising) return@withEpoch false
+        if (!active || skipTransitioning || token !== attempt || _phase.value !is Phase.Practising) return@withEpoch false
         token.contextConfirmed = true
         true
     } ?: false
 
     @Synchronized fun isBeforeQuestionConfirmed(token: Attempt): Boolean = store.withEpoch(ownerEpoch) {
-        active && token === attempt && token.contextConfirmed && _phase.value is Phase.Practising
+        active && !skipTransitioning && token === attempt && token.contextConfirmed && _phase.value is Phase.Practising
     } ?: false
 
     @Synchronized
     fun answer(token: Attempt, choiceId: String) {
         store.withEpoch(ownerEpoch) {
-            if (!active || token !== attempt || !token.contextConfirmed) return@withEpoch
+            if (!active || skipTransitioning || token !== attempt || !token.contextConfirmed) return@withEpoch
             val question = currentQuestion ?: return@withEpoch
             val stage = scene.stageStep(question.id)
             if ((question.kind == SceneQuestion.Kind.Listening && stage != null) ||
@@ -121,9 +126,9 @@ class ScenePracticeSession(
     @Synchronized
     fun reply(token: Attempt, replyId: String): Boolean {
         return store.withEpoch(ownerEpoch) {
-            if (!active || token !== attempt || !token.contextConfirmed) return@withEpoch false
+            if (!active || skipTransitioning || token !== attempt || !token.contextConfirmed) return@withEpoch false
             val phase = _phase.value as? Phase.Practising ?: return@withEpoch false
-            if (phase.question is QuestionPhase.Revealed) return@withEpoch false
+            if (phase.question is QuestionPhase.Revealed || phase.question is QuestionPhase.Skipped) return@withEpoch false
             val question = currentQuestion ?: return@withEpoch false
             if (question.kind != SceneQuestion.Kind.Listening) return@withEpoch false
             val reply = scene.stageStep(question.id)?.replies?.firstOrNull { it.id == replyId } ?: return@withEpoch false
@@ -140,9 +145,9 @@ class ScenePracticeSession(
         @Synchronized
         fun machineAction(token: Attempt, action: MachineAction): SceneMachine? {
         return store.withEpoch(ownerEpoch) {
-            if (!active || token !== attempt || !token.contextConfirmed) return@withEpoch null
+            if (!active || skipTransitioning || token !== attempt || !token.contextConfirmed) return@withEpoch null
             val phase = _phase.value as? Phase.Practising ?: return@withEpoch null
-            if (phase.question is QuestionPhase.Revealed) return@withEpoch null
+            if (phase.question is QuestionPhase.Revealed || phase.question is QuestionPhase.Skipped) return@withEpoch null
             val question = currentQuestion ?: return@withEpoch null
             if (question.kind != SceneQuestion.Kind.Screen) return@withEpoch null
             val spec = scene.stageStep(question.id)?.machine ?: return@withEpoch null
@@ -159,7 +164,7 @@ class ScenePracticeSession(
     @Synchronized
     fun resetMachine(token: Attempt): SceneMachine? {
         return store.withEpoch(ownerEpoch) {
-            if (!active || token !== attempt || !token.contextConfirmed) return@withEpoch null
+            if (!active || skipTransitioning || token !== attempt || !token.contextConfirmed) return@withEpoch null
             val phase = _phase.value as? Phase.Practising ?: return@withEpoch null
             if (phase.question !is QuestionPhase.AnsweredWrong) return@withEpoch null
             val question = currentQuestion ?: return@withEpoch null
@@ -174,35 +179,35 @@ class ScenePracticeSession(
     /** Slow playback or the subtitle on the 問句 on screen. A review answered with either is not understood. */
     @Synchronized
     fun isCurrentAttempt(token: Attempt): Boolean = store.withEpoch(ownerEpoch) {
-        active && token === attempt && token.contextConfirmed && _phase.value is Phase.Practising
+        active && !skipTransitioning && token === attempt && token.contextConfirmed && (_phase.value as? Phase.Practising)?.question !is QuestionPhase.Skipped && _phase.value is Phase.Practising
     } ?: false
 
     /** Response playback is available only for this revealed question. */
     @Synchronized
     fun canPlayResponse(token: Attempt): Boolean = store.withEpoch(ownerEpoch) {
         val phase = _phase.value as? Phase.Practising
-        active && token === attempt && token.contextConfirmed && phase?.question is QuestionPhase.Revealed
+        active && !skipTransitioning && token === attempt && token.contextConfirmed && phase?.question is QuestionPhase.Revealed
     } ?: false
 
     /** Related word callbacks belong to the same correctly revealed attempt. */
     @Synchronized
     fun canOpenRelatedWord(token: Attempt, wordId: String): Boolean = store.withEpoch(ownerEpoch) {
         val phase = _phase.value as? Phase.Practising
-        active && token === attempt && token.contextConfirmed && phase?.question is QuestionPhase.Revealed &&
+        active && !skipTransitioning && token === attempt && token.contextConfirmed && phase?.question is QuestionPhase.Revealed &&
             wordId in scene.questions[steps[phase.step].questionIndex].wordIds
     } ?: false
 
     /** Lease is revoked on a new displayed step, account switch or session end. */
     @Synchronized fun playbackLease(token: Attempt, response: Boolean = false): AttemptLease? = store.withEpoch(ownerEpoch) {
         val phase = _phase.value as? Phase.Practising
-        if (active && token === attempt && token.contextConfirmed && phase != null && (!response || phase.question is QuestionPhase.Revealed)) token.lease else null
+        if (active && !skipTransitioning && token === attempt && token.contextConfirmed && phase != null && phase.question !is QuestionPhase.Skipped && (!response || phase.question is QuestionPhase.Revealed)) token.lease else null
     }
 
     @Synchronized
     fun noteHint(token: Attempt): Boolean = store.withEpoch(ownerEpoch) {
-        if (!active || token !== attempt || !token.contextConfirmed) return@withEpoch false
+        if (!active || skipTransitioning || token !== attempt || !token.contextConfirmed) return@withEpoch false
         val phase = _phase.value as? Phase.Practising ?: return@withEpoch false
-        if (phase.question is QuestionPhase.Revealed) return@withEpoch false
+        if (phase.question is QuestionPhase.Revealed || phase.question is QuestionPhase.Skipped) return@withEpoch false
         note { helped += it }
         true
     } ?: false
@@ -211,7 +216,7 @@ class ScenePracticeSession(
     private fun note(also: (Int) -> Unit = {}) {
         if (!active) return
         val phase = _phase.value as? Phase.Practising ?: return
-        if (phase.question is QuestionPhase.Revealed) return
+        if (phase.question is QuestionPhase.Revealed || phase.question is QuestionPhase.Skipped) return
         hinted += phase.step
         also(phase.step)
     }
@@ -224,9 +229,9 @@ class ScenePracticeSession(
      */
     @Synchronized
     fun askAgain(token: Attempt): SpokenLine? = store.withEpoch(ownerEpoch) {
-        if (!active || token !== attempt || !token.contextConfirmed) return@withEpoch null
+        if (!active || skipTransitioning || token !== attempt || !token.contextConfirmed) return@withEpoch null
         val phase = _phase.value as? Phase.Practising ?: return@withEpoch null
-        if (phase.question is QuestionPhase.Revealed) return@withEpoch null
+        if (phase.question is QuestionPhase.Revealed || phase.question is QuestionPhase.Skipped) return@withEpoch null
         val step = currentStep ?: return@withEpoch null
         val question = currentQuestion ?: return@withEpoch null
         val heard = store.book.value.progress(question.id).usedPhrasingIds + step.phrasing.id
@@ -258,6 +263,7 @@ class ScenePracticeSession(
         val question = currentQuestion ?: return
         val tried = when (val q = phase.question) {
             QuestionPhase.Presenting -> emptySet()
+            QuestionPhase.Skipped -> return
             is QuestionPhase.AnsweredWrong -> q.tried
             is QuestionPhase.Revealed -> return
         }
@@ -270,18 +276,42 @@ class ScenePracticeSession(
         record(steps[phase.step], question, phase.step + 1)
     }
 
+    /** Skip never reveals or records a correct answer; the safety panel remains until Next. */
+    @Synchronized
+    fun skip(token: Attempt): Boolean = store.withEpoch(ownerEpoch) {
+        if (!active || skipTransitioning || token !== attempt || !token.contextConfirmed) return@withEpoch false
+        val phase = _phase.value as? Phase.Practising ?: return@withEpoch false
+        if (phase.question is QuestionPhase.Revealed || phase.question is QuestionPhase.Skipped) return@withEpoch false
+        val question = currentQuestion ?: return@withEpoch false
+        skipTransitioning = true
+        try {
+            token.lease.invalidate()
+            val recorded = store.withEpoch(ownerEpoch) {
+                store.update { book -> book.copy(skippedQuestions = book.skippedQuestions +
+                    (scene.id to (book.skippedQuestions[scene.id].orEmpty() + question.id))) }
+                active && token === attempt && question.id in store.book.value.skippedQuestions[scene.id].orEmpty()
+            } ?: false
+            if (!recorded || !active || token !== attempt || store.currentEpoch() != ownerEpoch) return@withEpoch false
+            skippedSteps += phase.step
+            _phase.value = Phase.Practising(phase.step, QuestionPhase.Skipped)
+            true
+        } finally {
+            skipTransitioning = false
+        }
+    } ?: false
+
     @Synchronized
     fun next(token: Attempt) {
         store.withEpoch(ownerEpoch) {
-            if (!active || token !== attempt || !token.contextConfirmed) return@withEpoch
+            if (!active || skipTransitioning || token !== attempt || !token.contextConfirmed) return@withEpoch
             val phase = _phase.value as? Phase.Practising ?: return@withEpoch
-            if (phase.question !is QuestionPhase.Revealed) return@withEpoch
+            if (phase.question !is QuestionPhase.Revealed && phase.question !is QuestionPhase.Skipped) return@withEpoch
             if (phase.step + 1 < steps.size) {
                 show(phase.step + 1)
                 return@withEpoch
         }
         store.withEpoch(ownerEpoch) { store.update { it.copy(cursors = it.cursors - scene.id, finishedScenes = if (it.skippedQuestions[scene.id].isNullOrEmpty()) it.finishedScenes + scene.id else it.finishedScenes) } }
-        val all = steps.indices.map { index ->
+        val all = steps.indices.filter { it !in skippedSteps }.map { index ->
             QuestionResult(
                 question = scene.questions[steps[index].questionIndex],
                 wrongTries = wrongTries[index] ?: 0,

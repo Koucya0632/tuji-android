@@ -1314,6 +1314,9 @@
     <string name="scene_pending_skipped_summary">本次練習結束，先前略過的題目尚未完成。</string>
     <string name="scene_choice_incorrect_state">答錯</string>
     <string name="scene_choice_correct_state">正確</string>
+    <string name="scene_skip_question">跳過此題</string>
+    <string name="scene_skipped_message">已跳過這題。</string>
+    <string name="scene_skipped_summary">本次練習結束，略過的題目尚未完成。</string>
     <string name="scene_next">下一句</string>
     <string name="scene_try_again">這不是這次想要的。再試一次。</string>
     <string name="scene_finished">%1$s練完了</string>
