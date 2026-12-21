@@ -40,7 +40,9 @@ class SceneStore(private val directory: File, private val log: (String) -> Unit 
     /** Every 場面檔 this app can read. One it cannot (from a newer format) is left out. */
     fun packages(): List<StoredScenePackage> = names(packagesFolder).sorted().mapNotNull { file ->
         runCatching {
-            StoredScenePackage(file, SceneCatalog.json.decodeFromString(ScenePackage.serializer(), File(packagesFolder, file).readText()))
+            val bytes = File(packagesFolder, file).readBytes()
+            if (!file.startsWith(sha256(bytes))) throw Corrupt(file)
+            StoredScenePackage(file, SceneCatalog.json.decodeFromString(ScenePackage.serializer(), bytes.decodeToString()))
         }.onFailure { log("scene package $file skipped: $it") }.getOrNull()
     }
 
@@ -48,7 +50,21 @@ class SceneStore(private val directory: File, private val log: (String) -> Unit 
 
     // MARK: - Clips and photos
 
-    fun files(): Set<String> = names(filesFolder)
+    fun files(): Set<String> = names(filesFolder).filterTo(mutableSetOf()) { file ->
+        runCatching {
+            val hash = MessageDigest.getInstance("SHA-256")
+            File(filesFolder, file).inputStream().buffered().use { input ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    hash.update(buffer, 0, count)
+                }
+            }
+            if (!file.startsWith(hash.digest().hex())) throw Corrupt(file)
+            true
+        }.onFailure { log("scene file $file skipped: $it") }.getOrDefault(false)
+    }
 
     fun saveFile(bytes: ByteArray, file: String) = save(bytes, file, filesFolder)
 
@@ -93,7 +109,8 @@ class SceneStore(private val directory: File, private val log: (String) -> Unit 
     }
 
     companion object {
-        fun sha256(bytes: ByteArray): String =
-            MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+        private fun ByteArray.hex(): String = joinToString("") { "%02x".format(it) }
+
+        fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).hex()
     }
 }

@@ -75,6 +75,32 @@ class SceneStoreTest {
         assertEquals(1, logged.size)
     }
 
+    @Test fun `empty and multi-chunk cached files pass verification`() {
+        val samples = listOf(ByteArray(0), ByteArray(131_073) { 42 })
+        val names = samples.map { SceneStore.sha256(it) + ".mp3" }
+        samples.zip(names).forEach { (bytes, name) -> store.saveFile(bytes, name) }
+        assertEquals(names.toSet(), store.files())
+    }
+
+    @Test fun `changed cached files are rejected and valid replacements recover`() {
+        val clip = "clip".toByteArray()
+        val clipName = SceneFixture.file("clip", "mp3")
+        val (packageBytes, packageName) = bank(emptyList())
+        store.saveFile(clip, clipName)
+        store.savePackage(packageBytes, packageName)
+        assertTrue(clipName in store.files())
+        assertEquals(listOf(packageName), store.packages().map { it.file })
+        File(store.path(clipName)).writeText("damaged")
+        // Whitespace keeps the JSON decodable while changing its content hash.
+        File(root, "packages/$packageName").writeBytes(packageBytes + byteArrayOf(32))
+        assertFalse(clipName in store.files())
+        assertTrue(store.packages().isEmpty())
+        store.saveFile(clip, clipName)
+        store.savePackage(packageBytes, packageName)
+        assertTrue(clipName in store.files())
+        assertEquals(listOf(packageName), store.packages().map { it.file })
+    }
+
     @Test fun `pruning keeps what the kept packages name`() {
         val shared = SceneFixture.file("shared", "mp3")
         val (first, firstFile) = bank(listOf("bank.q0.p1.mp3" to "shared", "bg-bank" to "photo"))

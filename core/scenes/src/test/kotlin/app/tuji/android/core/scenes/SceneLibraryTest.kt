@@ -65,6 +65,43 @@ class SceneLibraryTest {
         return Published(SceneFixture.sceneJson("bank", revision = revision, clips = names), names.map { it to "r$revision $it" } + ("bg-bank" to "bank photo"))
     }
 
+    @Test fun `damaged downloaded media is not ready after restart and is fetched again`() = runTest {
+        remote.publish(listOf(bankAt(1, clips = 1)))
+        val first = library()
+        refresh(first)
+        assertEquals(listOf("taxi r1", "bank r1"), ready(first))
+        val clip = SceneFixture.file("r1 bank.q0.p1.mp3", "mp3")
+        val store = SceneStore(directory)
+        File(store.path(clip)).writeText("damaged")
+        remote.forget()
+        network.online = false
+        val restarted = library()
+        assertEquals(SceneDownload.Waiting, state(restarted, bank))
+        network.online = true
+        refresh(restarted)
+        assertEquals(listOf("taxi r1", "bank r1"), ready(restarted))
+        assertTrue(clip in remote.mediaRequested)
+        assertEquals("r1 bank.q0.p1.mp3", File(store.path(clip)).readText())
+    }
+
+    @Test fun `changed but decodable package is hidden and fetched again`() = runTest {
+        val published = bankAt(1, clips = 1)
+        remote.publish(listOf(published))
+        val first = library()
+        refresh(first)
+        val file = File(directory, "packages/${published.stored.file}")
+        file.writeBytes(published.bytes + byteArrayOf(32))
+        remote.forget()
+        network.online = false
+        val restarted = library()
+        assertNull(restarted.catalog.value.scene(bank))
+        network.online = true
+        refresh(restarted)
+        assertEquals(listOf("taxi r1", "bank r1"), ready(restarted))
+        assertTrue(published.stored.file in remote.requested)
+        assertTrue(file.readBytes().contentEquals(published.bytes))
+    }
+
     @Test fun `an older catalogue served after a newer one changes nothing`() = runTest {
         remote.publish(listOf(bankAt(1, clips = 1)), number = 5)
         val library = library()
