@@ -1,0 +1,513 @@
+{
+  "schemaVersion": 4,
+  "id": "ward-office-move-in",
+  "revision": 1,
+  "destination": "japan",
+  "audience": {
+    "also": [
+      "working-holiday"
+    ],
+    "primary": "student"
+  },
+  "access": "free",
+  "questions": [
+    {
+      "id": "ward-office-move-in.move-01",
+      "goal": {
+        "zh-Hant": "你在東京新宿區的區役所窗口。聽窗口人員說話，選擇要辦理的事。",
+        "zh-Hans": "你在东京新宿区的区政府窗口。听窗口人员说话，选择要办理的事。",
+        "en": "You are at the ward office counter in Shinjuku, Tokyo. Listen to the clerk and choose the procedure."
+      },
+      "choices": [
+        {
+          "correct": true,
+          "id": "a",
+          "text": {
+            "en": "Register your move",
+            "zh-Hans": "办理迁入登记",
+            "zh-Hant": "辦轉入登記"
+          }
+        },
+        {
+          "correct": false,
+          "id": "b",
+          "text": {
+            "en": "Apply for a passport",
+            "zh-Hans": "办护照",
+            "zh-Hant": "辦護照"
+          }
+        },
+        {
+          "correct": false,
+          "id": "c",
+          "text": {
+            "en": "Buy a train ticket",
+            "zh-Hans": "买车票",
+            "zh-Hant": "買車票"
+          }
+        }
+      ],
+      "phrasings": [
+        {
+          "text": "転入のお手続きですか。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "id": "ward-office-move-in.move-01.draft-p1",
+          "audio": "ward-office-move-in.move-01.draft-p1.mp3",
+          "role": "first",
+          "speaker": "staff",
+          "speed": "normal",
+          "ambience": false
+        },
+        {
+          "text": "新宿区への転入届ですか。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "id": "ward-office-move-in.move-01.draft-p2",
+          "audio": "ward-office-move-in.move-01.draft-p2.mp3",
+          "role": "review",
+          "speaker": "staff",
+          "speed": "normal",
+          "ambience": false
+        },
+        {
+          "text": "転入の届け出でよろしいですか。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "speed": "fast",
+          "ambience": true,
+          "id": "ward-office-move-in.move-01.draft-p3",
+          "audio": "ward-office-move-in.move-01.draft-p3.mp3",
+          "role": "review",
+          "speaker": "staff"
+        }
+      ],
+      "response": {
+        "text": "転入の届け出です。",
+        "audio": "ward-office-move-in.move-01.response.mp3",
+        "voice": "ja-JP-Chirp3-HD-Orus"
+      },
+      "explanation": {
+        "zh-Hant": "你要辦理轉入登記。回應：転入の届け出です。",
+        "zh-Hans": "办理迁入登记。回应：転入の届け出です。",
+        "en": "You are registering your move. Response: 転入の届け出です。"
+      },
+      "kind": "listening"
+    },
+    {
+      "id": "ward-office-move-in.move-02",
+      "goal": {
+        "zh-Hant": "你在區役所窗口，桌上有文件。",
+        "zh-Hans": "你在区政府窗口，桌上有文件。",
+        "en": "You are at a ward office counter with documents on the desk."
+      },
+      "choices": [
+        {
+          "correct": true,
+          "id": "a",
+          "text": {
+            "en": "Show your residence card",
+            "zh-Hans": "出示在留卡",
+            "zh-Hant": "出示在留卡"
+          }
+        },
+        {
+          "correct": false,
+          "id": "b",
+          "text": {
+            "en": "Hand over your student card",
+            "zh-Hans": "交学生证",
+            "zh-Hant": "交學生證"
+          }
+        },
+        {
+          "correct": false,
+          "id": "c",
+          "text": {
+            "en": "Show a train ticket",
+            "zh-Hans": "出示车票",
+            "zh-Hant": "出示車票"
+          }
+        }
+      ],
+      "phrasings": [
+        {
+          "text": "在留カードを見せてください。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "id": "ward-office-move-in.move-02.draft-p1",
+          "audio": "ward-office-move-in.move-02.draft-p1.mp3",
+          "speaker": "staff",
+          "speed": "normal",
+          "ambience": false
+        },
+        {
+          "text": "在留カードをお願いします。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "id": "ward-office-move-in.move-02.draft-p2",
+          "audio": "ward-office-move-in.move-02.draft-p2.mp3",
+          "speaker": "staff",
+          "speed": "normal",
+          "ambience": false
+        },
+        {
+          "text": "在留カードをお預かりできますか。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "speed": "fast",
+          "ambience": true,
+          "id": "ward-office-move-in.move-02.draft-p3",
+          "audio": "ward-office-move-in.move-02.draft-p3.mp3",
+          "speaker": "staff"
+        }
+      ],
+      "response": {
+        "text": "こちらです。",
+        "audio": "ward-office-move-in.move-02.response.mp3",
+        "voice": "ja-JP-Chirp3-HD-Orus"
+      },
+      "explanation": {
+        "zh-Hant": "請出示在留卡。回應：こちらです。",
+        "zh-Hans": "出示在留卡。回应：こちらです。",
+        "en": "Show your residence card. Response: こちらです。"
+      },
+      "kind": "listening",
+      "wordIds": [
+        "residence-card"
+      ],
+      "wordReveal": "afterResolution",
+      "beforeQuestion": {
+        "zh-Hant": "你在區役所窗口，桌上有文件。",
+        "zh-Hans": "你在区政府窗口，桌上有文件。",
+        "en": "You are at a ward office counter with documents on the desk."
+      }
+    },
+    {
+      "id": "ward-office-move-in.move-03",
+      "goal": {
+        "zh-Hant": "窗口檯面有虛構空白表單與筆。",
+        "zh-Hans": "窗口台面有虚构空白表单和笔。",
+        "en": "A fictional blank form and pen are on the counter."
+      },
+      "choices": [
+        {
+          "correct": true,
+          "id": "a",
+          "text": {
+            "en": "Write your new address",
+            "zh-Hans": "填写新住址",
+            "zh-Hant": "填寫新住址"
+          }
+        },
+        {
+          "correct": false,
+          "id": "b",
+          "text": {
+            "en": "Enter your grades",
+            "zh-Hans": "填写学校成绩",
+            "zh-Hant": "填學校成績"
+          }
+        },
+        {
+          "correct": false,
+          "id": "c",
+          "text": {
+            "en": "Choose a payment method",
+            "zh-Hans": "选择付款方式",
+            "zh-Hant": "選付款方式"
+          }
+        }
+      ],
+      "phrasings": [
+        {
+          "text": "新しい住所をこちらに書いてください。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "id": "ward-office-move-in.move-03.draft-p1",
+          "audio": "ward-office-move-in.move-03.draft-p1.mp3",
+          "role": "first",
+          "speaker": "staff",
+          "speed": "normal",
+          "ambience": false
+        },
+        {
+          "text": "こちらに新住所をご記入ください。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "id": "ward-office-move-in.move-03.draft-p2",
+          "audio": "ward-office-move-in.move-03.draft-p2.mp3",
+          "role": "review",
+          "speaker": "staff",
+          "speed": "normal",
+          "ambience": false
+        },
+        {
+          "text": "新しいご住所をここにお願いします。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "speed": "fast",
+          "ambience": true,
+          "id": "ward-office-move-in.move-03.draft-p3",
+          "audio": "ward-office-move-in.move-03.draft-p3.mp3",
+          "role": "review",
+          "speaker": "staff"
+        }
+      ],
+      "response": {
+        "action": {
+          "en": "Write your new address",
+          "zh-Hans": "填写新住址",
+          "zh-Hant": "填寫新住址"
+        }
+      },
+      "explanation": {
+        "zh-Hant": "請填寫新住址。",
+        "zh-Hans": "在示意表格填写新住址，不会提交资料。",
+        "en": "Fill in the fictional address; no information is submitted."
+      },
+      "kind": "listening"
+    },
+    {
+      "id": "ward-office-move-in.move-04",
+      "goal": {
+        "zh-Hant": "你獨居，已知自己是戶長",
+        "zh-Hans": "你独居，且已知自己是户主。",
+        "en": "You live alone and know you are the head of household."
+      },
+      "choices": [
+        {
+          "correct": true,
+          "id": "a",
+          "text": {
+            "en": "Say you are the head of household",
+            "zh-Hans": "回答自己是户主",
+            "zh-Hant": "回答自己是戶長"
+          }
+        },
+        {
+          "correct": false,
+          "id": "b",
+          "text": {
+            "en": "Say your housemate is",
+            "zh-Hans": "说户主是同住室友",
+            "zh-Hant": "說戶長是同住室友"
+          }
+        },
+        {
+          "correct": false,
+          "id": "c",
+          "text": {
+            "en": "Say you don't know",
+            "zh-Hans": "说不知道",
+            "zh-Hant": "說不知道"
+          }
+        }
+      ],
+      "phrasings": [
+        {
+          "text": "世帯主はご本人ですか。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "id": "ward-office-move-in.move-04.draft-p1",
+          "audio": "ward-office-move-in.move-04.draft-p1.mp3",
+          "role": "first",
+          "speaker": "staff",
+          "speed": "normal",
+          "ambience": false
+        },
+        {
+          "text": "世帯主はあなたご自身ですか。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "id": "ward-office-move-in.move-04.draft-p2",
+          "audio": "ward-office-move-in.move-04.draft-p2.mp3",
+          "role": "review",
+          "speaker": "staff",
+          "speed": "normal",
+          "ambience": false
+        },
+        {
+          "text": "ご本人が世帯主でよろしいですか。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "speed": "fast",
+          "ambience": true,
+          "id": "ward-office-move-in.move-04.draft-p3",
+          "audio": "ward-office-move-in.move-04.draft-p3.mp3",
+          "role": "review",
+          "speaker": "staff"
+        }
+      ],
+      "response": {
+        "text": "私が世帯主です。",
+        "audio": "ward-office-move-in.move-04.response.mp3",
+        "voice": "ja-JP-Chirp3-HD-Orus"
+      },
+      "explanation": {
+        "zh-Hant": "此例中，你是戶長。回應：私が世帯主です。",
+        "zh-Hans": "回答自己是户主：私が世帯主です。",
+        "en": "Say you are the head of household: 私が世帯主です。"
+      },
+      "kind": "listening"
+    },
+    {
+      "id": "ward-office-move-in.move-05",
+      "goal": {
+        "zh-Hant": "無雇主保險；窗口人員準備說明下一步。",
+        "zh-Hans": "你没有雇主保险；窗口人员准备说明下一步。",
+        "en": "You have no employer-provided insurance; the clerk is about to explain the next step."
+      },
+      "choices": [
+        {
+          "correct": true,
+          "id": "a",
+          "text": {
+            "en": "Go to the indicated National Health Insurance counter",
+            "zh-Hans": "前往指定的国保窗口",
+            "zh-Hant": "前往指定的國保窗口"
+          }
+        },
+        {
+          "correct": false,
+          "id": "b",
+          "text": {
+            "en": "Go to a ticket machine",
+            "zh-Hans": "到售票机",
+            "zh-Hant": "到售票機"
+          }
+        },
+        {
+          "correct": false,
+          "id": "c",
+          "text": {
+            "en": "Leave without responding",
+            "zh-Hans": "离开不理会",
+            "zh-Hant": "離開不理會"
+          }
+        }
+      ],
+      "phrasings": [
+        {
+          "text": "国民健康保険のお手続きは、あちらの窓口でお願いします。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "id": "ward-office-move-in.move-05.draft-p1",
+          "audio": "ward-office-move-in.move-05.draft-p1.mp3",
+          "speaker": "staff",
+          "speed": "normal",
+          "ambience": false
+        },
+        {
+          "text": "国保の手続きは、あちらの窓口へどうぞ。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "id": "ward-office-move-in.move-05.draft-p2",
+          "audio": "ward-office-move-in.move-05.draft-p2.mp3",
+          "speaker": "staff",
+          "speed": "normal",
+          "ambience": false
+        },
+        {
+          "text": "国民健康保険については、あちらでお手続きください。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "speed": "fast",
+          "ambience": true,
+          "id": "ward-office-move-in.move-05.draft-p3",
+          "audio": "ward-office-move-in.move-05.draft-p3.mp3",
+          "speaker": "staff"
+        }
+      ],
+      "response": {
+        "text": "あちらですね。",
+        "audio": "ward-office-move-in.move-05.response.mp3",
+        "voice": "ja-JP-Chirp3-HD-Orus"
+      },
+      "explanation": {
+        "zh-Hant": "請到指定窗口辦理國民健康保險；資格由窗口確認。回應：あちらですね。",
+        "zh-Hans": "前往指定窗口询问国保；这不表示已经加入。回应：あちらですね。",
+        "en": "Go to the indicated counter about National Health Insurance; this does not enrol you. Response: あちらですね。"
+      },
+      "kind": "listening"
+    },
+    {
+      "id": "ward-office-move-in.move-06",
+      "goal": {
+        "zh-Hant": "本例尚未申請卡，想了解申請",
+        "zh-Hans": "本例尚未申请个人编号卡，你想了解申请。",
+        "en": "You have not applied for a My Number card and want to learn how."
+      },
+      "choices": [
+        {
+          "correct": true,
+          "id": "a",
+          "text": {
+            "en": "Ask for application information",
+            "zh-Hans": "请对方说明申请",
+            "zh-Hant": "請對方說明申請"
+          }
+        },
+        {
+          "correct": false,
+          "id": "b",
+          "text": {
+            "en": "Demand the card immediately",
+            "zh-Hans": "要求立即领卡",
+            "zh-Hant": "要求立即領卡"
+          }
+        },
+        {
+          "correct": false,
+          "id": "c",
+          "text": {
+            "en": "Cancel the move registration",
+            "zh-Hans": "取消迁入登记",
+            "zh-Hant": "取消轉入"
+          }
+        }
+      ],
+      "phrasings": [
+        {
+          "text": "マイナンバーカードの申請について説明をお聞きになりますか。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "id": "ward-office-move-in.move-06.draft-p1",
+          "audio": "ward-office-move-in.move-06.draft-p1.mp3",
+          "role": "first",
+          "speaker": "staff",
+          "speed": "normal",
+          "ambience": false
+        },
+        {
+          "text": "マイナンバーカードの申請方法をご案内しましょうか。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "id": "ward-office-move-in.move-06.draft-p2",
+          "audio": "ward-office-move-in.move-06.draft-p2.mp3",
+          "role": "review",
+          "speaker": "staff",
+          "speed": "normal",
+          "ambience": false
+        },
+        {
+          "text": "マイナンバーカードの申請の説明は必要ですか。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "speed": "fast",
+          "ambience": true,
+          "id": "ward-office-move-in.move-06.draft-p3",
+          "audio": "ward-office-move-in.move-06.draft-p3.mp3",
+          "role": "review",
+          "speaker": "staff"
+        }
+      ],
+      "response": {
+        "text": "お願いします。",
+        "audio": "ward-office-move-in.move-06.response.mp3",
+        "voice": "ja-JP-Chirp3-HD-Orus"
+      },
+      "explanation": {
+        "zh-Hant": "你要聽個人編號卡申請說明。回應：お願いします。",
+        "zh-Hans": "请对方说明申请，并非要求当场领卡。回应：お願いします。",
+        "en": "Ask for application information; you are not asking to receive a card immediately. Response: お願いします。"
+      },
+      "kind": "listening",
+      "wordIds": [
+        "my-number-card"
+      ]
+    }
+  ],
+  "title": {
+    "zh-Hant": "東京區役所窗口",
+    "zh-Hans": "东京区政府窗口",
+    "en": "At a Tokyo ward office"
+  },
+  "summary": {
+    "zh-Hant": "在東京的虛構區役所，以辦事者身分練習聽懂窗口人員的說明。",
+    "zh-Hans": "在东京的虚构区政府，以办事者身份练习听懂窗口人员的说明。",
+    "en": "Practise understanding counter staff as a visitor at a fictional ward office in Tokyo."
+  }
+}
