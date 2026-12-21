@@ -119,9 +119,11 @@ private fun WordPages(route: AtlasRoute.Word, shell: ShellContext) {
                 online = { app.isOnline() },
             ).also { it.load(wordId) }
         }
-        DisposableEffect(vm) { onDispose { vm.stop() } }
+        val playback = remember(vm) { vm.newPlayback() }
+        DisposableEffect(playback) { playback.activate(); onDispose { playback.close() } }
         WordDetailScreen(
             vm = vm,
+            playback = playback,
             bottomPadding = 0.dp,
             session = direction.targetLanguage,
             uiLang = uiLang,

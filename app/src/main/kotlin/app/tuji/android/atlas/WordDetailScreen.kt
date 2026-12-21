@@ -86,6 +86,7 @@ import app.tuji.android.core.study.MasteryLevel
 @Composable
 fun WordDetailScreen(
     vm: WordDetailViewModel,
+    playback: WordDetailViewModel.PlaybackLease,
     bottomPadding: androidx.compose.ui.unit.Dp,
     /** The deck being studied — the fallback language for an untagged entry. */
     session: TargetLanguage,
@@ -174,7 +175,7 @@ fun WordDetailScreen(
                 uiLang = uiLang,
                 playing = s.playing,
                 canPlay = vm.canPlay(word),
-                onPlay = vm::play,
+                onPlay = playback::play,
                 modifier = Modifier.padding(horizontal = TujiSpace.S4),
             )
 
@@ -205,6 +206,7 @@ fun WordDetailScreen(
                 speech = speech,
                 accent = accent,
                 examplePlayer = vm,
+                playback = playback,
                 playingExample = s.playingExample,
                 modifier = Modifier.padding(horizontal = TujiSpace.S4),
             )
@@ -378,6 +380,7 @@ internal fun WordDetailSections(
     speech: WordSpeaking? = null,
     accent: String = "us",
     examplePlayer: WordDetailViewModel? = null,
+    playback: WordDetailViewModel.PlaybackLease? = null,
     playingExample: Int? = null,
     modifier: Modifier = Modifier,
 ) {
@@ -396,7 +399,7 @@ internal fun WordDetailSections(
                         } else if (examplePlayer.canPlayExample(example, sentence, language)) {
                             TujiIconButton(
                                 label = stringResource(R.string.study_play_sentence),
-                                onClick = { examplePlayer.playExample(example, sentence, language, index) },
+                                onClick = { playback?.playExample(example, sentence, language, index) },
                                 size = 32.dp,
                                 ground = if (playingExample == index) TujiColor.Current else TujiColor.Paper,
                             ) { TujiGlyph.Speaker(size = 14.dp, tint = TujiColor.Ink) }

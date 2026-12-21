@@ -71,7 +71,8 @@ internal fun WordDetailPanel(
             online = online,
         ).also { it.load(wordId) }
     }
-    DisposableEffect(vm) { onDispose { vm.stop() } }
+    val playback = remember(vm) { vm.newPlayback() }
+    DisposableEffect(playback) { playback.activate(); onDispose { playback.close() } }
     val state by vm.state.collectAsStateWithLifecycle()
 
     when (val s = state) {
@@ -92,6 +93,7 @@ internal fun WordDetailPanel(
                 speech = speech,
                 accent = accent,
                 examplePlayer = vm,
+                playback = playback,
                 playingExample = s.playingExample,
                 modifier = Modifier.fillMaxWidth(),
             )

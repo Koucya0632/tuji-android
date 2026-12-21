@@ -79,6 +79,63 @@ class WordDetailViewModelTest {
 
     private val noClip = WordDetail(id = "atlas:1", word = "アニメーション", targetLanguage = TargetLanguage.JA)
 
+    @Test fun `failed synthesis reports failure and revoked surface cannot restart`() = runTest(dispatcher) {
+        val calls = mutableListOf<String>()
+        val voice = object : WordSpeaking {
+            override fun canSpeak(language: TargetLanguage) = true
+            override suspend fun speak(text: String, language: TargetLanguage, accent: String) = Unit
+            override suspend fun speakResult(text: String, language: TargetLanguage, accent: String): app.tuji.android.core.model.SpeechResult {
+                calls += text
+                return app.tuji.android.core.model.SpeechResult.Failed
+            }
+            override fun stop() = Unit
+        }
+        val vm = vm(noClip, Player(), voice)
+        vm.load(noClip.id); advanceUntilIdle()
+        val old = vm.newPlayback().also { it.activate() }
+        old.play(); advanceUntilIdle()
+        assertTrue((vm.state.value as WordDetailViewModel.State.Loaded).audioFailed)
+        old.close()
+        old.play(); advanceUntilIdle()
+        assertEquals(1, calls.size)
+        val fresh = vm.newPlayback().also { it.activate() }
+        old.play(); fresh.play(); advanceUntilIdle()
+        assertEquals(2, calls.size)
+        old.close(); fresh.play(); advanceUntilIdle()
+        assertEquals(3, calls.size)
+        fresh.close()
+    }
+
+    @Test fun `old example callbacks and late failure cannot affect a reopened surface`() = runTest(dispatcher) {
+        val pending = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val calls = mutableListOf<String>()
+        val voice = object : WordSpeaking {
+            override fun canSpeak(language: TargetLanguage) = true
+            override suspend fun speak(text: String, language: TargetLanguage, accent: String) = Unit
+            override suspend fun speakResult(text: String, language: TargetLanguage, accent: String): app.tuji.android.core.model.SpeechResult {
+                calls += text
+                val first = calls.size == 1
+                if (first) kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { pending.await() }
+                return if (first) app.tuji.android.core.model.SpeechResult.Failed else app.tuji.android.core.model.SpeechResult.Finished
+            }
+            override fun stop() = Unit
+        }
+        val example = WordExample(target = "First.", en = "First.")
+        val word = WordDetail(id = "break", word = "break", targetLanguage = TargetLanguage.EN, examples = listOf(example))
+        val vm = vm(word, Player(), voice)
+        vm.load(word.id); advanceUntilIdle()
+        val old = vm.newPlayback().also { it.activate() }
+        old.playExample(example, "First.", TargetLanguage.EN, 0); runCurrent()
+        old.close()
+        val fresh = vm.newPlayback().also { it.activate() }
+        old.playExample(example, "First.", TargetLanguage.EN, 0)
+        fresh.playExample(example, "First.", TargetLanguage.EN, 0); runCurrent()
+        pending.complete(Unit); advanceUntilIdle()
+        assertEquals(listOf("First.", "First."), calls)
+        assertFalse((vm.state.value as WordDetailViewModel.State.Loaded).audioFailed)
+        fresh.close()
+    }
+
     @Test fun `a word with no recording is read by the system voice in its own language`() = runTest(dispatcher) {
         val player = Player()
         val voice = Voice(setOf(TargetLanguage.JA))

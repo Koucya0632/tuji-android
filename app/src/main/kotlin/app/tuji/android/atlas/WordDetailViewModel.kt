@@ -11,6 +11,7 @@ import app.tuji.android.core.catalog.WordDetailContent
 import app.tuji.android.core.model.LearningDirection
 import app.tuji.android.core.model.WordDetail
 import app.tuji.android.core.model.WordSpeaking
+import app.tuji.android.core.model.SpeechResult
 import app.tuji.android.core.study.SpokenVoice
 import app.tuji.android.core.catalog.CardsSourceRules
 import app.tuji.android.core.network.AtlasItemReading
@@ -78,6 +79,33 @@ class WordDetailViewModel(
 
     private val work: CoroutineScope get() = scope ?: viewModelScope
     private var clip: Job? = null
+
+    /** A rendered surface owns its callbacks. Revoked leases never become valid again. */
+    inner class PlaybackLease internal constructor() {
+        private var active = false
+        private var closed = false
+        fun activate() {
+            if (closed || active) return
+            currentLease?.close()
+            active = true
+            currentLease = this
+        }
+        fun play() { if (active) this@WordDetailViewModel.play() }
+        fun playExample(example: WordExample, sentence: String, language: TargetLanguage, index: Int) {
+            if (active) this@WordDetailViewModel.playExample(example, sentence, language, index)
+        }
+        fun close() {
+            if (closed) return
+            closed = true
+            active = false
+            if (currentLease === this) {
+                currentLease = null
+                stop()
+            }
+        }
+    }
+    private var currentLease: PlaybackLease? = null
+    fun newPlayback(): PlaybackLease = PlaybackLease()
 
     fun load(id: String) {
         _state.value = State.Loading
@@ -158,8 +186,7 @@ class WordDetailViewModel(
             try {
                 // Failed may mean that audio already started. Do not synthesize after it.
                 val failed = if (useClip) audio.play(url) == ClipPlayback.Failed else {
-                    speech?.speak(text, language, accent)
-                    false
+                      speech?.speakResult(text, language, accent) == SpeechResult.Failed
                 }
                 if (playbackGeneration == generation) (_state.value as? State.Loaded)?.let {
                     _state.value = it.copy(audioFailed = failed)
@@ -188,6 +215,7 @@ class WordDetailViewModel(
     }
 
     override fun onCleared() {
+        currentLease?.close()
         stop()
         super.onCleared()
     }
