@@ -238,8 +238,11 @@ class ScenePracticeTest {
         val questions = scene.questions.toMutableList()
         questions[0] = questions[0].copy(safetyAfterAttempt = safety)
         val logs = mutableListOf<String>()
-        val directoryIsAFile = Files.createTempFile("scene-unwritable-directory", ".tmp").toFile()
-        val failingStore = SceneProgressStore(directoryIsAFile, log = { logs.add(it) }).apply { use("acct") }
+        val directory = Files.createTempDirectory("scene-unwritable-directory").toFile()
+        val failingStore = SceneProgressStore(directory, log = { logs.add(it) }).apply {
+            use("acct")
+            replaceFile = { _, _ -> throw java.io.IOException("test write failure") }
+        }
         val session = ScenePracticeSession(scene.copy(schemaVersion = 4, questions = questions), failingStore, today = { nov8 })
         session.answer(session.currentAttempt, "a")
         assertEquals(safety, session.safetyAfterAttempt)

@@ -1368,4 +1368,6 @@
     <string name="scene_context_example_selected">示範：%1$s</string>
     <string name="scene_context_hidden">聽辨題</string>
     <string name="word_audio_failed">無法播放音訊，請再試一次。</string>
+    <string name="scene_progress_read_error">無法讀取場面練習進度，請重試或返回。</string>
+    <string name="scene_progress_retry">重試</string>
 </resources>

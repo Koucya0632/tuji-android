@@ -53,6 +53,18 @@ class SceneSessionsTest {
         assertEquals("current", store.leaseForOwner("a").ifValid { "current" })
     }
 
+    @Test fun `guarded creation rejects stale owner epochs even after returning to same account`() {
+        val store = SceneProgressStore(temp.root)
+        val sessions = SceneSessions(store)
+        sessions.switchOwner("a")
+        val oldEpoch = store.currentEpoch()
+        sessions.switchOwner("b")
+        sessions.switchOwner("a")
+        assertEquals(null, sessions.sessionIfReadable(bank(1, 1), null, "a", oldEpoch))
+        assertEquals(null, sessions.sessionIfReadable(bank(1, 1), null, "b", store.currentEpoch()))
+        assertTrue(sessions.sessionIfReadable(bank(1, 1), null, "a", store.currentEpoch()) != null)
+    }
+
     @Test fun `a pass keeps its version until it is finished`() {
         val sessions = sessions()
         val pass = sessions.session(bank(1, questions = 3), null)

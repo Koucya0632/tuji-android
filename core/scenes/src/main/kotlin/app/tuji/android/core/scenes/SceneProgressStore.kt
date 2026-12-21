@@ -1,8 +1,10 @@
 package app.tuji.android.core.scenes
 
 import java.io.File
+import java.nio.ByteBuffer
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.NoSuchFileException
 import java.nio.file.StandardCopyOption
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,13 +35,15 @@ class SceneProgressStore(
     private val json = Json { ignoreUnknownKeys = true; allowStructuredMapKeys = true }
     private val _book = MutableStateFlow(SceneProgressBook())
     val book: StateFlow<SceneProgressBook> = _book.asStateFlow()
+    private val _readable = MutableStateFlow(true)
+    val readable: StateFlow<Boolean> = _readable.asStateFlow()
     private val _ownerVersion = MutableStateFlow(0L)
     val ownerVersion: StateFlow<Long> = _ownerVersion.asStateFlow()
 
     private var epoch: Long = 0
     private val leases = ConcurrentHashMap.newKeySet<AttemptLease>()
     @Synchronized fun registerLease(expected: Long, lease: AttemptLease) {
-        if (epoch == expected) {
+        if (epoch == expected && _readable.value) {
             leases += lease
             lease.onInvalidated { leases.remove(lease) }
         } else lease.invalidate()
@@ -52,7 +56,7 @@ class SceneProgressStore(
         leases.clear()
     }
     @Synchronized fun currentEpoch(): Long = epoch
-    @Synchronized fun <T> withEpoch(expected: Long, block: () -> T): T? = if (epoch == expected) block() else null
+    @Synchronized fun <T> withEpoch(expected: Long, block: () -> T): T? = if (epoch == expected && _readable.value) block() else null
 
     var accountId: String? = null
         private set
@@ -61,21 +65,57 @@ class SceneProgressStore(
     @Synchronized
     fun use(account: String) {
         if (account == accountId) return
+        val previousEpoch = epoch
+        _readable.value = false
+        if (epoch != previousEpoch) return
         revokeLeases()
+        if (epoch != previousEpoch) return
         epoch += 1
         accountId = account
-        _ownerVersion.value = epoch
-        val text = file(account).takeIf { it.exists() }?.let { runCatching { it.readText() }.getOrNull() }
+        val loadEpoch = epoch
+        _ownerVersion.value = loadEpoch
+        if (epoch == loadEpoch && accountId == account) load(account)
+    }
+
+    /** Only a failed read may be retried; never reload over unsaved edits. */
+    @Synchronized
+    fun retryRead(expectedAccount: String, expectedEpoch: Long): Boolean {
+        if (accountId != expectedAccount || epoch != expectedEpoch || _readable.value) return false
+        load(expectedAccount)
+        return accountId == expectedAccount && epoch == expectedEpoch && _readable.value
+    }
+
+    private fun load(account: String) {
+        val loadEpoch = epoch
+        fun stillOwner() = accountId == account && epoch == loadEpoch
+        val text = try {
+            Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(Files.readAllBytes(file(account).toPath()))).toString()
+        } catch (_: NoSuchFileException) {
+            null
+        } catch (error: Exception) {
+            log("scene progress unreadable: ${error.message}")
+            if (!stillOwner()) return
+            _book.value = SceneProgressBook()
+            if (stillOwner()) _readable.value = false
+            return
+        }
         val decoded = text?.let(::decode)
+        if (!stillOwner()) return
+        if (text != null && decoded == null) {
+            _book.value = SceneProgressBook()
+            if (stillOwner()) _readable.value = false
+            return
+        }
         val book = decoded?.adoptLegacyCursors(bundled()) ?: SceneProgressBook()
         _book.value = book
-        // Only a file this build would not write as it is, such as one from
-        // before `resumeAt`. One that does not decode is left for the next save.
+        if (!stillOwner()) return
         if (decoded != null && encode(book) != text) write(book, account)
+        if (stillOwner()) _readable.value = true
     }
 
     @Synchronized
     fun update(change: (SceneProgressBook) -> SceneProgressBook) {
+        if (!_readable.value) { log("scene progress update refused: unreadable file"); return }
         val account = accountId ?: run {
             log("scene progress changed with no account")
             return
@@ -88,11 +128,18 @@ class SceneProgressStore(
     /** Sign-out. The book in memory is the signed-out account's; its file stays. */
     @Synchronized
     fun reset() {
+        val previousEpoch = epoch
+        _readable.value = false
+        if (epoch != previousEpoch) return
         revokeLeases()
+        if (epoch != previousEpoch) return
         epoch += 1
         accountId = null
-        _ownerVersion.value = epoch
+        val resetEpoch = epoch
+        _ownerVersion.value = resetEpoch
+        if (epoch != resetEpoch || accountId != null) return
         _book.value = SceneProgressBook()
+        if (epoch == resetEpoch && accountId == null) _readable.value = true
     }
 
     private fun file(account: String) = File(directory, account.lowercase() + ".json")

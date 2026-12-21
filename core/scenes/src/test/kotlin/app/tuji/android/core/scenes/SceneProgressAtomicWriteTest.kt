@@ -27,10 +27,10 @@ class SceneProgressAtomicWriteTest {
 
     @Test fun `existing trailing log lambda still receives write errors`() {
         val parent = Files.createTempDirectory("scene-log-compat").toFile()
-        val blocked = parent.resolve("not-directory").apply { writeText("keep") }
         val messages = mutableListOf<String>()
-        val store = SceneProgressStore(blocked, bundled = { SceneCatalog.empty }) { messages.add(it) }
+        val store = SceneProgressStore(parent, bundled = { SceneCatalog.empty }) { messages.add(it) }
         store.use("account")
+        store.replaceFile = { _, _ -> throw IOException("test write failure") }
         store.update { it.copy(finishedScenes = setOf(SceneId("candidate"))) }
         assertTrue(messages.any { it.contains("not saved") })
     }

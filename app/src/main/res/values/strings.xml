@@ -1368,4 +1368,6 @@
     <string name="scene_context_example_selected">Example: %1$s</string>
     <string name="scene_context_hidden">Listening question</string>
     <string name="word_audio_failed">Audio could not be played. Please try again.</string>
+    <string name="scene_progress_read_error">Your scene progress could not be read. Try again or go back.</string>
+    <string name="scene_progress_retry">Try again</string>
 </resources>

@@ -74,6 +74,7 @@ class ScenePracticeSession(
     @get:Synchronized val currentMachine: SceneMachine? get() = machine
 
     init {
+        check(store.readable.value) { "scene progress is unavailable" }
         // Nothing to practise: the session opens on the done page, which counts as reaching it.
         if (steps.isEmpty()) markFinished() else show(0)
     }

@@ -87,9 +87,24 @@ fun ScenePracticeScreen(
 ) {
     // The catalogue is read once, to start (or find) the pass; from then on the
     // pass's own 場面 is the one on screen, whatever arrives meanwhile.
-    val session = remember(sceneId, routeId, ownerId) {
+    val ownerEpoch = remember(sceneId, routeId, ownerId) {
         scenes.sessions.switchOwner(ownerId)
-        scenes.catalog.value.scene(sceneId)?.takeIf { it.media.isReady }?.let { scenes.sessions.session(it, routeId) }
+        scenes.progress.ownerVersion.value
+    }
+    val readable by scenes.progress.readable.collectAsState()
+    if (!readable) {
+        BackHandler(onBack = onClose)
+        Column(Modifier.fillMaxSize().background(TujiColor.Paper).verticalScroll(rememberScrollState()).padding(TujiSpace.S4)) {
+            Text(stringResource(R.string.scene_progress_read_error), style = TujiType.bodyStrong, color = TujiColor.Ink)
+            SceneCall(stringResource(R.string.scene_progress_retry), { ownerId?.let {
+                scenes.progress.retryRead(it, ownerEpoch)
+            } }, modifier = Modifier.testTag("scene-progress-retry"))
+            SceneCall(stringResource(R.string.scene_back), onClose)
+        }
+        return
+    }
+    val session = remember(sceneId, routeId, ownerId, ownerEpoch, readable) {
+        scenes.catalog.value.scene(sceneId)?.takeIf { it.media.isReady }?.let { scenes.sessions.sessionIfReadable(it, routeId, ownerId, ownerEpoch) }
     }
     if (session == null) {
         // Not on the phone (yet): back to its page, which says why.
