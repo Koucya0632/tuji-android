@@ -29,7 +29,11 @@ class Schema4DeliveryFlowTest {
     @get:Rule val rule = createComposeRule()
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
 
-    @Test fun downloadedSceneOpensFromListAndProtectsWordsUntilCorrect() {
+    @Test fun downloadedSceneOpensFromListAndProtectsWordsUntilCorrect() = runFlow(skip = false)
+
+    @Test fun downloadedSceneKeepsProtectedWordsHiddenAfterSkip() = runFlow(skip = true)
+
+    private fun runFlow(skip: Boolean) {
         val text = """{"schemaVersion":4,"id":"fixture-delivery","revision":1,"destination":"japan",
           "audience":{"primary":"travel"},"access":"free",
           "title":{"zh-Hant":"Schema 4 route test","zh-Hans":"Schema 4 route test","en":"Schema 4 route test"},
@@ -92,10 +96,16 @@ class Schema4DeliveryFlowTest {
             rule.onNodeWithText("Neutral context").assertIsDisplayed()
             rule.onNodeWithText("FAKE_DOOR_WORD").assertDoesNotExist()
             rule.onNodeWithTag("scene-confirm-context").performScrollTo().performClick()
-            rule.onNodeWithText("Wrong choice").performScrollTo().performClick()
-            rule.onNodeWithText("FAKE_DOOR_WORD").assertDoesNotExist()
-            rule.onNodeWithText("Correct choice").performScrollTo().performClick()
-            rule.onNodeWithText("FAKE_DOOR_WORD").performScrollTo().assertIsDisplayed()
+            if (skip) {
+                rule.onNodeWithTag("scene-skip-question").performScrollTo().performClick()
+                rule.onNodeWithText(context.getString(R.string.scene_skipped_message)).assertIsDisplayed()
+                rule.onNodeWithText("FAKE_DOOR_WORD").assertDoesNotExist()
+            } else {
+                rule.onNodeWithText("Wrong choice").performScrollTo().performClick()
+                rule.onNodeWithText("FAKE_DOOR_WORD").assertDoesNotExist()
+                rule.onNodeWithText("Correct choice").performScrollTo().performClick()
+                rule.onNodeWithText("FAKE_DOOR_WORD").performScrollTo().assertIsDisplayed()
+            }
         } finally {
             directory.deleteRecursively()
             progressFile.delete()
