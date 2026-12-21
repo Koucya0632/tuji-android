@@ -1,0 +1,541 @@
+{
+  "schemaVersion": 4,
+  "id": "station-transfer",
+  "revision": 1,
+  "destination": "japan",
+  "audience": {
+    "also": [
+      "student",
+      "working-holiday"
+    ],
+    "primary": "travel"
+  },
+  "access": "lifetime",
+  "questions": [
+    {
+      "id": "station-transfer.destination",
+      "kind": "listening",
+      "goal": {
+        "en": "You are speaking with a station staff member.",
+        "zh-Hans": "你在车站与站务员交谈。",
+        "zh-Hant": "你在車站與站務員交談。"
+      },
+      "choices": [
+        {
+          "correct": true,
+          "id": "a",
+          "text": {
+            "en": "Asks for the destination station",
+            "zh-Hans": "询问目的站",
+            "zh-Hant": "詢問目的站"
+          }
+        },
+        {
+          "correct": false,
+          "id": "b",
+          "text": {
+            "en": "Asks the departure time",
+            "zh-Hans": "询问出发时间",
+            "zh-Hant": "詢問出發時間"
+          }
+        },
+        {
+          "correct": false,
+          "id": "c",
+          "text": {
+            "en": "Asks the fare",
+            "zh-Hans": "询问票价",
+            "zh-Hant": "詢問票價"
+          }
+        }
+      ],
+      "explanation": {
+        "en": "駅 means station.",
+        "zh-Hans": "駅是车站。",
+        "zh-Hant": "駅是車站。"
+      },
+      "phrasings": [
+        {
+          "id": "station-transfer.destination.p1",
+          "role": "first",
+          "speaker": "staff",
+          "text": "どちらの駅へ行かれますか。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "speed": "normal",
+          "ambience": false,
+          "screen": null,
+          "audio": "station-transfer.destination.p1.mp3"
+        },
+        {
+          "id": "station-transfer.destination.p2.accepted-kore",
+          "role": "review",
+          "speaker": "staff",
+          "text": "行き先の駅はどちらですか。",
+          "voice": "ja-JP-Chirp3-HD-Kore",
+          "speed": "normal",
+          "ambience": false,
+          "screen": null,
+          "audio": "station-transfer.destination.p2.accepted-kore.mp3"
+        },
+        {
+          "id": "station-transfer.destination.p3",
+          "role": "review",
+          "speaker": "staff",
+          "text": "どちらの駅までですか。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "speed": "fast",
+          "ambience": true,
+          "screen": null,
+          "audio": "station-transfer.destination.p3.mp3"
+        }
+      ],
+      "response": {
+        "text": "みどり台駅です。",
+        "voice": "ja-JP-Chirp3-HD-Orus",
+        "audio": "station-transfer.destination.response.mp3"
+      },
+      "wordIds": [
+        "station"
+      ],
+      "wordReveal": "afterResolution"
+    },
+    {
+      "id": "station-transfer.platform",
+      "kind": "listening",
+      "goal": {
+        "en": "In this example, staff direct you to the blue-line platform.",
+        "zh-Hans": "本例站务员为你指示搭青线的月台。",
+        "zh-Hant": "本例站務員為你指示搭青線的月台。"
+      },
+      "choices": [
+        {
+          "correct": true,
+          "id": "a",
+          "text": {
+            "en": "The blue line is at platform 2",
+            "zh-Hans": "青线在二号月台",
+            "zh-Hant": "青線在二號月台"
+          }
+        },
+        {
+          "correct": false,
+          "id": "b",
+          "text": {
+            "en": "The blue line is at platform 3",
+            "zh-Hans": "青线在三号月台",
+            "zh-Hant": "青線在三號月台"
+          }
+        },
+        {
+          "correct": false,
+          "id": "c",
+          "text": {
+            "en": "The blue line leaves at two",
+            "zh-Hans": "青线两点出发",
+            "zh-Hant": "青線兩點出發"
+          }
+        }
+      ],
+      "explanation": {
+        "en": "番線 identifies the platform here.",
+        "zh-Hans": "番線在这里指出发月台。",
+        "zh-Hant": "番線在此指出發月台。"
+      },
+      "phrasings": [
+        {
+          "id": "station-transfer.platform.p1",
+          "role": "first",
+          "speaker": "staff",
+          "text": "青線は２番ホームです。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "speed": "normal",
+          "ambience": false,
+          "screen": null,
+          "audio": "station-transfer.platform.p1.mp3"
+        },
+        {
+          "id": "station-transfer.platform.p2.accepted-kore",
+          "role": "review",
+          "speaker": "staff",
+          "text": "青線なら２番線からです。",
+          "voice": "ja-JP-Chirp3-HD-Kore",
+          "speed": "normal",
+          "ambience": false,
+          "screen": null,
+          "audio": "station-transfer.platform.p2.accepted-kore.mp3"
+        },
+        {
+          "id": "station-transfer.platform.p3",
+          "role": "review",
+          "speaker": "staff",
+          "text": "青線は２番線から出ます。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "speed": "fast",
+          "ambience": true,
+          "screen": null,
+          "audio": "station-transfer.platform.p3.mp3"
+        }
+      ],
+      "response": {
+        "text": "２番ですね。",
+        "voice": "ja-JP-Chirp3-HD-Orus",
+        "audio": "station-transfer.platform.response.mp3"
+      },
+      "wordIds": [
+        "station-platform"
+      ]
+    },
+    {
+      "id": "station-transfer.stops-here",
+      "kind": "listening",
+      "goal": {
+        "en": "You point to an approaching train and ask whether it stops at Sakuramachi.",
+        "zh-Hans": "你指着即将到站的列车，询问是否停靠桜町。",
+        "zh-Hant": "你指著即將到站的列車，詢問是否停靠桜町。"
+      },
+      "choices": [
+        {
+          "correct": true,
+          "id": "a",
+          "text": {
+            "en": "This train stops at Sakuramachi",
+            "zh-Hans": "这班车停桜町",
+            "zh-Hant": "這班車停桜町"
+          }
+        },
+        {
+          "correct": false,
+          "id": "b",
+          "text": {
+            "en": "This train does not stop at Sakuramachi",
+            "zh-Hans": "这班车不停桜町",
+            "zh-Hant": "這班車不停桜町"
+          }
+        },
+        {
+          "correct": false,
+          "id": "c",
+          "text": {
+            "en": "The service to Sakuramachi is suspended",
+            "zh-Hans": "桜町的车已经停驶",
+            "zh-Hant": "桜町的車已經停駛"
+          }
+        }
+      ],
+      "explanation": {
+        "en": "停まります means it stops.",
+        "zh-Hans": "停まります表示会停靠。",
+        "zh-Hant": "停まります表示會停靠。"
+      },
+      "phrasings": [
+        {
+          "id": "station-transfer.stops-here.p1",
+          "role": "first",
+          "speaker": "staff",
+          "text": "この電車は桜町に停まります。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "speed": "normal",
+          "ambience": false,
+          "screen": null,
+          "audio": "station-transfer.stops-here.p1.mp3"
+        },
+        {
+          "id": "station-transfer.stops-here.p2.accepted-kore",
+          "role": "review",
+          "speaker": "staff",
+          "text": "桜町にはこの電車が停車します。",
+          "voice": "ja-JP-Chirp3-HD-Kore",
+          "speed": "normal",
+          "ambience": false,
+          "screen": null,
+          "audio": "station-transfer.stops-here.p2.accepted-kore.mp3"
+        },
+        {
+          "id": "station-transfer.stops-here.p3",
+          "role": "review",
+          "speaker": "staff",
+          "text": "はい、この電車は桜町に停車します。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "speed": "fast",
+          "ambience": true,
+          "screen": null,
+          "audio": "station-transfer.stops-here.p3.mp3"
+        }
+      ],
+      "response": {
+        "text": "ありがとうございます。",
+        "voice": "ja-JP-Chirp3-HD-Orus",
+        "audio": "station-transfer.stops-here.response.mp3"
+      },
+      "wordIds": [
+        "train"
+      ]
+    },
+    {
+      "id": "station-transfer.transfer-station",
+      "kind": "listening",
+      "goal": {
+        "en": "Your destination is Midoridai; staff explain where to change.",
+        "zh-Hans": "目标是みどり台，站务员说明在哪里换乘。",
+        "zh-Hant": "目標是みどり台，站務員說明在哪裡換乘。"
+      },
+      "choices": [
+        {
+          "correct": true,
+          "id": "a",
+          "text": {
+            "en": "Change to the green line at Sakuramachi",
+            "zh-Hans": "在桜町换绿线",
+            "zh-Hant": "在桜町換綠線"
+          }
+        },
+        {
+          "correct": false,
+          "id": "b",
+          "text": {
+            "en": "Change to the blue line at Midoridai",
+            "zh-Hans": "在みどり台换青线",
+            "zh-Hant": "在みどり台換青線"
+          }
+        },
+        {
+          "correct": false,
+          "id": "c",
+          "text": {
+            "en": "Exit the station at Sakuramachi",
+            "zh-Hans": "在桜町出站",
+            "zh-Hant": "在桜町出站"
+          }
+        }
+      ],
+      "explanation": {
+        "en": "乗り換える means to change lines.",
+        "zh-Hans": "乗り換える是换乘。",
+        "zh-Hant": "乗り換える是換乘。"
+      },
+      "phrasings": [
+        {
+          "id": "station-transfer.transfer-station.p1",
+          "role": "first",
+          "speaker": "staff",
+          "text": "桜町で緑線に乗り換えてください。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "speed": "normal",
+          "ambience": false,
+          "screen": null,
+          "audio": "station-transfer.transfer-station.p1.mp3"
+        },
+        {
+          "id": "station-transfer.transfer-station.p2.accepted-kore",
+          "role": "review",
+          "speaker": "staff",
+          "text": "緑線には桜町でお乗り換えください。",
+          "voice": "ja-JP-Chirp3-HD-Kore",
+          "speed": "normal",
+          "ambience": false,
+          "screen": null,
+          "audio": "station-transfer.transfer-station.p2.accepted-kore.mp3"
+        },
+        {
+          "id": "station-transfer.transfer-station.p3",
+          "role": "review",
+          "speaker": "staff",
+          "text": "桜町で緑線へ乗り換えです。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "speed": "fast",
+          "ambience": true,
+          "screen": null,
+          "audio": "station-transfer.transfer-station.p3.mp3"
+        }
+      ],
+      "response": {
+        "text": "桜町で乗り換えですね。",
+        "voice": "ja-JP-Chirp3-HD-Orus",
+        "audio": "station-transfer.transfer-station.response.mp3"
+      }
+    },
+    {
+      "id": "station-transfer.gate",
+      "kind": "listening",
+      "goal": {
+        "en": "You ask the staff member whether you need to exit the gates to change trains.",
+        "zh-Hans": "你向站务员询问换乘时是否需要出闸。",
+        "zh-Hant": "你向站務員詢問換乘時是否需要出閘。"
+      },
+      "choices": [
+        {
+          "correct": true,
+          "id": "a",
+          "text": {
+            "en": "Change inside the gates",
+            "zh-Hans": "留在闸门内换乘",
+            "zh-Hant": "留在閘門內換乘"
+          }
+        },
+        {
+          "correct": false,
+          "id": "b",
+          "text": {
+            "en": "Exit the gates and buy another ticket",
+            "zh-Hans": "出闸门再买票",
+            "zh-Hant": "出閘門再買票"
+          }
+        },
+        {
+          "correct": false,
+          "id": "c",
+          "text": {
+            "en": "You must leave the station",
+            "zh-Hans": "必须离开车站",
+            "zh-Hant": "必須離開車站"
+          }
+        }
+      ],
+      "explanation": {
+        "en": "This applies only to this example; follow the station signs.",
+        "zh-Hans": "仅指本例；实际换乘按车站指示。",
+        "zh-Hant": "僅指本例；實際站務動線依車站指示。"
+      },
+      "phrasings": [
+        {
+          "id": "station-transfer.gate.p1",
+          "role": "first",
+          "speaker": "staff",
+          "text": "改札を出ずに乗り換えられます。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "speed": "normal",
+          "ambience": false,
+          "screen": null,
+          "audio": "station-transfer.gate.p1.mp3"
+        },
+        {
+          "id": "station-transfer.gate.p2.accepted-kore",
+          "role": "review",
+          "speaker": "staff",
+          "text": "改札の外に出なくても乗り換えできます。",
+          "voice": "ja-JP-Chirp3-HD-Kore",
+          "speed": "normal",
+          "ambience": false,
+          "screen": null,
+          "audio": "station-transfer.gate.p2.accepted-kore.mp3"
+        },
+        {
+          "id": "station-transfer.gate.p3",
+          "role": "review",
+          "speaker": "staff",
+          "text": "改札内で乗り換えできます。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "speed": "fast",
+          "ambience": true,
+          "screen": null,
+          "audio": "station-transfer.gate.p3.mp3"
+        }
+      ],
+      "response": {
+        "text": "改札の中ですね。",
+        "voice": "ja-JP-Chirp3-HD-Orus",
+        "audio": "station-transfer.gate.response.mp3"
+      },
+      "wordIds": [
+        "ticket-gate"
+      ],
+      "wordReveal": "afterResolution"
+    },
+    {
+      "id": "station-transfer.direction",
+      "kind": "listening",
+      "goal": {
+        "en": "You already know you need platform 2 and ask a station attendant for directions.",
+        "zh-Hans": "你已知道要去二号站台，请站务员指路。",
+        "zh-Hant": "你已知道要去二號月台，請站務員指路。"
+      },
+      "choices": [
+        {
+          "correct": true,
+          "id": "a",
+          "text": {
+            "en": "Go up the stairs on the right",
+            "zh-Hans": "上右边的楼梯",
+            "zh-Hant": "上右邊的樓梯"
+          }
+        },
+        {
+          "correct": false,
+          "id": "b",
+          "text": {
+            "en": "Go down the stairs on the left",
+            "zh-Hans": "下左边的楼梯",
+            "zh-Hant": "下左邊的樓梯"
+          }
+        },
+        {
+          "correct": false,
+          "id": "c",
+          "text": {
+            "en": "Take the lift ahead",
+            "zh-Hans": "搭前方的电梯",
+            "zh-Hant": "搭前方的電梯"
+          }
+        }
+      ],
+      "explanation": {
+        "en": "右の階段を上がる means to go up the stairs on the right.",
+        "zh-Hans": "右の階段を上がる是走右边楼梯上去。",
+        "zh-Hant": "右の階段を上がる是走右邊樓梯上去。"
+      },
+      "phrasings": [
+        {
+          "id": "station-transfer.direction.p1",
+          "role": "first",
+          "speaker": "staff",
+          "text": "２番ホームへは右の階段を上がってください。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "speed": "normal",
+          "ambience": false,
+          "screen": null,
+          "audio": "station-transfer.direction.p1.mp3"
+        },
+        {
+          "id": "station-transfer.direction.p2",
+          "role": "review",
+          "speaker": "staff",
+          "text": "右の階段を上がると２番ホームです。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "speed": "normal",
+          "ambience": false,
+          "screen": null,
+          "audio": "station-transfer.direction.p2.mp3"
+        },
+        {
+          "id": "station-transfer.direction.p3",
+          "role": "review",
+          "speaker": "staff",
+          "text": "２番ホームへは右の階段をお上がりください。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "speed": "fast",
+          "ambience": true,
+          "screen": null,
+          "audio": "station-transfer.direction.p3.mp3"
+        }
+      ],
+      "response": {
+        "text": "右の階段ですね。",
+        "voice": "ja-JP-Chirp3-HD-Orus",
+        "audio": "station-transfer.direction.response.mp3"
+      },
+      "wordIds": [
+        "station-platform"
+      ]
+    }
+  ],
+  "title": {
+    "zh-Hant": "車站轉乘詢問",
+    "zh-Hans": "车站换乘询问",
+    "en": "Asking about a transfer"
+  },
+  "summary": {
+    "zh-Hant": "在日本以乘客身分，練習理解有關目的地、月台與轉乘的對話與提示。",
+    "zh-Hans": "在日本以乘客身份，练习理解有关目的地、站台与换乘的对话和提示。",
+    "en": "As a passenger in Japan, practise understanding dialogue and prompts about destinations, platforms and transfers."
+  }
+}
