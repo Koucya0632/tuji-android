@@ -80,6 +80,8 @@ data class WordExample(
     val target: String? = null,
     val zh: String? = null,
     val en: String? = null,
+    /** Source translations carried by the API, including the Japanese example text. */
+    val translations: Map<String, String>? = null,
     val cefrLevel: String? = null,
     val sortOrder: Int? = null,
     /** Optional recordings for this example's target sentence, keyed by locale. */

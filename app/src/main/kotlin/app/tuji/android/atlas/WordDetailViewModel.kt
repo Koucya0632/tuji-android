@@ -123,20 +123,17 @@ class WordDetailViewModel(
     fun canPlayExample(example: WordExample, sentence: String, language: TargetLanguage): Boolean {
         val word = (_state.value as? State.Loaded)?.word ?: return false
         if (example !in word.examples || WordDetailContent.exampleSentence(example, language) != sentence) return false
-        return canPlayValue(exampleClip(example, sentence, language), language)
+        // Legacy example URLs have no authenticated text/owner/bytes binding.
+        return speech?.canSpeak(language, currentAccent()) == true
     }
 
     fun playExample(example: WordExample, sentence: String, language: TargetLanguage, index: Int) {
         val word = (_state.value as? State.Loaded)?.word ?: return
         val visible = WordDetailContent.examples(word, language)
         if (visible.getOrNull(index) != (example to sentence)) return
-        playValue(sentence, language, exampleClip(example, sentence, language), index)
-    }
-
-    private fun exampleClip(example: WordExample, sentence: String, language: TargetLanguage): String? {
-        // An en-only fallback has no proven association with target-language media.
-        if (example.target.isNullOrBlank() || example.target != sentence) return null
-        return SpokenVoice.clip(example.audioUrls, direction, currentAccent(), language)
+        // Preserve the existing synthesis-only behavior until a trusted media
+        // contract can authenticate the source text and actual bytes.
+        playValue(sentence, language, null, index)
     }
 
     private fun canPlayValue(url: String?, language: TargetLanguage): Boolean =

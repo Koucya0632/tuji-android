@@ -133,8 +133,8 @@ class WordDetailViewModelTest {
     }
 
     @Test fun `accent changes on the same model affect headword and each example`() = runTest(dispatcher) {
-        val ex0 = WordExample(target = "First.", audioUrls = mapOf("en-US" to "us-first", "en-AU" to "au-first"))
-        val ex1 = WordExample(target = "Second.", audioUrls = mapOf("en-US" to "us-second", "en-AU" to "au-second"))
+        val ex0 = WordExample(target = "First.", en = "First.", audioUrls = mapOf("en-US" to "us-first", "en-AU" to "au-first"))
+        val ex1 = WordExample(target = "Second.", en = "Second.", audioUrls = mapOf("en-US" to "us-second", "en-AU" to "au-second"))
         val word = WordDetail(id = "break", word = "break", targetLanguage = TargetLanguage.EN,
             audioUrls = mapOf("en-US" to "us-word", "en-AU" to "au-word"), examples = listOf(ex0, ex1))
         var accent = "us"; val player = Player(); val voice = Voice(setOf(TargetLanguage.EN))
@@ -143,12 +143,12 @@ class WordDetailViewModelTest {
         vm.play(); advanceUntilIdle(); vm.playExample(ex0, "First.", TargetLanguage.EN, 0); advanceUntilIdle()
         accent = "au"
         vm.play(); advanceUntilIdle(); vm.playExample(ex1, "Second.", TargetLanguage.EN, 1); advanceUntilIdle()
-        assertEquals(listOf("us-word", "us-first", "au-word", "au-second"), player.played)
-        assertTrue(voice.spoken.isEmpty())
+        assertEquals(listOf("us-word", "au-word"), player.played)
+        assertEquals(listOf(Triple("First.", TargetLanguage.EN, "us"), Triple("Second.", TargetLanguage.EN, "au")), voice.spoken)
     }
 
     @Test fun `offline uncached and absent AU clips use only AU synthesis before playing`() = runTest(dispatcher) {
-        val ex = WordExample(target = "First.", audioUrls = mapOf("en-US" to "us-first", "en-AU" to "au-first"))
+        val ex = WordExample(target = "First.", en = "First.", audioUrls = mapOf("en-US" to "us-first", "en-AU" to "au-first"))
         val word = WordDetail(id = "break", word = "break", targetLanguage = TargetLanguage.EN,
             audioUrls = mapOf("en-US" to "us-word", "en-AU" to "au-word"), examples = listOf(ex))
         val player = Player(); val voice = Voice(setOf(TargetLanguage.EN))
@@ -158,25 +158,27 @@ class WordDetailViewModelTest {
         assertTrue(player.played.isEmpty())
         assertEquals(listOf(Triple("break", TargetLanguage.EN, "au"), Triple("First.", TargetLanguage.EN, "au")), voice.spoken)
         player.cached = true; vm.playExample(ex, "First.", TargetLanguage.EN, 0); advanceUntilIdle()
-        assertEquals(listOf("au-first"), player.played)
+        assertTrue(player.played.isEmpty())
+        assertEquals(3, voice.spoken.size)
     }
 
     @Test fun `failed or interrupted recording never automatically repeats as synthesis`() = runTest(dispatcher) {
-        val ex = WordExample(target = "First.", audioUrls = mapOf("en-AU" to "au-first"))
+        val ex = WordExample(target = "First.", en = "First.", audioUrls = mapOf("en-AU" to "au-first"))
         val word = WordDetail(id = "break", word = "break", targetLanguage = TargetLanguage.EN,
             audioUrls = mapOf("en-AU" to "au-word"), examples = listOf(ex))
         val player = Player(); val voice = Voice(setOf(TargetLanguage.EN)); val vm = vm(word, player, voice, accent = "au")
         vm.load(word.id); advanceUntilIdle(); player.result = ClipPlayback.Failed
         vm.play(); advanceUntilIdle(); assertTrue((vm.state.value as WordDetailViewModel.State.Loaded).audioFailed)
         vm.playExample(ex, "First.", TargetLanguage.EN, 0); advanceUntilIdle()
-        assertTrue((vm.state.value as WordDetailViewModel.State.Loaded).audioFailed)
+        assertFalse((vm.state.value as WordDetailViewModel.State.Loaded).audioFailed)
         player.result = ClipPlayback.Interrupted; vm.play(); advanceUntilIdle()
         assertFalse((vm.state.value as WordDetailViewModel.State.Loaded).audioFailed)
-        assertEquals(listOf("au-word", "au-first", "au-word"), player.played); assertTrue(voice.spoken.isEmpty())
+        assertEquals(listOf("au-word", "au-word"), player.played)
+        assertEquals(listOf(Triple("First.", TargetLanguage.EN, "au")), voice.spoken)
     }
 
     @Test fun `AU never substitutes US example and unbound fallback text never uses target clip`() = runTest(dispatcher) {
-        val ex = WordExample(target = "First.", audioUrls = mapOf("en-US" to "us-first"))
+        val ex = WordExample(target = "First.", en = "First.", audioUrls = mapOf("en-US" to "us-first"))
         val fallback = WordExample(en = "Fallback.", audioUrls = mapOf("en-AU" to "unbound"))
         val word = WordDetail(id = "x", word = "x", targetLanguage = TargetLanguage.EN, examples = listOf(ex, fallback))
         val player = Player(); val voice = Voice(setOf(TargetLanguage.EN)); val vm = vm(word, player, voice, accent = "au")
@@ -221,12 +223,12 @@ class WordDetailViewModelTest {
         assertTrue(stopped); assertFalse((vm.state.value as WordDetailViewModel.State.Loaded).playing); assertTrue(voice.spoken.isEmpty())
     }
 
-    @Test fun `decoded Japanese examples use their own recordings and reject reordered owners`() = runTest(dispatcher) {
+    @Test fun `decoded Japanese examples reject reordered owners and synthesize without trusting URLs`() = runTest(dispatcher) {
         val word = TujiJson.decodeFromString<WordDetail>("""{
           "id":"mizu","word":"水","targetLanguage":"ja","audioUrls":{"ja-JP":"word-ja"},
           "examples":[
-            {"target":"水を飲みます。","en":"I drink water.","sortOrder":0,"audioUrls":{"ja-JP":"first-ja","en-US":"first-en"}},
-            {"target":"水をください。","en":"Water, please.","sortOrder":1,"audioUrls":{"ja-JP":"second-ja","en-US":"second-en"}}
+            {"target":"水を飲みます。","en":"","translations":{"ja":"水を飲みます。"},"sortOrder":0,"audioUrls":{"ja-JP":"first-ja","en-US":"first-en"}},
+            {"target":"水をください。","en":"","translations":{"ja":"水をください。"},"sortOrder":1,"audioUrls":{"ja-JP":"second-ja","en-US":"second-en"}}
           ]}""")
         val first = word.examples[0]; val second = word.examples[1]
         val player = Player(); val voice = Voice(setOf(TargetLanguage.JA)); val vm = vm(word, player, voice, accent = "au")
@@ -235,8 +237,8 @@ class WordDetailViewModelTest {
         vm.playExample(second, "水をください。", TargetLanguage.JA, 1); advanceUntilIdle()
         // An example paired with the other slot must never start either recording.
         vm.playExample(first, "水を飲みます。", TargetLanguage.JA, 1); advanceUntilIdle()
-        assertEquals(listOf("first-ja", "second-ja"), player.played)
-        assertTrue(voice.spoken.isEmpty())
+        assertTrue(player.played.isEmpty())
+        assertEquals(listOf(Triple("水を飲みます。", TargetLanguage.JA, "au"), Triple("水をください。", TargetLanguage.JA, "au")), voice.spoken)
 
         val reordered = word.copy(examples = listOf(second, first))
         val reorderedPlayer = Player(); val reorderedVm = vm(reordered, reorderedPlayer, voice, accent = "us")
@@ -245,7 +247,8 @@ class WordDetailViewModelTest {
         assertTrue(reorderedPlayer.played.isEmpty())
         reorderedVm.playExample(second, "水をください。", TargetLanguage.JA, 0); advanceUntilIdle()
         reorderedVm.playExample(first, "水を飲みます。", TargetLanguage.JA, 1); advanceUntilIdle()
-        assertEquals(listOf("second-ja", "first-ja"), reorderedPlayer.played)
+        assertTrue(reorderedPlayer.played.isEmpty())
+        assertEquals(listOf(Triple("水をください。", TargetLanguage.JA, "us"), Triple("水を飲みます。", TargetLanguage.JA, "us")), voice.spoken.takeLast(2))
     }
 
     @Test fun `decoded Japanese example without Japanese clip never borrows English or headword`() = runTest(dispatcher) {
@@ -263,5 +266,34 @@ class WordDetailViewModelTest {
         assertFalse(noVoiceVm.canPlayExample(example, "水を飲みます。", TargetLanguage.JA))
         noVoiceVm.playExample(example, "水を飲みます。", TargetLanguage.JA, 0); advanceUntilIdle()
         assertTrue(noVoicePlayer.played.isEmpty()); assertTrue(noVoice.spoken.isEmpty())
+    }
+
+    @Test fun `visible English target mismatch never plays same-owner stale clip`() = runTest(dispatcher) {
+        val word = TujiJson.decodeFromString<WordDetail>("""{
+          "id":"break","word":"break","targetLanguage":"en","examples":[
+          {"target":"New sentence.","en":"Old sentence.","audioUrls":{"en-AU":"old-audio"}},
+          {"target":"Valid sentence.","en":"Valid sentence.","audioUrls":{"en-AU":"valid-audio"}}]}
+        """)
+        val player = Player(); val voice = Voice(setOf(TargetLanguage.EN)); val vm = vm(word, player, voice, accent = "au")
+        vm.load(word.id); advanceUntilIdle()
+        vm.playExample(word.examples[0], "New sentence.", TargetLanguage.EN, 0); advanceUntilIdle()
+        assertTrue(player.played.isEmpty()); assertEquals(listOf(Triple("New sentence.", TargetLanguage.EN, "au")), voice.spoken)
+        vm.playExample(word.examples[1], "Valid sentence.", TargetLanguage.EN, 1); advanceUntilIdle()
+        assertTrue(player.played.isEmpty())
+        assertEquals(Triple("Valid sentence.", TargetLanguage.EN, "au"), voice.spoken.last())
+    }
+
+    @Test fun `Japanese source mismatch or missing never plays a same-owner clip`() = runTest(dispatcher) {
+        val word = TujiJson.decodeFromString<WordDetail>("""{
+          "id":"mizu","word":"水","targetLanguage":"ja","examples":[
+          {"target":"新しい文。","translations":{"ja":"古い文。"},"audioUrls":{"ja-JP":"old-ja"}},
+          {"target":"別の文。","audioUrls":{"ja-JP":"unknown-ja"}}]}
+        """)
+        val player = Player(); val voice = Voice(setOf(TargetLanguage.JA)); val vm = vm(word, player, voice)
+        vm.load(word.id); advanceUntilIdle()
+        vm.playExample(word.examples[0], "新しい文。", TargetLanguage.JA, 0); advanceUntilIdle()
+        vm.playExample(word.examples[1], "別の文。", TargetLanguage.JA, 1); advanceUntilIdle()
+        assertTrue(player.played.isEmpty())
+        assertEquals(listOf(Triple("新しい文。", TargetLanguage.JA, "uk"), Triple("別の文。", TargetLanguage.JA, "uk")), voice.spoken)
     }
 }
