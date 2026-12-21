@@ -11,6 +11,8 @@ import app.tuji.android.core.model.WordSpeaking
 import app.tuji.android.core.model.WordsListResponse
 import app.tuji.android.core.network.AtlasItemReading
 import app.tuji.android.core.network.CatalogReading
+import app.tuji.android.core.network.TujiJson
+import kotlinx.serialization.decodeFromString
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -217,5 +219,49 @@ class WordDetailViewModelTest {
         assertTrue((vm.state.value as WordDetailViewModel.State.Loaded).playing)
         stopped = false; vm.stop(); runCurrent()
         assertTrue(stopped); assertFalse((vm.state.value as WordDetailViewModel.State.Loaded).playing); assertTrue(voice.spoken.isEmpty())
+    }
+
+    @Test fun `decoded Japanese examples use their own recordings and reject reordered owners`() = runTest(dispatcher) {
+        val word = TujiJson.decodeFromString<WordDetail>("""{
+          "id":"mizu","word":"水","targetLanguage":"ja","audioUrls":{"ja-JP":"word-ja"},
+          "examples":[
+            {"target":"水を飲みます。","en":"I drink water.","sortOrder":0,"audioUrls":{"ja-JP":"first-ja","en-US":"first-en"}},
+            {"target":"水をください。","en":"Water, please.","sortOrder":1,"audioUrls":{"ja-JP":"second-ja","en-US":"second-en"}}
+          ]}""")
+        val first = word.examples[0]; val second = word.examples[1]
+        val player = Player(); val voice = Voice(setOf(TargetLanguage.JA)); val vm = vm(word, player, voice, accent = "au")
+        vm.load(word.id); advanceUntilIdle()
+        vm.playExample(first, "水を飲みます。", TargetLanguage.JA, 0); advanceUntilIdle()
+        vm.playExample(second, "水をください。", TargetLanguage.JA, 1); advanceUntilIdle()
+        // An example paired with the other slot must never start either recording.
+        vm.playExample(first, "水を飲みます。", TargetLanguage.JA, 1); advanceUntilIdle()
+        assertEquals(listOf("first-ja", "second-ja"), player.played)
+        assertTrue(voice.spoken.isEmpty())
+
+        val reordered = word.copy(examples = listOf(second, first))
+        val reorderedPlayer = Player(); val reorderedVm = vm(reordered, reorderedPlayer, voice, accent = "us")
+        reorderedVm.load(reordered.id); advanceUntilIdle()
+        reorderedVm.playExample(first, "水を飲みます。", TargetLanguage.JA, 0); advanceUntilIdle()
+        assertTrue(reorderedPlayer.played.isEmpty())
+        reorderedVm.playExample(second, "水をください。", TargetLanguage.JA, 0); advanceUntilIdle()
+        reorderedVm.playExample(first, "水を飲みます。", TargetLanguage.JA, 1); advanceUntilIdle()
+        assertEquals(listOf("second-ja", "first-ja"), reorderedPlayer.played)
+    }
+
+    @Test fun `decoded Japanese example without Japanese clip never borrows English or headword`() = runTest(dispatcher) {
+        val word = TujiJson.decodeFromString<WordDetail>("""{
+          "id":"mizu","word":"水","targetLanguage":"ja","audioUrls":{"ja-JP":"word-ja"},
+          "examples":[{"target":"水を飲みます。","en":"I drink water.","audioUrls":{"en-US":"first-en"}}]
+        }""")
+        val example = word.examples.single(); val player = Player(); val voice = Voice(setOf(TargetLanguage.JA))
+        val vm = vm(word, player, voice, accent = "au"); vm.load(word.id); advanceUntilIdle()
+        vm.playExample(example, "水を飲みます。", TargetLanguage.JA, 0); advanceUntilIdle()
+        assertTrue(player.played.isEmpty())
+        assertEquals(listOf(Triple("水を飲みます。", TargetLanguage.JA, "au")), voice.spoken)
+        val noVoice = Voice(emptySet()); val noVoicePlayer = Player(); val noVoiceVm = vm(word, noVoicePlayer, noVoice, accent = "au")
+        noVoiceVm.load(word.id); advanceUntilIdle()
+        assertFalse(noVoiceVm.canPlayExample(example, "水を飲みます。", TargetLanguage.JA))
+        noVoiceVm.playExample(example, "水を飲みます。", TargetLanguage.JA, 0); advanceUntilIdle()
+        assertTrue(noVoicePlayer.played.isEmpty()); assertTrue(noVoice.spoken.isEmpty())
     }
 }
