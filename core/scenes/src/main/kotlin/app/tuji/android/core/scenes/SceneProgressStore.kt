@@ -2,10 +2,12 @@ package app.tuji.android.core.scenes
 
 import java.io.File
 import java.nio.ByteBuffer
+import java.nio.channels.FileChannel
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.NoSuchFileException
 import java.nio.file.StandardCopyOption
+import java.nio.file.StandardOpenOption
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -36,6 +38,12 @@ class SceneProgressStore(
     private val _book = MutableStateFlow(SceneProgressBook())
     val book: StateFlow<SceneProgressBook> = _book.asStateFlow()
     enum class SaveStatus { Saved, Unsaved, Conflict }
+    private sealed interface WriteResult {
+        data class Written(val bytes: ByteArray) : WriteResult
+        data object Conflict : WriteResult
+        data class Failed(val preimageVerified: Boolean) : WriteResult
+        data object Stale : WriteResult
+    }
     private val _saveStatus = MutableStateFlow(SaveStatus.Saved)
     val saveStatus: StateFlow<SaveStatus> = _saveStatus.asStateFlow()
     private var persistedBytes: ByteArray? = null
@@ -124,9 +132,14 @@ class SceneProgressStore(
         persistedBytes = raw
         var status = SaveStatus.Saved
         if (decoded != null && encode(book) != text) {
-            val saved = write(book, account) { stillOwner() && !_readable.value }
+            val result = write(book, account) { stillOwner() && !_readable.value }
             if (!stillOwner()) return
-            if (saved != null) persistedBytes = saved else status = SaveStatus.Unsaved
+            when (result) {
+                is WriteResult.Written -> persistedBytes = result.bytes
+                WriteResult.Conflict -> status = SaveStatus.Conflict
+                is WriteResult.Failed -> status = SaveStatus.Unsaved
+                WriteResult.Stale -> return
+            }
         }
         _book.value = book
         if (!stillOwner()) return
@@ -149,11 +162,16 @@ class SceneProgressStore(
         // Persist before notifying observers: an observer may synchronously write a newer book.
         // A reentrant account change or newer mutation must not publish this older proposal.
         fun current() = epoch == updateEpoch && accountId == account && _readable.value && mutationVersion == operation
-        val saved = if (_saveStatus.value == SaveStatus.Saved) write(next, account, ::current) else null
+        val result = if (_saveStatus.value == SaveStatus.Saved) write(next, account, ::current) else null
         if (!current()) return
-        if (saved != null) persistedBytes = saved
+        if (result is WriteResult.Written) persistedBytes = result.bytes
         _book.value = next
-        if (current() && saved == null && _saveStatus.value == SaveStatus.Saved) _saveStatus.value = SaveStatus.Unsaved
+        if (!current()) return
+        when (result) {
+            WriteResult.Conflict -> _saveStatus.value = SaveStatus.Conflict
+            is WriteResult.Failed -> _saveStatus.value = SaveStatus.Unsaved
+            else -> Unit
+        }
     }
 
     /** Retry only if the file still matches the last bytes read or successfully saved. */
@@ -162,21 +180,20 @@ class SceneProgressStore(
         if (accountId != expectedAccount || epoch != expectedEpoch || !_readable.value || _saveStatus.value == SaveStatus.Saved) return false
         val operation = ++mutationVersion
         fun current() = accountId == expectedAccount && epoch == expectedEpoch && _readable.value && mutationVersion == operation
-        val actual = try { Files.readAllBytes(file(expectedAccount).toPath()) }
-        catch (_: NoSuchFileException) { null }
-        catch (error: Exception) { log("scene progress retry unreadable: ${error.message}"); return false }
-        if (!current()) return false
-        val same = if (persistedBytes == null) actual == null else actual != null && persistedBytes!!.contentEquals(actual)
-        if (!same) { _saveStatus.value = SaveStatus.Conflict; return false }
-        if (_saveStatus.value == SaveStatus.Conflict) {
-            _saveStatus.value = SaveStatus.Unsaved
-            if (!current()) return false
+        when (val result = write(_book.value, expectedAccount, ::current)) {
+            is WriteResult.Written -> {
+                if (!current()) return false
+                persistedBytes = result.bytes
+                _saveStatus.value = SaveStatus.Saved
+                return current()
+            }
+            WriteResult.Conflict -> if (current()) _saveStatus.value = SaveStatus.Conflict
+            is WriteResult.Failed -> if (current() && (result.preimageVerified || _saveStatus.value != SaveStatus.Conflict)) {
+                _saveStatus.value = SaveStatus.Unsaved
+            }
+            WriteResult.Stale -> Unit
         }
-        val saved = write(_book.value, expectedAccount, ::current) ?: return false
-        if (!current()) return false
-        persistedBytes = saved
-        _saveStatus.value = SaveStatus.Saved
-        return current()
+        return false
     }
 
     /** Sign-out. The book in memory is the signed-out account's; its file stays. */
@@ -209,24 +226,39 @@ class SceneProgressStore(
     private fun encode(book: SceneProgressBook): String =
         json.encodeToString(SceneProgressBook.serializer(), book.withLegacyCursorMirrors(bundled()))
 
-    private fun write(book: SceneProgressBook, account: String, stillCurrent: () -> Boolean): ByteArray? {
+    /** All cooperating writers compare and replace while holding the same nonblocking OS lock. */
+    private fun write(book: SceneProgressBook, account: String, stillCurrent: () -> Boolean): WriteResult {
         var temp: Path? = null
+        val expected = persistedBytes?.copyOf()
+        var preimageVerified = false
         try {
             Files.createDirectories(directory.toPath())
             val target = file(account).toPath()
-            temp = Files.createTempFile(directory.toPath(), "scene-progress-", ".tmp")
-            val bytes = encode(book).toByteArray(Charsets.UTF_8)
-            temp.toFile().outputStream().use { stream ->
-                stream.write(bytes)
-                stream.fd.sync()
+            val lockPath = target.resolveSibling(target.fileName.toString() + ".lock")
+            FileChannel.open(lockPath, StandardOpenOption.CREATE, StandardOpenOption.WRITE).use { channel ->
+                val lock = channel.tryLock() ?: return WriteResult.Failed(preimageVerified)
+                lock.use {
+                    if (!stillCurrent()) return WriteResult.Stale
+                    val actual = try { Files.readAllBytes(target) } catch (_: NoSuchFileException) { null }
+                    if (!stillCurrent()) return WriteResult.Stale
+                    val same = if (expected == null) actual == null else actual != null && expected.contentEquals(actual)
+                    if (!same) return WriteResult.Conflict
+                    preimageVerified = true
+                    temp = Files.createTempFile(directory.toPath(), "scene-progress-", ".tmp")
+                    val bytes = encode(book).toByteArray(Charsets.UTF_8)
+                    temp!!.toFile().outputStream().use { stream ->
+                        stream.write(bytes)
+                        stream.fd.sync()
+                    }
+                    if (!stillCurrent()) return WriteResult.Stale
+                    replaceFile(temp!!, target)
+                    temp = null
+                    return WriteResult.Written(bytes)
+                }
             }
-            if (!stillCurrent()) return null
-            replaceFile(temp, target)
-            temp = null
-            return bytes
         } catch (error: Exception) {
             log("scene progress not saved: ${error.message}")
-            return null
+            return WriteResult.Failed(preimageVerified)
         } finally {
             temp?.let { runCatching { Files.deleteIfExists(it) } }
         }

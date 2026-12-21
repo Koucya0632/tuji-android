@@ -19,7 +19,7 @@ class SceneProgressAtomicWriteTest {
         }
         failing.update { it.copy(finishedScenes = setOf(SceneId("candidate"))) }
         assertArrayEquals(originalBytes, file.readBytes())
-        assertEquals(listOf("account.json"), directory.list()?.sorted())
+        assertEquals(listOf("account.json", "account.json.lock"), directory.list()?.sorted())
         assertTrue(errors.any { it.contains("not saved") })
         val reopened = SceneProgressStore(directory).apply { use("account") }
         assertEquals(setOf(SceneId("original")), reopened.book.value.finishedScenes)
@@ -42,6 +42,6 @@ class SceneProgressAtomicWriteTest {
         store.update { it.copy(finishedScenes = setOf(SceneId("second"))) }
         val reopened = SceneProgressStore(directory).apply { use("account") }
         assertEquals(setOf(SceneId("second")), reopened.book.value.finishedScenes)
-        assertEquals(listOf("account.json"), directory.list()?.sorted())
+        assertEquals(listOf("account.json", "account.json.lock"), directory.list()?.sorted())
     }
 }
