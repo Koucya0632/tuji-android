@@ -419,4 +419,51 @@ class BeforeQuestionFlowTest {
         }
         rule.onNodeWithText(context.getString(R.string.scene_speaker_station_staff)).assertIsDisplayed()
     }
+    @Test fun driverFirstUsesSpeakerLabel() {
+        val q = question("driver", SceneQuestion.Kind.Listening, true, "Context").let { it.copy(phrasings = it.phrasings.map { p -> p.copy(speaker = Phrasing.Speaker.Driver) }) }
+        val session = render(scene(listOf(q)), review = false)
+        assertEquals(PracticeMode.First, session.steps.single().mode)
+        rule.onNodeWithTag("scene-confirm-context").performClick()
+        rule.onNodeWithText(context.getString(R.string.scene_speaker_driver)).assertIsDisplayed()
+    }
+
+    @Test fun driverReviewUsesSpeakerLabel() {
+        val q = question("driver", SceneQuestion.Kind.Listening, true, "Context").let { it.copy(phrasings = it.phrasings.map { p -> p.copy(speaker = Phrasing.Speaker.Driver) }) }
+        val session = render(scene(listOf(q)), review = true)
+        assertEquals(PracticeMode.Review, session.steps.single().mode)
+        rule.onNodeWithTag("scene-confirm-context").performClick()
+        rule.onNodeWithText(context.getString(R.string.scene_speaker_driver)).assertIsDisplayed()
+    }
+
+    @Test fun driverDetailUsesSpeakerLabel() {
+        val q = question("driver", SceneQuestion.Kind.Listening, true, "Context").let { it.copy(phrasings = it.phrasings.map { p -> p.copy(speaker = Phrasing.Speaker.Driver) }) }
+        val audio = scenes().audio(null)
+        rule.setContent { TujiTheme { LookRow(audio, scene(listOf(q)), q, 1, UiLanguage.ZhHant, emptyList(), onOpenWord = {}, playable = false, onPick = {}) } }
+        rule.onNodeWithText(context.getString(R.string.scene_speaker_driver)).assertIsDisplayed()
+    }
+
+    @Test fun announcementFirstUsesSpeakerLabel() {
+        val q = question("announcement", SceneQuestion.Kind.Listening, true, "Context").let { it.copy(phrasings = it.phrasings.map { p -> p.copy(speaker = Phrasing.Speaker.Announcement) }) }
+        val session = render(scene(listOf(q)), review = false)
+        assertEquals(PracticeMode.First, session.steps.single().mode)
+        rule.onNodeWithTag("scene-confirm-context").performClick()
+        rule.onNodeWithText(context.getString(R.string.scene_speaker_announcement)).assertIsDisplayed()
+    }
+
+    @Test fun announcementReviewUsesSpeakerLabel() {
+        val q = question("announcement", SceneQuestion.Kind.Listening, true, "Context").let { it.copy(phrasings = it.phrasings.map { p -> p.copy(speaker = Phrasing.Speaker.Announcement) }) }
+        val session = render(scene(listOf(q)), review = true)
+        assertEquals(PracticeMode.Review, session.steps.single().mode)
+        rule.onNodeWithTag("scene-confirm-context").performClick()
+        rule.onNodeWithText(context.getString(R.string.scene_speaker_announcement)).assertIsDisplayed()
+    }
+
+    @Test fun announcementDetailUsesSpeakerLabel() {
+        val q = question("announcement", SceneQuestion.Kind.Listening, true, "Context").let { it.copy(phrasings = it.phrasings.map { p -> p.copy(speaker = Phrasing.Speaker.Announcement) }) }
+        val audio = scenes().audio(null)
+        rule.setContent { TujiTheme { LookRow(audio, scene(listOf(q)), q, 1, UiLanguage.ZhHant, emptyList(), onOpenWord = {}, playable = false, onPick = {}) } }
+        rule.onNodeWithText(context.getString(R.string.scene_speaker_announcement)).assertIsDisplayed()
+    }
+
+
 }

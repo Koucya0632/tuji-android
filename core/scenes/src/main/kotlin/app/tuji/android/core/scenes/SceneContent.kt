@@ -115,6 +115,9 @@ data class PracticeScene(
         if (schemaVersion != 4) require(questions.all { q -> q.phrasings.none { it.speaker == Phrasing.Speaker.StationStaff } }) {
             "stationStaff speaker requires schema 4"
         }
+        if (schemaVersion != 4) require(questions.all { q -> q.phrasings.none { it.speaker == Phrasing.Speaker.Driver || it.speaker == Phrasing.Speaker.Announcement } }) {
+            "driver and announcement speakers require schema 4"
+        }
         require(questions.all { q -> q.phrasings.all { phrasing ->
             val screen = phrasing.screen
             if (screen == null) true else if (screen.interaction == null) screen.choiceOrder == null
@@ -251,6 +254,8 @@ data class Phrasing(
         @SerialName("headTenant") HeadTenant,
         @SerialName("coworker") Coworker,
         @SerialName("stationStaff") StationStaff,
+        @SerialName("driver") Driver,
+        @SerialName("announcement") Announcement,
         @SerialName("register") Register,
         @SerialName("screen") Screen,
     }

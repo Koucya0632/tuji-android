@@ -360,7 +360,7 @@ class SceneWalkModelTest {
 
     @Test fun `unsupported saved scenes cannot show or start again`() = runTest {
         val first = normalScene.questions.first()
-        val variants = listOf(Phrasing.Speaker.Customer, Phrasing.Speaker.Lifeguard, Phrasing.Speaker.Manager, Phrasing.Speaker.Supervisor, Phrasing.Speaker.Guest, Phrasing.Speaker.Tutor, Phrasing.Speaker.HeadTenant, Phrasing.Speaker.Coworker, Phrasing.Speaker.StationStaff).map { speaker ->
+        val variants = listOf(Phrasing.Speaker.Customer, Phrasing.Speaker.Lifeguard, Phrasing.Speaker.Manager, Phrasing.Speaker.Supervisor, Phrasing.Speaker.Guest, Phrasing.Speaker.Tutor, Phrasing.Speaker.HeadTenant, Phrasing.Speaker.Coworker, Phrasing.Speaker.StationStaff, Phrasing.Speaker.Driver, Phrasing.Speaker.Announcement).map { speaker ->
             val question = first.copy(phrasings = first.phrasings.map { it.copy(speaker = speaker) })
             normalScene.copy(schemaVersion = 4, questions = listOf(question))
         } + normalScene.copy(schemaVersion = 5) + normalScene.copy(destination = app.tuji.android.core.model.Destination.AUSTRALIA) +
@@ -513,6 +513,28 @@ class SceneWalkModelTest {
         assertEquals(Phase.Failed(Failure.SceneUnavailable), saved.now.phase)
         assertNull(saved.now.state)
         assertTrue(fake.starts.isEmpty())
+    }
+
+    @Test fun `driver and announcement mixed scenes fail direct and again`() = runTest {
+        for (speaker in listOf(Phrasing.Speaker.Driver, Phrasing.Speaker.Announcement)) {
+            val first = normalScene.questions.first()
+            val next = normalScene.questions[1]
+            val other = next.copy(phrasings = next.phrasings.map { it.copy(speaker = speaker) })
+            val mixed = normalScene.copy(schemaVersion = 4, questions = listOf(first, other))
+            val direct = model { mixed }
+            direct.load(); runCurrent()
+            assertEquals(Phase.Failed(Failure.SceneUnavailable), direct.now.phase)
+            assertNull(direct.now.state)
+            assertTrue(fake.starts.isEmpty())
+            var resolved = normalScene
+            val saved = model(SceneWalkOpen.Saved("walk-1")) { resolved }
+            saved.load(); runCurrent(); saved.end()
+            resolved = mixed
+            saved.walkAgain(); runCurrent()
+            assertEquals(Phase.Failed(Failure.SceneUnavailable), saved.now.phase)
+            assertNull(saved.now.state)
+            assertTrue(fake.starts.isEmpty())
+        }
     }
 
     @Test fun `unknown speaker fails decoding and missing direct entry never starts backend`() = runTest {

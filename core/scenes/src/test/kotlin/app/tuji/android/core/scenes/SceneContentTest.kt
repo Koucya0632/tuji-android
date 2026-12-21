@@ -268,6 +268,28 @@ class SceneContentTest {
         assertEquals(3..3, SceneShelf.SUPPORTED_SCHEMAS)
     }
 
+    @Test fun `driver and announcement require schema 4 and preserve first review and detail`() {
+        for ((wire, speaker) in listOf("driver" to Phrasing.Speaker.Driver, "announcement" to Phrasing.Speaker.Announcement)) {
+            val raw = SceneFixture.sceneJson("bus-$wire", schema = 4, destination = "japan")
+                .replace("\"speaker\":\"clerk\"", "\"speaker\":\"$wire\"")
+            val first = SceneFixture.scene(raw).questions.single()
+            assertEquals(speaker, first.firstPhrasing?.speaker)
+            assertEquals(speaker, first.lookSpeaker)
+            val review = SceneFixture.scene(raw.replace("\"role\":\"first\"", "\"role\":\"review\""))
+            assertEquals(speaker, review.questions.single().phrasings.single().speaker)
+            assertEquals(speaker, review.questions.single().lookSpeaker)
+            for (schema in listOf(2, 3, 5)) org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+                SceneFixture.scene(raw.replace("\"schemaVersion\":4", "\"schemaVersion\":$schema"))
+            }
+            org.junit.Assert.assertThrows(SerializationException::class.java) {
+                SceneFixture.scene(raw.replace("\"speaker\":\"$wire\"", "\"speaker\":\"bus-driver\""))
+            }
+            for (old in listOf("clerk", "staff", "register", "screen", "stationStaff"))
+                assertNotNull(SceneFixture.scene(raw.replace("\"speaker\":\"$wire\"", "\"speaker\":\"$old\"")))
+        }
+        assertEquals(3..3, SceneShelf.SUPPORTED_SCHEMAS)
+    }
+
     @Test fun `action responses are exclusive localized and schema gated`() {
         val json = SceneCatalog.json
         val action = json.decodeFromString(SceneResponse.serializer(), """{"action":{"zh-Hant":"拿取講義","zh-Hans":"拿取讲义","en":"Take a handout"}}""")
