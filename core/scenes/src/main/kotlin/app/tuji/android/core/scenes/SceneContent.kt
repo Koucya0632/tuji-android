@@ -138,6 +138,10 @@ data class PracticeScene(
         } }) { "invalid read-only screen interaction or choice order" }
         if (schemaVersion == 3) require(questions.all { it.response.action == null }) { "schema 3 does not support action responses" }
         if (schemaVersion != 4) require(questions.all { it.safetyAfterAttempt == null }) { "safetyAfterAttempt requires schema 4" }
+        if (schemaVersion != 4) require(questions.all { it.wordReveal == null }) { "wordReveal requires schema 4" }
+        if (schemaVersion == 4) require(questions.all { q ->
+            !q.hasProtectedWords || q.kind != SceneQuestion.Kind.Screen || q.beforeQuestion != null
+        }) { "protected screen requires beforeQuestion" }
         if (schemaVersion != 4) require(questions.all { it.beforeQuestion == null }) { "beforeQuestion requires schema 4" }
         if (schemaVersion == 4) require(questions.all { q ->
             val response = q.response
@@ -184,11 +188,20 @@ data class SceneQuestion(
     val response: SceneResponse,
     val explanation: LocalizedText,
     val wordIds: List<String>,
+    /** Protected vocabulary is visible only after this attempt is correctly resolved. */
+    val wordReveal: WordReveal? = null,
     /** Safety guidance shown only after an actual answer attempt. */
     val safetyAfterAttempt: LocalizedText? = null,
     /** Reviewed context shown before this question, without revealing the answer. */
     val beforeQuestion: LocalizedText? = null,
 ) {
+    @Serializable
+    enum class WordReveal { @SerialName("afterResolution") AfterResolution }
+
+    val hasProtectedWords: Boolean get() = wordReveal == WordReveal.AfterResolution
+    val publicWordIds: List<String> get() = if (hasProtectedWords) emptyList() else wordIds
+    val showInLookAhead: Boolean get() = !hasProtectedWords
+
     @Serializable
     enum class Kind {
         /** Play a phrasing, pick what it means. */

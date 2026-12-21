@@ -129,7 +129,7 @@ fun ScenePracticeScreen(
                 val stageStep = scene.stageStep(question.id)
                 val route = session.route
                 key(now.step) {
-                    StagedQuestion(scenes, audio, session, scene, now.step, step, question, stageStep, now.question, route, entered, language, relatedWords(question.wordIds), onOpenWord,
+                    StagedQuestion(scenes, audio, session, scene, now.step, step, question, stageStep, now.question, route, entered, language, if (now.question is QuestionPhase.Revealed) relatedWords(question.wordIds.filter { session.canOpenRelatedWord(session.currentAttempt, it) }) else emptyList(), onOpenWord,
                         playLine = { token, spoken, rate -> session.playbackLease(token)?.let { audio.play(spoken, scene, rate, it) } }) { entered = true }
                 }
             }
@@ -348,7 +348,7 @@ internal fun StagedQuestion(
                                 session.machineAction(attempt, action)?.let { machine = it }
                             }
                             if (tried.isNotEmpty() && !revealed) {
-                                if (question.beforeQuestion == null) Result(question.goal, fits = false, language)
+                                if (question.beforeQuestion == null && !question.hasProtectedWords) Result(question.goal, fits = false, language)
                                 Box(
                                     Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).background(TujiColor.Paper2).tujiClickable { session.resetMachine(attempt)?.let { machine = it } },
                                     contentAlignment = Alignment.Center,
@@ -356,7 +356,7 @@ internal fun StagedQuestion(
                             }
                         } else {
                             step.phrasing.screen?.let { screen ->
-                                if (question.beforeQuestion == null && screen.interaction == null) Text(question.goal.resolved(language), style = TujiType.bodySm, color = TujiColor.Ink2)
+                                if (question.beforeQuestion == null && !question.hasProtectedWords && screen.interaction == null) Text(question.goal.resolved(language), style = TujiType.bodySm, color = TujiColor.Ink2)
                                 ScreenMockView(screen, tried, if (revealed) question.correctChoice?.id else null,
                                     if (screen.interaction == null) ({ id -> session.answer(attempt, id) }) else null)
                                 if (screen.interaction == app.tuji.android.core.scenes.ScreenMock.Interaction.ReadOnly) {
@@ -386,7 +386,7 @@ internal fun StagedQuestion(
                         question.meaning?.let { Text(it.resolved(language), style = TujiType.bodySmStrong, color = TujiColor.Ink2) }
                     }
                     Text(question.explanation.resolved(language), style = TujiType.bodySm, color = TujiColor.Ink2)
-                    SceneWordList(related, onOpenWord)
+                    SceneWordList(related) { id -> if (session.canOpenRelatedWord(attempt, id)) onOpenWord(id) }
                     Row(Modifier.defaultMinSize(minHeight = 44.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TujiSpace.S2)) {
                         Text(stringResource(if (question.response.action == null) R.string.scene_you_can_say else R.string.scene_action), style = TujiType.label, color = TujiColor.Ink3)
                         Box(Modifier.weight(1f)) { if (question.response.action != null) Text(requireNotNull(question.response.action).resolved(language), style = TujiType.bodyStrong) else GlossedLine(question.response.text, scene.gloss(question.response.text), TujiType.bodyStrong) { glossed = it } }

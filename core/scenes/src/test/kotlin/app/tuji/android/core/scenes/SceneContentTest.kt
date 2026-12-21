@@ -50,6 +50,48 @@ class SceneContentTest {
         assertEquals(3..3, SceneShelf.SUPPORTED_SCHEMAS)
     }
 
+    @Test fun `protected word reveal is schema 4 only and strict`() {
+        val base = SceneFixture.sceneJson("protect", schema = 4, destination = "japan")
+        fun value(v: String) = base.replace("\"wordIds\":[]", "\"wordIds\":[\"secret\"],\"wordReveal\":$v")
+        val protected = SceneFixture.scene(value("\"afterResolution\""))
+        assertTrue(protected.questions.single().hasProtectedWords)
+        assertFalse(protected.questions.single().showInLookAhead)
+        assertEquals(emptyList<String>(), protected.questions.single().publicWordIds)
+        for (schema in listOf(2, 3, 5)) org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            SceneFixture.scene(value("\"afterResolution\"").replace("\"schemaVersion\":4", "\"schemaVersion\":$schema"))
+        }
+        org.junit.Assert.assertThrows(SerializationException::class.java) { SceneFixture.scene(value("\"other\"")) }
+        for (schema in listOf(3, 4, 5)) {
+            val q = SceneFixture.scene(value("null").replace("\"schemaVersion\":4", "\"schemaVersion\":$schema")).questions.single()
+            assertFalse(q.hasProtectedWords); assertEquals(listOf("secret"), q.publicWordIds)
+        }
+        val protectedScreen = value("\"afterResolution\"").replace("\"kind\":\"listening\"", "\"kind\":\"screen\"")
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) { SceneFixture.scene(protectedScreen) }
+        val withContext = protectedScreen.replace("\"wordReveal\":\"afterResolution\"", "\"wordReveal\":\"afterResolution\",\"beforeQuestion\":{\"zh-Hant\":\"背景\",\"zh-Hans\":\"背景\",\"en\":\"Context\"}")
+        assertNotNull(SceneFixture.scene(withContext).questions.single().beforeQuestion)
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            SceneFixture.scene(withContext.replace("\"zh-Hant\":\"背景\"", "\"zh-Hant\":\" \""))
+        }
+        assertFalse(SceneFixture.scene(base).questions.single().hasProtectedWords)
+        assertTrue(SceneFixture.scene(base).questions.single().showInLookAhead)
+        assertEquals(3..3, SceneShelf.SUPPORTED_SCHEMAS)
+    }
+
+    @Test fun `protected words never generate reverse links or topic recommendations`() {
+        val original = SceneFixture.scene(SceneFixture.sceneJson("s", schema = 4, destination = "japan"))
+        val q = original.questions.single().copy(wordIds = listOf("secret"), wordReveal = SceneQuestion.WordReveal.AfterResolution)
+        val protected = original.copy(questions = listOf(q))
+        val catalog = SceneCatalog.of(listOf(protected))
+        assertTrue(SceneLinks.mentions("secret", catalog, null).isEmpty())
+        assertTrue(SceneLinks.scenesForTopic("topic", mapOf("secret" to "topic"), catalog).isEmpty())
+        val visible = original.copy(questions = listOf(q.copy(wordReveal = null)))
+        assertEquals(1, SceneLinks.mentions("secret", SceneCatalog.of(listOf(visible)), null).size)
+        assertEquals(listOf(visible), SceneLinks.scenesForTopic("topic", mapOf("secret" to "topic"), SceneCatalog.of(listOf(visible))))
+        val mixed = original.copy(questions = listOf(q, q.copy(id = SceneQuestionId("other"), wordIds = listOf("public"), wordReveal = null)))
+        assertTrue(SceneLinks.mentions("secret", SceneCatalog.of(listOf(mixed)), null).isEmpty())
+        assertEquals(1, SceneLinks.mentions("public", SceneCatalog.of(listOf(mixed)), null).size)
+    }
+
     @Test fun `lifeguard is accepted only in schema 4 and existing speakers remain compatible`() {
         val base = SceneFixture.sceneJson("beach", schema = 4, destination = "australia", clips = listOf("beach.q0.p1.mp3"))
         val p1 = "\"role\":\"first\",\"speaker\":\"clerk\""

@@ -49,14 +49,14 @@ object SceneLinks {
     fun mentions(wordId: String, catalog: SceneCatalog, excluding: SceneId?): List<SceneMention> =
         catalog.scenes.mapNotNull { scene ->
             if (scene.id == excluding) return@mapNotNull null
-            val questions = scene.questions.filter { wordId in it.wordIds }
+            val questions = scene.questions.filter { wordId in it.publicWordIds }
             if (questions.isEmpty()) null else SceneMention(scene, questions)
         }
 
     /** Up to `limit` scenes that reference words of `topic`, those referencing the most first, ties in catalog order. */
     fun scenesForTopic(topic: String, topicOf: Map<String, String>, catalog: SceneCatalog, limit: Int = 2): List<PracticeScene> {
         val scenes = catalog.scenes
-        val hits = scenes.map { scene -> scene.questions.flatMap { it.wordIds }.toSet().count { topicOf[it] == topic } }
+        val hits = scenes.map { scene -> scene.questions.flatMap { it.publicWordIds }.toSet().count { topicOf[it] == topic } }
         return scenes.indices
             .filter { hits[it] > 0 }
             .sortedWith(compareBy({ -hits[it] }, { it }))

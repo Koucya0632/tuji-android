@@ -269,8 +269,11 @@ fun SceneDetailScreen(
             }
             SceneRule()
             scene.questions.forEachIndexed { index, question ->
-                LookRow(audio, scene, question, index + 1, language, relatedWords(question.wordIds), onOpenWord, playable = here) { glossed = it }
-                SceneRule()
+                // The look-ahead row also exposes meaning, response and glosses.
+                if (question.showInLookAhead) {
+                    LookRow(audio, scene, question, index + 1, language, relatedWords(question.publicWordIds), onOpenWord, playable = here) { glossed = it }
+                    SceneRule()
+                }
             }
         }
     }

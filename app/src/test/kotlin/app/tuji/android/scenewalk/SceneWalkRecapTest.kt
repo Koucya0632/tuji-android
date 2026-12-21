@@ -3,6 +3,7 @@ package app.tuji.android.scenewalk
 import app.tuji.android.core.model.Destination
 import app.tuji.android.core.model.SceneWalkRecap
 import app.tuji.android.core.model.TopicChatOffer
+import app.tuji.android.core.model.UiLanguage
 import app.tuji.android.core.scenes.LocalizedText
 import app.tuji.android.core.scenes.PracticeScene
 import app.tuji.android.core.scenes.SceneAccess
@@ -19,6 +20,14 @@ import org.junit.Test
 
 /** 走一遍's recap: which 問句 came up, in the order the server lists them. Decisions, not sentences. */
 class SceneWalkRecapTest {
+
+    @Test fun `recap hides protected goals regardless of server status`() {
+        val q = question("protected", SceneQuestion.Kind.Listening).copy(wordReveal = SceneQuestion.WordReveal.AfterResolution)
+        assertEquals(null, recapGoal(q, UiLanguage.ZhHant))
+        assertEquals("g", recapGoal(q.copy(wordReveal = null), UiLanguage.ZhHant))
+        val screen = q.copy(kind = SceneQuestion.Kind.Screen)
+        assertEquals(null, recapGoal(screen, UiLanguage.En))
+    }
 
     private val text = LocalizedText("g", "g", "g")
 

@@ -183,6 +183,14 @@ class ScenePracticeSession(
         active && token === attempt && token.contextConfirmed && phase?.question is QuestionPhase.Revealed
     } ?: false
 
+    /** Related word callbacks belong to the same correctly revealed attempt. */
+    @Synchronized
+    fun canOpenRelatedWord(token: Attempt, wordId: String): Boolean = store.withEpoch(ownerEpoch) {
+        val phase = _phase.value as? Phase.Practising
+        active && token === attempt && token.contextConfirmed && phase?.question is QuestionPhase.Revealed &&
+            wordId in scene.questions[steps[phase.step].questionIndex].wordIds
+    } ?: false
+
     /** Lease is revoked on a new displayed step, account switch or session end. */
     @Synchronized fun playbackLease(token: Attempt, response: Boolean = false): AttemptLease? = store.withEpoch(ownerEpoch) {
         val phase = _phase.value as? Phase.Practising

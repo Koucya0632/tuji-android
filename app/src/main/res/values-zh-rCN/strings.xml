@@ -1363,4 +1363,5 @@
     <string name="travel_spots">%1$d 个景点</string>
     <string name="travel_words">%1$d 个词</string>
     <string name="travel_photographed_here">你在这里拍过</string>
+    <string name="scene_walk_recap_protected_question">受保护题目</string>
 </resources>

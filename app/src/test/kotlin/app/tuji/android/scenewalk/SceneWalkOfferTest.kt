@@ -79,6 +79,15 @@ class SceneWalkOfferTest {
         finished: Set<SceneId> = emptySet(),
     ) = SceneWalkOffer.canOffer(entry, scene, lifetime, page, finished)
 
+    @Test fun `protected words do not disable an otherwise supported walk partner`() {
+        val protected = konbini.copy(schemaVersion = 4, questions = konbini.questions.map {
+            it.copy(wordIds = listOf("secret"), wordReveal = SceneQuestion.WordReveal.AfterResolution)
+        })
+        assertEquals(SceneWalkOffer.partner(konbini), SceneWalkOffer.partner(protected))
+        assertEquals(WalkPartner.Clerk, SceneWalkOffer.partner(protected))
+        // Shelf remains closed to schema 4; this comparison does not open it.
+    }
+
     @Test fun `hidden without a current offer`() {
         assertFalse(can(null, lifetime = true))
         assertFalse(can(entry(available = 500, current = false), lifetime = true))

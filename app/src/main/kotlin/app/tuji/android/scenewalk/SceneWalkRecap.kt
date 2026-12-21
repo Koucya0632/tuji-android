@@ -77,6 +77,10 @@ fun recapRows(
     return listening to screen
 }
 
+/** Server recap status does not prove this device resolved the protected question. */
+internal fun recapGoal(question: SceneQuestion, language: UiLanguage): String? =
+    if (question.hasProtectedWords) null else question.goal.resolved(language)
+
 private const val TAG = "SceneWalkRecap"
 
 /**
@@ -155,11 +159,11 @@ internal fun SceneWalkRecapContent(
                     listening.forEach { row ->
                         when (row) {
                             is SceneWalkRecapRow.Understood ->
-                                RecapRow(row.q.goal.resolved(language), stringResource(R.string.scene_walk_recap_understood), asked = true)
+                                RecapRow(recapGoal(row.q, language) ?: stringResource(R.string.scene_walk_recap_protected_question), stringResource(R.string.scene_walk_recap_understood), asked = true)
                             is SceneWalkRecapRow.Missed ->
-                                RecapRow(row.q.goal.resolved(language), stringResource(R.string.scene_walk_recap_missed), asked = true, emphasis = true)
+                                RecapRow(recapGoal(row.q, language) ?: stringResource(R.string.scene_walk_recap_protected_question), stringResource(R.string.scene_walk_recap_missed), asked = true, emphasis = true)
                             is SceneWalkRecapRow.NotAsked ->
-                                RecapRow(row.q.goal.resolved(language), stringResource(R.string.scene_walk_recap_not_asked), asked = false)
+                                RecapRow(recapGoal(row.q, language) ?: stringResource(R.string.scene_walk_recap_protected_question), stringResource(R.string.scene_walk_recap_not_asked), asked = false)
                         }
                     }
                 }
@@ -169,7 +173,7 @@ internal fun SceneWalkRecapContent(
                     Heading(R.string.scene_walk_recap_screen)
                     screen.forEach { (question, asked) ->
                         RecapRow(
-                            question.goal.resolved(language),
+                            recapGoal(question, language) ?: stringResource(R.string.scene_walk_recap_protected_question),
                             if (asked) null else stringResource(R.string.scene_walk_recap_not_asked),
                             asked = asked,
                         )

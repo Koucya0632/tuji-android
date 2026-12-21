@@ -1363,4 +1363,5 @@
     <string name="travel_spots">スポット %1$d件</string>
     <string name="travel_words">%1$d語</string>
     <string name="travel_photographed_here">ここで撮った</string>
+    <string name="scene_walk_recap_protected_question">保護された問題</string>
 </resources>

@@ -399,6 +399,33 @@ class ScenePracticeTest {
         assertEquals(after, book.book.value)
     }
 
+    @Test fun `protected word callback requires current correct attempt and owner`() {
+        val protected = scene.copy(schemaVersion = 4, questions = scene.questions.map {
+            it.copy(wordIds = listOf("secret"), wordReveal = SceneQuestion.WordReveal.AfterResolution)
+        })
+        val book = store()
+        val session = ScenePracticeSession(protected, book, today = { nov8 })
+        val a = session.currentAttempt
+        org.junit.Assert.assertFalse(session.canOpenRelatedWord(a, "secret"))
+        session.answer(a, "b")
+        org.junit.Assert.assertFalse(session.canOpenRelatedWord(a, "secret"))
+        session.next(a) // no skip/next before a correct answer
+        org.junit.Assert.assertFalse(session.canOpenRelatedWord(a, "secret"))
+        session.answer(a, "a")
+        assertTrue(session.canOpenRelatedWord(a, "secret"))
+        org.junit.Assert.assertFalse(session.canOpenRelatedWord(a, "other"))
+        session.next(a)
+        val b = session.currentAttempt
+        org.junit.Assert.assertFalse(session.canOpenRelatedWord(a, "secret"))
+        org.junit.Assert.assertFalse(session.canOpenRelatedWord(b, "secret"))
+        session.answer(b, "a")
+        assertTrue(session.canOpenRelatedWord(b, "secret"))
+        book.use("other")
+        org.junit.Assert.assertFalse(session.canOpenRelatedWord(b, "secret"))
+        book.use("acct")
+        org.junit.Assert.assertFalse(session.canOpenRelatedWord(b, "secret"))
+    }
+
     @Test fun `response playback requires current revealed attempt and owner`() {
         val book = store()
         val session = ScenePracticeSession(scene, book, today = { nov8 })

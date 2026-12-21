@@ -1363,4 +1363,5 @@
     <string name="travel_spots">%1$d spots</string>
     <string name="travel_words">%1$d words</string>
     <string name="travel_photographed_here">You took a photo here</string>
+    <string name="scene_walk_recap_protected_question">Protected question</string>
 </resources>
