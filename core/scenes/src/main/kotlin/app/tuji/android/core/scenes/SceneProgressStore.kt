@@ -41,6 +41,7 @@ class SceneProgressStore(
     val ownerVersion: StateFlow<Long> = _ownerVersion.asStateFlow()
 
     private var epoch: Long = 0
+    private var mutationVersion: Long = 0
     private val leases = ConcurrentHashMap.newKeySet<AttemptLease>()
     @Synchronized fun registerLease(expected: Long, lease: AttemptLease) {
         if (epoch == expected && _readable.value) {
@@ -109,7 +110,7 @@ class SceneProgressStore(
         val book = decoded?.adoptLegacyCursors(bundled()) ?: SceneProgressBook()
         _book.value = book
         if (!stillOwner()) return
-        if (decoded != null && encode(book) != text) write(book, account)
+        if (decoded != null && encode(book) != text) write(book, account) { stillOwner() && !_readable.value }
         if (stillOwner()) _readable.value = true
     }
 
@@ -120,9 +121,16 @@ class SceneProgressStore(
             log("scene progress changed with no account")
             return
         }
+        val updateEpoch = epoch
+        val previousMutation = mutationVersion
         val next = change(_book.value)
-        _book.value = next
-        write(next, account)
+        if (epoch != updateEpoch || accountId != account || !_readable.value || mutationVersion != previousMutation) return
+        val operation = ++mutationVersion
+        // Persist before notifying observers: an observer may synchronously write a newer book.
+        // A reentrant account change or newer mutation must not publish this older proposal.
+        fun current() = epoch == updateEpoch && accountId == account && _readable.value && mutationVersion == operation
+        write(next, account, ::current)
+        if (current()) _book.value = next
     }
 
     /** Sign-out. The book in memory is the signed-out account's; its file stays. */
@@ -152,7 +160,7 @@ class SceneProgressStore(
     private fun encode(book: SceneProgressBook): String =
         json.encodeToString(SceneProgressBook.serializer(), book.withLegacyCursorMirrors(bundled()))
 
-    private fun write(book: SceneProgressBook, account: String) {
+    private fun write(book: SceneProgressBook, account: String, stillCurrent: () -> Boolean) {
         var temp: Path? = null
         try {
             Files.createDirectories(directory.toPath())
@@ -162,6 +170,7 @@ class SceneProgressStore(
                 stream.write(encode(book).toByteArray(Charsets.UTF_8))
                 stream.fd.sync()
             }
+            if (!stillCurrent()) return
             replaceFile(temp, target)
             temp = null
         } catch (error: Exception) {
