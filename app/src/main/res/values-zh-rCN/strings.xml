@@ -1370,4 +1370,6 @@
     <string name="word_audio_failed">无法播放音频，请再试一次。</string>
     <string name="scene_progress_read_error">无法读取场景练习进度，请重试或返回。</string>
     <string name="scene_progress_retry">重试</string>
+    <string name="scene_save_failed">无法保存进度。离开前请重试；重新启动 App 或切换账号可能丢失本次进度。</string>
+    <string name="scene_save_conflict">已保存的进度发生变化，已暂停重试以避免覆盖；重新启动或切换账号可能丢失本次未保存的进度。</string>
 </resources>

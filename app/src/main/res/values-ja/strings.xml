@@ -1370,4 +1370,6 @@
     <string name="word_audio_failed">音声を再生できませんでした。もう一度お試しください。</string>
     <string name="scene_progress_read_error">場面練習の進捗を読み込めませんでした。再試行するか戻ってください。</string>
     <string name="scene_progress_retry">再試行</string>
+    <string name="scene_save_failed">進捗を保存できませんでした。離れる前に再試行してください。アプリの再起動やアカウントの切り替えで進捗が失われる場合があります。</string>
+    <string name="scene_save_conflict">保存済みの進捗に変更があったため、上書きを避けるため再試行を保留しました。再起動やアカウント切り替えで未保存の進捗が失われる場合があります。</string>
 </resources>

@@ -1370,4 +1370,6 @@
     <string name="word_audio_failed">Audio could not be played. Please try again.</string>
     <string name="scene_progress_read_error">Your scene progress could not be read. Try again or go back.</string>
     <string name="scene_progress_retry">Try again</string>
+    <string name="scene_save_failed">Progress could not be saved. Retry before leaving; restarting the app or switching accounts may lose this progress.</string>
+    <string name="scene_save_conflict">The saved progress has changed. Retry is paused to avoid replacing it; restarting or switching accounts may lose this unsaved progress.</string>
 </resources>

@@ -35,6 +35,10 @@ class SceneProgressStore(
     private val json = Json { ignoreUnknownKeys = true; allowStructuredMapKeys = true }
     private val _book = MutableStateFlow(SceneProgressBook())
     val book: StateFlow<SceneProgressBook> = _book.asStateFlow()
+    enum class SaveStatus { Saved, Unsaved, Conflict }
+    private val _saveStatus = MutableStateFlow(SaveStatus.Saved)
+    val saveStatus: StateFlow<SaveStatus> = _saveStatus.asStateFlow()
+    private var persistedBytes: ByteArray? = null
     private val _readable = MutableStateFlow(true)
     val readable: StateFlow<Boolean> = _readable.asStateFlow()
     private val _ownerVersion = MutableStateFlow(0L)
@@ -89,14 +93,22 @@ class SceneProgressStore(
     private fun load(account: String) {
         val loadEpoch = epoch
         fun stillOwner() = accountId == account && epoch == loadEpoch
-        val text = try {
-            Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(Files.readAllBytes(file(account).toPath()))).toString()
+        val raw = try {
+            Files.readAllBytes(file(account).toPath())
         } catch (_: NoSuchFileException) {
             null
         } catch (error: Exception) {
             log("scene progress unreadable: ${error.message}")
             if (!stillOwner()) return
             _book.value = SceneProgressBook()
+            if (stillOwner()) _readable.value = false
+            return
+        }
+        val text = try {
+            raw?.let { Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(it)).toString() }
+        } catch (error: Exception) {
+            log("scene progress unreadable: ${error.message}")
+            if (stillOwner()) _book.value = SceneProgressBook()
             if (stillOwner()) _readable.value = false
             return
         }
@@ -108,9 +120,17 @@ class SceneProgressStore(
             return
         }
         val book = decoded?.adoptLegacyCursors(bundled()) ?: SceneProgressBook()
+        if (!stillOwner()) return
+        persistedBytes = raw
+        var status = SaveStatus.Saved
+        if (decoded != null && encode(book) != text) {
+            val saved = write(book, account) { stillOwner() && !_readable.value }
+            if (!stillOwner()) return
+            if (saved != null) persistedBytes = saved else status = SaveStatus.Unsaved
+        }
         _book.value = book
         if (!stillOwner()) return
-        if (decoded != null && encode(book) != text) write(book, account) { stillOwner() && !_readable.value }
+        _saveStatus.value = status
         if (stillOwner()) _readable.value = true
     }
 
@@ -129,8 +149,34 @@ class SceneProgressStore(
         // Persist before notifying observers: an observer may synchronously write a newer book.
         // A reentrant account change or newer mutation must not publish this older proposal.
         fun current() = epoch == updateEpoch && accountId == account && _readable.value && mutationVersion == operation
-        write(next, account, ::current)
-        if (current()) _book.value = next
+        val saved = if (_saveStatus.value == SaveStatus.Saved) write(next, account, ::current) else null
+        if (!current()) return
+        if (saved != null) persistedBytes = saved
+        _book.value = next
+        if (current() && saved == null && _saveStatus.value == SaveStatus.Saved) _saveStatus.value = SaveStatus.Unsaved
+    }
+
+    /** Retry only if the file still matches the last bytes read or successfully saved. */
+    @Synchronized
+    fun retrySave(expectedAccount: String, expectedEpoch: Long): Boolean {
+        if (accountId != expectedAccount || epoch != expectedEpoch || !_readable.value || _saveStatus.value == SaveStatus.Saved) return false
+        val operation = ++mutationVersion
+        fun current() = accountId == expectedAccount && epoch == expectedEpoch && _readable.value && mutationVersion == operation
+        val actual = try { Files.readAllBytes(file(expectedAccount).toPath()) }
+        catch (_: NoSuchFileException) { null }
+        catch (error: Exception) { log("scene progress retry unreadable: ${error.message}"); return false }
+        if (!current()) return false
+        val same = if (persistedBytes == null) actual == null else actual != null && persistedBytes!!.contentEquals(actual)
+        if (!same) { _saveStatus.value = SaveStatus.Conflict; return false }
+        if (_saveStatus.value == SaveStatus.Conflict) {
+            _saveStatus.value = SaveStatus.Unsaved
+            if (!current()) return false
+        }
+        val saved = write(_book.value, expectedAccount, ::current) ?: return false
+        if (!current()) return false
+        persistedBytes = saved
+        _saveStatus.value = SaveStatus.Saved
+        return current()
     }
 
     /** Sign-out. The book in memory is the signed-out account's; its file stays. */
@@ -147,6 +193,9 @@ class SceneProgressStore(
         _ownerVersion.value = resetEpoch
         if (epoch != resetEpoch || accountId != null) return
         _book.value = SceneProgressBook()
+        if (epoch != resetEpoch || accountId != null) return
+        persistedBytes = null
+        _saveStatus.value = SaveStatus.Saved
         if (epoch == resetEpoch && accountId == null) _readable.value = true
     }
 
@@ -160,21 +209,24 @@ class SceneProgressStore(
     private fun encode(book: SceneProgressBook): String =
         json.encodeToString(SceneProgressBook.serializer(), book.withLegacyCursorMirrors(bundled()))
 
-    private fun write(book: SceneProgressBook, account: String, stillCurrent: () -> Boolean) {
+    private fun write(book: SceneProgressBook, account: String, stillCurrent: () -> Boolean): ByteArray? {
         var temp: Path? = null
         try {
             Files.createDirectories(directory.toPath())
             val target = file(account).toPath()
             temp = Files.createTempFile(directory.toPath(), "scene-progress-", ".tmp")
+            val bytes = encode(book).toByteArray(Charsets.UTF_8)
             temp.toFile().outputStream().use { stream ->
-                stream.write(encode(book).toByteArray(Charsets.UTF_8))
+                stream.write(bytes)
                 stream.fd.sync()
             }
-            if (!stillCurrent()) return
+            if (!stillCurrent()) return null
             replaceFile(temp, target)
             temp = null
+            return bytes
         } catch (error: Exception) {
             log("scene progress not saved: ${error.message}")
+            return null
         } finally {
             temp?.let { runCatching { Files.deleteIfExists(it) } }
         }

@@ -54,6 +54,7 @@ import app.tuji.android.core.scenes.PracticeStep
 import app.tuji.android.core.scenes.SceneId
 import app.tuji.android.core.scenes.SceneMachine
 import app.tuji.android.core.scenes.ScenePracticeSession
+import app.tuji.android.core.scenes.SceneProgressStore
 import app.tuji.android.core.scenes.ScenePracticeSession.Phase
 import app.tuji.android.core.scenes.ScenePracticeSession.QuestionPhase
 import app.tuji.android.core.scenes.SceneQuestion
@@ -113,6 +114,8 @@ fun ScenePracticeScreen(
     }
     val scene = session.scene
     val phase by session.phase.collectAsState()
+    val saveStatus by scenes.progress.saveStatus.collectAsState()
+    val retrySave = { ownerId?.let { scenes.progress.retrySave(it, ownerEpoch) }; Unit }
     // Walked in already when coming back to a pass in progress from a word page.
     var entered by remember {
         val now = session.phase.value
@@ -126,19 +129,23 @@ fun ScenePracticeScreen(
     BackHandler(onBack = close)
 
     when (val now = phase) {
-        is Phase.Finished -> SceneDoneScreen(
-            scenes, scene, now.summary, language, isMember,
-            onLook = close,
-            onDone = {
-                if (scenes.sessions.end(session)) onDone()
-            },
-            onUnlock = onUnlock,
-            walkRow = walkRow,
-        )
+        is Phase.Finished -> Column(Modifier.fillMaxSize().background(TujiColor.Paper)) {
+            SceneSaveWarning(saveStatus, retrySave)
+            Box(Modifier.weight(1f)) {
+                SceneDoneScreen(
+                    scenes, scene, now.summary, language, isMember,
+                    onLook = close,
+                    onDone = { if (scenes.sessions.end(session)) onDone() },
+                    onUnlock = onUnlock,
+                    walkRow = walkRow,
+                )
+            }
+        }
         is Phase.Practising -> {
             val step = session.steps[now.step]
             val question = scene.questions[step.questionIndex]
             Column(Modifier.fillMaxSize().background(TujiColor.Paper)) {
+                SceneSaveWarning(saveStatus, retrySave)
                 TopBar(session, now, close)
                 session.safetyAfterAttempt?.let { SafetyAfterAttemptBanner(it.resolved(language)) }
                 val stageStep = scene.stageStep(question.id)
@@ -149,6 +156,18 @@ fun ScenePracticeScreen(
                 }
             }
         }
+    }
+}
+
+/** Keep unsaved progress visible on both the question and completion pages. */
+@Composable
+internal fun SceneSaveWarning(status: SceneProgressStore.SaveStatus, onRetry: () -> Unit) {
+    if (status == SceneProgressStore.SaveStatus.Saved) return
+    Column(Modifier.fillMaxWidth().heightIn(max = 72.dp).verticalScroll(rememberScrollState()).padding(horizontal = TujiSpace.S4)
+        .semantics { liveRegion = LiveRegionMode.Polite }.testTag("scene-save-warning")) {
+        Text(stringResource(if (status == SceneProgressStore.SaveStatus.Conflict) R.string.scene_save_conflict else R.string.scene_save_failed),
+            style = TujiType.bodySmStrong, color = TujiColor.Ink)
+        SceneCall(stringResource(R.string.scene_progress_retry), onRetry, modifier = Modifier.testTag("scene-save-retry"))
     }
 }
 
