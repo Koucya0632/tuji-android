@@ -5,11 +5,14 @@ import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.runCurrent
+import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -76,6 +79,7 @@ class SceneLibraryTest {
         remote.forget()
         network.online = false
         val restarted = library()
+        advanceUntilIdle()
         assertEquals(SceneDownload.Waiting, state(restarted, bank))
         network.online = true
         refresh(restarted)
@@ -100,6 +104,64 @@ class SceneLibraryTest {
         assertEquals(listOf("taxi r1", "bank r1"), ready(restarted))
         assertTrue(published.stored.file in remote.requested)
         assertTrue(file.readBytes().contentEquals(published.bytes))
+    }
+
+    @Test fun `refresh and open wait for background cache verification`() = runTest {
+        remote.publish(listOf(bankAt(1, clips = 1)))
+        val delegate = StandardTestDispatcher(testScheduler)
+        var released = false
+        val pending = mutableListOf<Pair<CoroutineContext, Runnable>>()
+        val gate = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) {
+                if (released) delegate.dispatch(context, block) else pending += context to block
+            }
+        }
+        val library = SceneLibrary(
+            bundle = bundle,
+            store = SceneStore(directory),
+            remote = remote,
+            network = network,
+            scope = CoroutineScope(SupervisorJob() + delegate),
+            io = gate,
+            checksEveryTime = true,
+        )
+        library.refresh(Destination.JAPAN, isMember = false)
+        library.open(bank, isMember = false)
+        runCurrent()
+        assertEquals(listOf(taxi), library.catalog.value.scenes.map { it.id })
+        assertEquals(SceneCacheState.Loading, library.cacheState.value)
+        assertTrue(pending.isNotEmpty())
+        assertEquals(0, remote.indexRequests)
+        assertTrue(remote.requested.isEmpty())
+        released = true
+        pending.toList().forEach { (context, block) -> delegate.dispatch(context, block) }
+        pending.clear()
+        advanceUntilIdle()
+        assertEquals(SceneCacheState.Ready, library.cacheState.value)
+        assertEquals(listOf("taxi r1", "bank r1"), ready(library))
+    }
+
+    @Test fun `cache load failure keeps scene operations closed`() = runTest {
+        remote.publish(listOf(bankAt(1, clips = 1)))
+        val first = library()
+        refresh(first)
+        val clip = SceneFixture.file("r1 bank.q0.p1.mp3", "mp3")
+        File(SceneStore(directory).path(clip)).delete()
+        remote.forget()
+        val failing = SceneLibrary(
+            bundle = SceneBundle(bundle.catalog) { _, _ -> error("fixture read failure") },
+            store = SceneStore(directory),
+            remote = remote,
+            network = network,
+            scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler)),
+            io = StandardTestDispatcher(testScheduler),
+        )
+        failing.refresh(Destination.JAPAN, isMember = false)
+        failing.open(bank, isMember = false)
+        advanceUntilIdle()
+        assertEquals(SceneCacheState.Failed, failing.cacheState.value)
+        assertEquals(0, remote.indexRequests)
+        assertTrue(remote.requested.isEmpty())
     }
 
     @Test fun `an older catalogue served after a newer one changes nothing`() = runTest {
@@ -244,6 +306,7 @@ class SceneLibraryTest {
         remote.onMedia = null
         remote.forget()
         val relaunched = library()
+        advanceUntilIdle()
         assertEquals(SceneDownload.Waiting, state(relaunched, bank))
         refresh(relaunched)
         assertEquals(listOf("taxi r1", "bank r1"), ready(relaunched))
@@ -252,11 +315,13 @@ class SceneLibraryTest {
         assertEquals(remote.mediaRequested.size, remote.requested.size)
     }
 
-    @Test fun `what was downloaded is on show at once after a relaunch`() = runTest {
+    @Test fun `what was downloaded is on show after cache verification`() = runTest {
         publishBankAndVisa()
         refresh(library())
         network.online = false
         val relaunched = library()
+        assertEquals(listOf(taxi), relaunched.catalog.value.scenes.map { it.id })
+        advanceUntilIdle()
         assertEquals(listOf(taxi, bank, visa), relaunched.catalog.value.scenes.map { it.id })
         assertEquals(listOf("taxi r1", "bank r1"), ready(relaunched))
     }

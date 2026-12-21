@@ -42,8 +42,8 @@ import kotlinx.coroutines.launch
  * assets with those downloaded since, this device's progress files, and the
  * player for the clips. Everything that decides lives in `core:scenes`.
  *
- * Built off the main thread (`TujiApplication.onCreate`): the library reads its
- * folder as it is made. Debug builds ask the server's draft catalogue, as on iOS.
+ * The scene library verifies its downloaded cache asynchronously. Debug builds
+ * ask the server's draft catalogue, as on iOS.
  */
 class Scenes(
     private val context: Context,

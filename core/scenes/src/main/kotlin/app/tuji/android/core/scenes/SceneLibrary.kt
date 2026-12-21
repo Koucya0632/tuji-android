@@ -27,6 +27,9 @@ import kotlinx.coroutines.withContext
 // (docs/adr/0006 in the parent repo). What is shown only ever changes through
 // `SceneShelf`, so half a download is never half a 場面. tuji-ios `SceneLibrary`.
 
+/** Whether the saved catalogue has been checked before opening a scene. */
+enum class SceneCacheState { Loading, Ready, Failed }
+
 /** Why a 場面 cannot be practised yet. None of these when it can. */
 sealed interface SceneDownload {
     /** Not asked for yet: waiting for Wi-Fi, or for someone to open it. */
@@ -46,9 +49,9 @@ sealed interface SceneDownload {
  * coroutine at a time (the main thread): every field here is read and
  * written there. Disk and network work goes to `io`.
  *
- * Reading the folder happens in the constructor, once, and so does deleting
- * what is no longer of use: nothing a pass on screen uses can go while the
- * process lives. Construct it off the main thread.
+ * The bundled catalogue is available immediately. The saved folder is verified
+ * and pruned on `io` before refresh or open proceeds, so disk scanning never
+ * blocks the caller constructing this library.
  */
 class SceneLibrary(
     private val bundle: SceneBundle,
@@ -64,17 +67,20 @@ class SceneLibrary(
     /** A failed download is held by its caller, never by the app's scope. */
     private val scope = CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext[Job]))
 
-    private var index: RemoteSceneIndex?
-    private var packages: List<StoredScenePackage>
-    private var files: Set<String>
+    private var index: RemoteSceneIndex? = null
+    private var packages: List<StoredScenePackage> = emptyList()
+    private var files: Set<String> = emptySet()
 
     /** The 場面檔 each downloaded 場面 on show comes from. */
-    private var onShow: Map<SceneId, String>
+    private var onShow: Map<SceneId, String> = emptyMap()
 
-    private val shownCatalog: MutableStateFlow<SceneCatalog>
+    private val shownCatalog = MutableStateFlow(bundle.catalog)
 
     /** The 場面 to show: what the app brought, with what has been downloaded. */
-    val catalog: StateFlow<SceneCatalog>
+    val catalog: StateFlow<SceneCatalog> = shownCatalog.asStateFlow()
+
+    private val cacheStatus = MutableStateFlow(SceneCacheState.Loading)
+    val cacheState: StateFlow<SceneCacheState> = cacheStatus.asStateFlow()
 
     private val states = MutableStateFlow<Map<SceneId, SceneDownload>>(emptyMap())
 
@@ -92,19 +98,37 @@ class SceneLibrary(
     /** Which recomputation of the shelf is the latest, so an older one finishing late is dropped. */
     private var shelfGeneration = 0
 
-    init {
-        val index = store.index()
-        val stored = store.packages()
-        val verifiedFiles = store.files()
-        val contents = SceneShelf.contents(bundle, index, stored, verifiedFiles, store::path)
-        val kept = stored.filter { it.file in contents.keep }
-        store.prune(kept)
-        this.index = index
-        packages = kept
-        files = verifiedFiles.intersect(kept.flatMap { pkg -> pkg.content.media.map { it.file } }.toSet())
-        onShow = contents.onShow
-        shownCatalog = MutableStateFlow(contents.catalog)
-        catalog = shownCatalog.asStateFlow()
+    private data class Loaded(
+        val index: RemoteSceneIndex?,
+        val packages: List<StoredScenePackage>,
+        val files: Set<String>,
+        val contents: SceneShelf.Contents,
+    )
+
+    private val loaded = scope.async {
+        try {
+            val found = withContext(io) {
+                val index = store.index()
+                val stored = store.packages()
+                val verifiedFiles = store.files()
+                val contents = SceneShelf.contents(bundle, index, stored, verifiedFiles, store::path)
+                val kept = stored.filter { it.file in contents.keep }
+                store.prune(kept)
+                val files = verifiedFiles.intersect(kept.flatMap { pkg -> pkg.content.media.map { it.file } }.toSet())
+                Loaded(index, kept, files, contents)
+            }
+            index = found.index
+            packages = found.packages
+            files = found.files
+            onShow = found.contents.onShow
+            shownCatalog.value = found.contents.catalog
+            cacheStatus.value = SceneCacheState.Ready
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            log("scene cache could not be loaded: $error")
+            cacheStatus.value = SceneCacheState.Failed
+        }
     }
 
     // MARK: - For the screens
@@ -137,6 +161,8 @@ class SceneLibrary(
     fun refresh(destination: Destination, isMember: Boolean) {
         scope.launch {
             next = Request(destination, isMember)
+            loaded.await()
+            if (cacheStatus.value != SceneCacheState.Ready) return@launch
             if (running) return@launch
             running = true
             try {
@@ -153,7 +179,10 @@ class SceneLibrary(
 
     /** Fetch one 場面 because someone opened it (or asked again), on any network. */
     fun open(id: SceneId, isMember: Boolean) {
-        scope.launch { fetchOpened(id, isMember) }
+        scope.launch {
+            loaded.await()
+            if (cacheStatus.value == SceneCacheState.Ready) fetchOpened(id, isMember)
+        }
     }
 
     private suspend fun fetchOpened(id: SceneId, isMember: Boolean) {
