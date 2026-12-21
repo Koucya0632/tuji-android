@@ -1,0 +1,529 @@
+{
+  "schemaVersion": 4,
+  "id": "konbini-cashier-shift",
+  "revision": 1,
+  "destination": "japan",
+  "audience": {
+    "primary": "working-holiday",
+    "also": [
+      "student"
+    ]
+  },
+  "access": "lifetime",
+  "questions": [
+    {
+      "id": "konbini-cashier-shift.konbini-01",
+      "kind": "listening",
+      "goal": {
+        "zh-Hant": "桌上有便當",
+        "zh-Hans": "桌上有便当。",
+        "en": "A meal is on the counter."
+      },
+      "choices": [
+        {
+          "id": "a",
+          "text": {
+            "zh-Hant": "加熱便當",
+            "zh-Hans": "加热便当",
+            "en": "Heat the meal"
+          },
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": {
+            "zh-Hant": "扔掉便當",
+            "zh-Hans": "扔掉便当",
+            "en": "Throw it away"
+          },
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": {
+            "zh-Hant": "不加熱",
+            "zh-Hans": "不加热",
+            "en": "Leave it unheated"
+          },
+          "correct": false
+        }
+      ],
+      "explanation": {
+        "zh-Hant": "客人希望加熱便當。回應：かしこまりました。",
+        "zh-Hans": "需要加热便当。回应：かしこまりました。",
+        "en": "The meal needs heating. Response: かしこまりました。"
+      },
+      "phrasings": [
+        {
+          "id": "konbini-cashier-shift.konbini-01.p1",
+          "role": "first",
+          "speed": "normal",
+          "ambience": false,
+          "text": "これ温めてください。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "screen": null,
+          "audio": "konbini-cashier-shift.konbini-01.p1.mp3",
+          "speaker": "customer"
+        },
+        {
+          "id": "konbini-cashier-shift.konbini-01.p2",
+          "role": "review",
+          "speed": "normal",
+          "ambience": false,
+          "text": "お弁当、温めてもらえますか。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "screen": null,
+          "audio": "konbini-cashier-shift.konbini-01.p2.mp3",
+          "speaker": "customer"
+        },
+        {
+          "id": "konbini-cashier-shift.konbini-01.p3",
+          "role": "review",
+          "speed": "fast",
+          "ambience": true,
+          "text": "これ、レンジお願いします。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "screen": null,
+          "audio": "konbini-cashier-shift.konbini-01.p3.mp3",
+          "speaker": "customer"
+        }
+      ],
+      "response": {
+        "text": "かしこまりました。",
+        "voice": "ja-JP-Chirp3-HD-Orus",
+        "audio": "konbini-cashier-shift.konbini-01.response.mp3"
+      }
+    },
+    {
+      "id": "konbini-cashier-shift.konbini-02",
+      "kind": "listening",
+      "goal": {
+        "zh-Hant": "結帳時有可提供的袋子",
+        "zh-Hans": "收银台有可提供的袋子。",
+        "en": "Bags are available at the register."
+      },
+      "choices": [
+        {
+          "id": "a",
+          "text": {
+            "zh-Hant": "不給袋子",
+            "zh-Hans": "不给袋子",
+            "en": "Give no bag"
+          },
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": {
+            "zh-Hant": "給一個袋子",
+            "zh-Hans": "给一个袋子",
+            "en": "Give one bag"
+          },
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": {
+            "zh-Hant": "給兩個袋子",
+            "zh-Hans": "给两个袋子",
+            "en": "Give two bags"
+          },
+          "correct": false
+        }
+      ],
+      "explanation": {
+        "zh-Hant": "客人不需要袋子。回應：かしこまりました。",
+        "zh-Hans": "不提供袋子。回应：かしこまりました。",
+        "en": "Do not give a bag. Response: かしこまりました。"
+      },
+      "phrasings": [
+        {
+          "id": "konbini-cashier-shift.konbini-02.p1",
+          "role": "first",
+          "speed": "normal",
+          "ambience": false,
+          "text": "袋いらないです。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "screen": null,
+          "audio": "konbini-cashier-shift.konbini-02.p1.mp3",
+          "speaker": "customer"
+        },
+        {
+          "id": "konbini-cashier-shift.konbini-02.p2",
+          "role": "review",
+          "speed": "normal",
+          "ambience": false,
+          "text": "袋は要りません。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "screen": null,
+          "audio": "konbini-cashier-shift.konbini-02.p2.mp3",
+          "speaker": "customer"
+        },
+        {
+          "id": "konbini-cashier-shift.konbini-02.p3",
+          "role": "review",
+          "speed": "fast",
+          "ambience": true,
+          "text": "袋なしでお願いします。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "screen": null,
+          "audio": "konbini-cashier-shift.konbini-02.p3.mp3",
+          "speaker": "customer"
+        }
+      ],
+      "response": {
+        "text": "かしこまりました。",
+        "voice": "ja-JP-Chirp3-HD-Orus",
+        "audio": "konbini-cashier-shift.konbini-02.response.mp3"
+      },
+      "wordIds": [
+        "bag"
+      ]
+    },
+    {
+      "id": "konbini-cashier-shift.konbini-03",
+      "kind": "listening",
+      "goal": {
+        "zh-Hant": "已完成年齡確認。聽客人的要求，選擇接下來要拿的商品。",
+        "zh-Hans": "已完成年龄确认。听顾客的要求，选择接下来要拿的商品。",
+        "en": "Age verification is complete. Listen to the customer and choose the item to get."
+      },
+      "choices": [
+        {
+          "id": "a",
+          "text": {
+            "zh-Hant": "拿 12 號一包",
+            "zh-Hans": "拿 12 号一包",
+            "en": "Get one pack of number 12"
+          },
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": {
+            "zh-Hant": "拿 12 號兩包",
+            "zh-Hans": "拿 12 号两包",
+            "en": "Two packs of number 12"
+          },
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": {
+            "zh-Hant": "拿 21 號一包",
+            "zh-Hans": "拿 21 号一包",
+            "en": "One pack of number 21"
+          },
+          "correct": false
+        }
+      ],
+      "explanation": {
+        "zh-Hant": "客人要一包 12 號香菸。回應：12番ですね。",
+        "zh-Hans": "取 12 号香烟一包。回应：12番ですね。",
+        "en": "Get one pack of number 12. Response: 12番ですね。"
+      },
+      "phrasings": [
+        {
+          "id": "konbini-cashier-shift.konbini-03.p1",
+          "role": "first",
+          "speed": "normal",
+          "ambience": false,
+          "text": "タバコの12番を一つください。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "screen": null,
+          "audio": "konbini-cashier-shift.konbini-03.p1.mp3",
+          "speaker": "customer"
+        },
+        {
+          "id": "konbini-cashier-shift.konbini-03.p2",
+          "role": "review",
+          "speed": "normal",
+          "ambience": false,
+          "text": "12番のたばこを一つお願いします。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "screen": null,
+          "audio": "konbini-cashier-shift.konbini-03.p2.mp3",
+          "speaker": "customer"
+        },
+        {
+          "id": "konbini-cashier-shift.konbini-03.p3",
+          "role": "review",
+          "speed": "fast",
+          "ambience": true,
+          "text": "たばこ、12番を一つください。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "screen": null,
+          "audio": "konbini-cashier-shift.konbini-03.p3.mp3",
+          "speaker": "customer"
+        }
+      ],
+      "response": {
+        "text": "12番ですね。",
+        "voice": "ja-JP-Chirp3-HD-Orus",
+        "audio": "konbini-cashier-shift.konbini-03.response.mp3"
+      }
+    },
+    {
+      "id": "konbini-cashier-shift.konbini-04",
+      "kind": "listening",
+      "goal": {
+        "zh-Hant": "此店提供宅配，客人持包裹",
+        "zh-Hans": "此店提供宅配服务，客人拿着包裹。",
+        "en": "The store offers parcel delivery and the customer has a parcel."
+      },
+      "choices": [
+        {
+          "id": "a",
+          "text": {
+            "zh-Hant": "協助寄件",
+            "zh-Hans": "协助寄件",
+            "en": "Help send the parcel"
+          },
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": {
+            "zh-Hant": "幫忙加熱",
+            "zh-Hans": "帮忙加热",
+            "en": "Heat the item"
+          },
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": {
+            "zh-Hant": "辦理退票",
+            "zh-Hans": "办理退票",
+            "en": "Process a ticket refund"
+          },
+          "correct": false
+        }
+      ],
+      "explanation": {
+        "zh-Hant": "客人想寄包裹。回應：かしこまりました。",
+        "zh-Hans": "协助办理寄件；这只是示意，不会真的寄送。回应：かしこまりました。",
+        "en": "Help with the delivery; this is a simulation and sends nothing. Response: かしこまりました。"
+      },
+      "phrasings": [
+        {
+          "id": "konbini-cashier-shift.konbini-04.p1",
+          "role": "first",
+          "speed": "normal",
+          "ambience": false,
+          "text": "荷物を送りたいです。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "screen": null,
+          "audio": "konbini-cashier-shift.konbini-04.p1.mp3",
+          "speaker": "customer"
+        },
+        {
+          "id": "konbini-cashier-shift.konbini-04.p2",
+          "role": "review",
+          "speed": "normal",
+          "ambience": false,
+          "text": "宅配便を送りたいんですが。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "screen": null,
+          "audio": "konbini-cashier-shift.konbini-04.p2.mp3",
+          "speaker": "customer"
+        },
+        {
+          "id": "konbini-cashier-shift.konbini-04.p3",
+          "role": "review",
+          "speed": "fast",
+          "ambience": true,
+          "text": "この荷物、発送をお願いします。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "screen": null,
+          "audio": "konbini-cashier-shift.konbini-04.p3.mp3",
+          "speaker": "customer"
+        }
+      ],
+      "response": {
+        "text": "かしこまりました。",
+        "voice": "ja-JP-Chirp3-HD-Orus",
+        "audio": "konbini-cashier-shift.konbini-04.response.mp3"
+      }
+    },
+    {
+      "id": "konbini-cashier-shift.konbini-05",
+      "kind": "listening",
+      "goal": {
+        "zh-Hant": "筷子有足夠庫存",
+        "zh-Hans": "店里有足够的筷子。",
+        "en": "There are enough chopsticks in stock."
+      },
+      "choices": [
+        {
+          "id": "a",
+          "text": {
+            "zh-Hant": "準備兩雙筷子",
+            "zh-Hans": "准备两双筷子",
+            "en": "Prepare two pairs of chopsticks"
+          },
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": {
+            "zh-Hant": "準備一雙",
+            "zh-Hans": "准备一双",
+            "en": "One pair"
+          },
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": {
+            "zh-Hant": "準備兩支湯匙",
+            "zh-Hans": "准备两支汤匙",
+            "en": "Two spoons"
+          },
+          "correct": false
+        }
+      ],
+      "explanation": {
+        "zh-Hant": "客人要兩雙筷子。回應：二膳ですね。",
+        "zh-Hans": "准备两双筷子。回应：二膳ですね。",
+        "en": "Prepare two pairs. Response: 二膳ですね。"
+      },
+      "phrasings": [
+        {
+          "id": "konbini-cashier-shift.konbini-05.p1",
+          "role": "first",
+          "speed": "normal",
+          "ambience": false,
+          "text": "お箸、二膳ください。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "screen": null,
+          "audio": "konbini-cashier-shift.konbini-05.p1.mp3",
+          "speaker": "customer"
+        },
+        {
+          "id": "konbini-cashier-shift.konbini-05.p2",
+          "role": "review",
+          "speed": "normal",
+          "ambience": false,
+          "text": "お箸を二膳お願いします。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "screen": null,
+          "audio": "konbini-cashier-shift.konbini-05.p2.mp3",
+          "speaker": "customer"
+        },
+        {
+          "id": "konbini-cashier-shift.konbini-05.p3",
+          "role": "review",
+          "speed": "fast",
+          "ambience": true,
+          "text": "お箸を二膳もらえますか。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "screen": null,
+          "audio": "konbini-cashier-shift.konbini-05.p3.mp3",
+          "speaker": "customer"
+        }
+      ],
+      "response": {
+        "text": "二膳ですね。",
+        "voice": "ja-JP-Chirp3-HD-Orus",
+        "audio": "konbini-cashier-shift.konbini-05.response.mp3"
+      },
+      "wordIds": [
+        "chopsticks"
+      ]
+    },
+    {
+      "id": "konbini-cashier-shift.konbini-06",
+      "kind": "listening",
+      "goal": {
+        "zh-Hant": "可使用刷卡終端",
+        "zh-Hans": "该店终端接受客人使用的卡。",
+        "en": "The terminal accepts the customer's card."
+      },
+      "choices": [
+        {
+          "id": "a",
+          "text": {
+            "zh-Hant": "引導刷卡",
+            "zh-Hans": "引导刷卡",
+            "en": "Direct the customer to pay by card"
+          },
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": {
+            "zh-Hant": "收現金",
+            "zh-Hans": "收现金",
+            "en": "Take cash"
+          },
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": {
+            "zh-Hant": "使用交通卡加值",
+            "zh-Hans": "给交通卡充值",
+            "en": "Top up a transport card"
+          },
+          "correct": false
+        }
+      ],
+      "explanation": {
+        "zh-Hant": "客人選擇刷卡付款。回應：かしこまりました。",
+        "zh-Hans": "引导客人刷卡；此示意不会完成付款。回应：かしこまりました。",
+        "en": "Direct the customer to the card terminal; no payment is made. Response: かしこまりました。"
+      },
+      "phrasings": [
+        {
+          "id": "konbini-cashier-shift.konbini-06.p1",
+          "role": "first",
+          "speed": "normal",
+          "ambience": false,
+          "text": "カードで払います。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "screen": null,
+          "audio": "konbini-cashier-shift.konbini-06.p1.mp3",
+          "speaker": "customer"
+        },
+        {
+          "id": "konbini-cashier-shift.konbini-06.p2",
+          "role": "review",
+          "speed": "normal",
+          "ambience": false,
+          "text": "カード払いでお願いします。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "screen": null,
+          "audio": "konbini-cashier-shift.konbini-06.p2.mp3",
+          "speaker": "customer"
+        },
+        {
+          "id": "konbini-cashier-shift.konbini-06.p3",
+          "role": "review",
+          "speed": "fast",
+          "ambience": true,
+          "text": "支払いはカードで。",
+          "voice": "ja-JP-Chirp3-HD-Aoede",
+          "screen": null,
+          "audio": "konbini-cashier-shift.konbini-06.p3.mp3",
+          "speaker": "customer"
+        }
+      ],
+      "response": {
+        "text": "かしこまりました。",
+        "voice": "ja-JP-Chirp3-HD-Orus",
+        "audio": "konbini-cashier-shift.konbini-06.response.mp3"
+      }
+    }
+  ],
+  "title": {
+    "zh-Hant": "便利商店收銀（店員）",
+    "zh-Hans": "便利店收银（店员）",
+    "en": "Convenience store cashier"
+  },
+  "summary": {
+    "zh-Hant": "在日本的虛構便利商店擔任收銀店員，練習聽懂客人的需求。",
+    "zh-Hans": "在日本的虚构便利店担任收银店员，练习听懂顾客的需求。",
+    "en": "Practise understanding customers as a cashier at a fictional convenience store in Japan."
+  }
+}
