@@ -22,6 +22,7 @@ import app.tuji.android.core.design.TujiColor
 import app.tuji.android.core.design.TujiNavBar
 import app.tuji.android.core.design.TujiSpace
 import app.tuji.android.core.scenes.SceneCacheState
+import app.tuji.android.core.scenes.SceneCatalog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tuji.android.AccountRoute
 import app.tuji.android.AppRoute
@@ -58,10 +59,17 @@ internal fun SceneCacheStatus(state: SceneCacheState, onBack: () -> Unit, onRetr
 /** 場面練習's pages, and 走一遍. */
 @Composable
 fun SceneHost(route: SceneRoute, shell: ShellContext) {
+    SceneHost(route, shell, shell.app.scenes)
+}
+
+@Composable
+internal fun SceneHost(route: SceneRoute, shell: ShellContext, scenes: Scenes) {
     val page = shell.from(route)
-    val scenes = shell.app.scenes
     val cacheState by scenes.library.cacheState.collectAsState()
     if (!SceneCacheStatus(cacheState, page::pop, scenes.library::retryCacheLoad)) return
+    // A restored or delayed route may be composed before its scene arrives.
+    // Recheck access when the catalogue changes, before composing the page.
+    val catalog by scenes.catalog.collectAsState()
     when (route) {
         SceneRoute.All -> SceneListScreen(
             scenes = scenes,
@@ -69,12 +77,12 @@ fun SceneHost(route: SceneRoute, shell: ShellContext) {
             language = shell.uiLanguage,
             isMember = shell.sceneMember,
             onBack = page::pop,
-            onOpen = { shell.openScene(it) { route -> page.push(route) } },
+            onOpen = { shell.openScene(it, scenes) { route -> page.push(route) } },
         )
 
-        is SceneRoute.Detail -> if (shell.sceneLocked(SceneId(route.sceneId))) {
+        is SceneRoute.Detail -> if (shell.sceneLocked(SceneId(route.sceneId), catalog)) {
             ToMembership(route, shell)
-        } else if (shell.sceneMember || shell.sceneIsFree(SceneId(route.sceneId))) SceneDetailScreen(
+        } else if (shell.sceneMember || shell.sceneIsFree(SceneId(route.sceneId), catalog)) SceneDetailScreen(
             scenes = scenes,
             sceneId = SceneId(route.sceneId),
             language = shell.uiLanguage,
@@ -93,9 +101,9 @@ fun SceneHost(route: SceneRoute, shell: ShellContext) {
             },
         )
 
-        is SceneRoute.Practice -> if (shell.sceneLocked(SceneId(route.sceneId))) {
+        is SceneRoute.Practice -> if (shell.sceneLocked(SceneId(route.sceneId), catalog)) {
             ToMembership(route, shell)
-        } else if (shell.sceneMember || shell.sceneIsFree(SceneId(route.sceneId))) ScenePracticeScreen(
+        } else if (shell.sceneMember || shell.sceneIsFree(SceneId(route.sceneId), catalog)) ScenePracticeScreen(
             scenes = scenes,
             sceneId = SceneId(route.sceneId),
             routeId = route.routeId,
@@ -179,7 +187,7 @@ fun sceneTodayCard(shell: ShellContext): (@Composable (Modifier) -> Unit)? =
                 language = shell.uiLanguage,
                 isMember = shell.sceneMember,
                 onOpenList = { shell.push(SceneRoute.All) },
-                onOpen = { shell.openScene(it, shell::push) },
+                onOpen = { shell.openScene(it, push = shell::push) },
                 modifier = modifier,
                 online = shell.isOnline(),
             )
@@ -196,7 +204,7 @@ fun themeScenes(shell: ShellContext, categoryId: String, from: AppRoute): (@Comp
             val words = shell.learning.catalog.words
             val topicOf = remember(words) { words.mapNotNull { w -> w.category?.let { w.id to it } }.toMap() }
             TopicSceneEntries(shell.app.scenes, shell.direction.destination, categoryId, topicOf, shell.uiLanguage) {
-                shell.openScene(it, shell.from(from)::push)
+                shell.openScene(it, push = shell.from(from)::push)
             }
         }
     }
@@ -207,7 +215,7 @@ fun WordScenes(shell: ShellContext, wordId: String, fromScene: String?, from: Ap
     if (!shell.hasScenes()) return
     Box(modifier) {
         WordSceneSection(shell.app.scenes, shell.direction.destination, wordId, fromScene?.let(::SceneId), shell.uiLanguage, shell.sceneMember, shell.ownerId) {
-            shell.openScene(it, shell.from(from)::push)
+            shell.openScene(it, push = shell.from(from)::push)
         }
     }
 }
@@ -221,14 +229,14 @@ internal val ShellContext.sceneMember: Boolean get() = tier != MembershipTier.Fr
  * once the plan is known: before then a member's restored page stays blank
  * rather than bouncing them to the paywall.
  */
-private fun ShellContext.sceneLocked(id: SceneId): Boolean =
-    entitlement != null && !sceneMember && !sceneIsFree(id)
+private fun ShellContext.sceneLocked(id: SceneId, catalog: SceneCatalog = app.scenes.catalog.value): Boolean =
+    entitlement != null && !sceneMember && !sceneIsFree(id, catalog)
 
-private fun ShellContext.sceneIsFree(id: SceneId): Boolean =
-    app.scenes.catalog.value.scene(id)?.canPractise(isMember = false) != false
+private fun ShellContext.sceneIsFree(id: SceneId, catalog: SceneCatalog = app.scenes.catalog.value): Boolean =
+    catalog.scene(id)?.canPractise(isMember = false) != false
 
-private fun ShellContext.openScene(id: SceneId, push: (AppRoute) -> Unit) =
-    if (sceneLocked(id)) openMembership() else push(SceneRoute.Detail(id.raw))
+private fun ShellContext.openScene(id: SceneId, scenes: Scenes = app.scenes, push: (AppRoute) -> Unit) =
+    if (sceneLocked(id, scenes.catalog.value)) openMembership() else push(SceneRoute.Detail(id.raw))
 
 /** A locked page reached anyway — a downgrade, a restored stack: 會員方案 takes its place. */
 @Composable

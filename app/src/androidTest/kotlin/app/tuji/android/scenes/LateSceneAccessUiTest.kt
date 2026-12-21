@@ -1,0 +1,146 @@
+package app.tuji.android.scenes
+
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.test.platform.app.InstrumentationRegistry
+import app.tuji.android.AccountRoute
+import app.tuji.android.AppRoute
+import app.tuji.android.LearningData
+import app.tuji.android.NavStack
+import app.tuji.android.R
+import app.tuji.android.SceneRoute
+import app.tuji.android.ShellContext
+import app.tuji.android.ShellModels
+import app.tuji.android.TujiApplication
+import app.tuji.android.account.AccountViewModel
+import app.tuji.android.account.ProgressStore
+import app.tuji.android.atlas.CardsSourceStore
+import app.tuji.android.atlas.CatalogStore
+import app.tuji.android.atlas.MasteryStore
+import app.tuji.android.atlas.SearchViewModel
+import app.tuji.android.community.CommunitySearchViewModel
+import app.tuji.android.community.CommunityViewModel
+import app.tuji.android.core.design.TujiTheme
+import app.tuji.android.core.model.Entitlement
+import app.tuji.android.core.model.Destination
+import app.tuji.android.core.model.LearningDirection
+import app.tuji.android.core.model.UiLanguage
+import app.tuji.android.core.model.UserSettings
+import app.tuji.android.core.scenes.LocalizedText
+import app.tuji.android.core.scenes.RemoteSceneIndex
+import app.tuji.android.core.scenes.SceneCacheState
+import app.tuji.android.core.scenes.SceneId
+import app.tuji.android.core.scenes.SceneNetwork
+import app.tuji.android.core.scenes.SceneRemote
+import app.tuji.android.core.scenes.SceneStore
+import app.tuji.android.core.study.CompletionReadout
+import app.tuji.android.core.study.TodayInputs
+import app.tuji.android.manage.AtlasManageViewModel
+import app.tuji.android.manage.MyCollectionsViewModel
+import app.tuji.android.today.TodayViewModel
+import java.io.File
+import java.util.UUID
+import org.junit.Rule
+import org.junit.Test
+
+class LateSceneAccessUiTest {
+    @get:Rule val rule = createComposeRule()
+
+    @Test fun latePaidSceneRedirectsFreeAccountBeforeDisplayingItsContents() =
+        checkLateScene("lifetime", Entitlement(), "membership")
+
+    @Test fun lateFreeSceneRemainsVisibleToFreeAccount() =
+        checkLateScene("free", Entitlement(), "scene")
+
+    @Test fun latePaidSceneRemainsVisibleToMember() =
+        checkLateScene("lifetime", Entitlement(plan = "pro"), "scene")
+
+    @Test fun latePaidSceneWaitsWhileEntitlementIsUnknown() =
+        checkLateScene("lifetime", null, "waiting")
+
+    private fun checkLateScene(access: String, entitlement: Entitlement?, outcome: String) {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val app = context.applicationContext as TujiApplication
+        val id = SceneId("late-paid-fixture")
+        val text = """{"schemaVersion":4,"id":"late-paid-fixture","revision":1,"destination":"japan",
+          "audience":{"primary":"travel"},"access":"$access",
+          "title":{"zh-Hant":"PAID CONTENT","zh-Hans":"PAID CONTENT","en":"PAID CONTENT"},
+          "summary":{"zh-Hant":"Summary","zh-Hans":"Summary","en":"Summary"},"questions":[{
+          "id":"late-paid-fixture.q1","kind":"screen","goal":{"zh-Hant":"Goal","zh-Hans":"Goal","en":"Goal"},
+          "phrasings":[{"id":"late-paid-fixture.q1.p1","role":"first","speaker":"screen","speed":"normal","ambience":false,
+            "screen":{"heading":"Screen","buttons":[],"interaction":"read-only","choiceOrder":["a","b"]}}],
+          "choices":[{"id":"a","text":{"zh-Hant":"A","zh-Hans":"A","en":"A"},"correct":true},
+            {"id":"b","text":{"zh-Hant":"B","zh-Hans":"B","en":"B"},"correct":false}],
+          "response":{"text":"OK"},"explanation":{"zh-Hant":"E","zh-Hans":"E","en":"E"},"wordIds":[]}]}"""
+        val bytes = """{"packageVersion":1,"scene":$text,"media":[]}""".toByteArray()
+        val file = SceneStore.sha256(bytes) + ".json"
+        val folder = File(context.cacheDir, "late-paid-${UUID.randomUUID()}")
+        val scenes = Scenes(context, lazy { error("silent fixture must not play audio") }, object : SceneRemote {
+            override suspend fun index() = RemoteSceneIndex(
+                channel = "published", catalogRevision = 1, filesBase = "fixture:",
+                groups = listOf(RemoteSceneIndex.Group("fixture", LocalizedText("Fixture", "Fixture", "Fixture"), listOf(id))),
+                scenes = listOf(RemoteSceneIndex.Entry(id, 1, 4, "japan", file)),
+            )
+            override suspend fun file(name: String, base: String, anyNetwork: Boolean): ByteArray {
+                check(name == file)
+                return bytes
+            }
+        }, object : SceneNetwork { override val online = true; override val allowsAutoDownload = true }, folder)
+        try {
+            rule.setContent {
+                var nav by remember { mutableStateOf(NavStack(listOf(AppRoute.Today, SceneRoute.Detail(id.raw)))) }
+                val direction = LearningDirection.ZH_JA
+                val account = remember { AccountViewModel(app.atlas, app.atlas) }
+                val community = remember { CommunityViewModel(app.atlas, app.atlas, app.atlas, app.atlas, direction) }
+                val models = ShellModels(
+                    account = account, accountState = AccountViewModel.State(entitlement = entitlement),
+                    today = remember { TodayViewModel(app.study, direction) }, community = community,
+                    communitySearch = remember { CommunitySearchViewModel(app.atlas, direction, { community.blockList }) },
+                    search = remember { SearchViewModel(app.catalogReading, { emptyList() }, "en", direction) },
+                    manage = remember { AtlasManageViewModel(app.atlas, direction.targetLanguage) },
+                    myCollections = remember { MyCollectionsViewModel(app.atlas, direction.targetLanguage) },
+                )
+                val learning = LearningData(CatalogStore.Contents(), MasteryStore.Scores(), CardsSourceStore.Personal(),
+                    ProgressStore.Snapshot(), emptyList(), emptyList(),
+                    CompletionReadout(CompletionReadout.Inputs(false, emptyList(), 0, 0, 0, 0)), TodayInputs())
+                val shell = ShellContext(app, { nav }, { nav = it }, UserSettings(learningDirection = "zh-ja"),
+                    UiLanguage.En, null, entitlement, learning, models, rememberCoroutineScope())
+                TujiTheme {
+                    when (val route = nav.current) {
+                        is SceneRoute -> SceneHost(route, shell, scenes)
+                        AccountRoute.Membership -> Text("MEMBERSHIP")
+                        else -> Text("OTHER")
+                    }
+                }
+            }
+            rule.waitUntil(5_000) { scenes.library.cacheState.value == SceneCacheState.Ready }
+            rule.onNodeWithText(context.getString(R.string.scene_not_found)).assertIsDisplayed()
+            rule.runOnIdle { scenes.library.refresh(Destination.JAPAN, isMember = true) }
+            rule.waitUntil(15_000) { scenes.catalog.value.scene(id)?.media?.isReady == true }
+            when (outcome) {
+                "membership" -> {
+                    rule.onNodeWithText("PAID CONTENT").assertDoesNotExist()
+                    rule.onNodeWithText("MEMBERSHIP").assertIsDisplayed()
+                }
+                "scene" -> {
+                    rule.onNodeWithText("PAID CONTENT").assertIsDisplayed()
+                    rule.onNodeWithText("MEMBERSHIP").assertDoesNotExist()
+                }
+                "waiting" -> {
+                    rule.onNodeWithText("PAID CONTENT").assertDoesNotExist()
+                    rule.onNodeWithText("MEMBERSHIP").assertDoesNotExist()
+                }
+                else -> error("unknown outcome")
+            }
+        } finally {
+            folder.deleteRecursively()
+        }
+    }
+}
