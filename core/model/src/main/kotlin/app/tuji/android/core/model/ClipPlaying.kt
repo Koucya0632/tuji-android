@@ -7,6 +7,9 @@ enum class ClipPlayback {
 
     /** Nothing came out, or it stopped early. Recorded as `audioFailed`. */
     Failed,
+
+    /** A newer request or lifecycle stop replaced this one. Do not start a fallback. */
+    Interrupted,
 }
 
 /**
@@ -33,6 +36,8 @@ enum class ClipPlayback {
  * real clip is simply not asked as 聽句. That is what [canPlay] is for.
  */
 interface ClipPlaying {
+    /** A lifecycle-local handle; stop must not affect another handle's playback. */
+    fun owned(): ClipPlaying = this
 
     /**
      * Whether this clip plays *right now* — already on disk, or a live
@@ -48,6 +53,11 @@ interface ClipPlaying {
      * @param rate a multiplier on normal speed — 慢讀 passes 0.8.
      */
     suspend fun play(url: String?, rate: Float = 1f): ClipPlayback
+
+    /** A failed recording can be followed by speech, but never after a newer audio request. */
+    suspend fun playOrFallback(url: String?, rate: Float = 1f, fallback: suspend () -> Unit) {
+        if (url.isNullOrBlank() || play(url, rate) == ClipPlayback.Failed) fallback()
+    }
 
     /**
      * Cut playback off. Leaving 複習 mid-sentence must not narrate the screen

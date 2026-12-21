@@ -113,11 +113,8 @@ import kotlinx.coroutines.launch
 fun SceneWalkScreen(
     model: SceneWalkModel,
     voice: MoiraVoice,
-    catalog: SceneCatalog,
     uiLanguage: UiLanguage,
     onClose: () -> Unit,
-    /** A saved walk's 場面 is not on the phone yet: ask for it. */
-    onSceneMissing: (SceneId) -> Unit = {},
 ) {
     val ui by model.ui.collectAsStateWithLifecycle()
     val talking by voice.talking.collectAsStateWithLifecycle()
@@ -137,11 +134,7 @@ fun SceneWalkScreen(
     val shadowing by recorder.state.collectAsStateWithLifecycle()
 
     val state = ui.state
-    val sceneId = SceneWalkLook.sceneId(model.open, state?.walk?.sceneId)
-    // Looked up again only when it arrives: a walk keeps the version it began with.
-    val sceneHere = sceneId?.let { catalog.scene(it)?.media?.isReady } == true
-    val scene = remember(sceneId, sceneHere) { SceneWalkLook.scene(model.open, state?.walk?.sceneId, catalog) }
-    LaunchedEffect(sceneId, sceneHere) { if (sceneId != null && !sceneHere) onSceneMissing(sceneId) }
+    val scene = ui.scene
     val language = scene?.destination?.language ?: TargetLanguage.JA
     val latest = ui.latestTurn
     // 跟讀 keys its result by line; Moira's newest is its place in the walk.
@@ -390,7 +383,7 @@ internal object SceneWalkLook {
     /** The 場面 the walk happens in, once all of it is on the phone. Until then the walk is drawn without it. */
     fun scene(open: SceneWalkOpen, walkSceneId: String?, catalog: SceneCatalog): PracticeScene? {
         val id = sceneId(open, walkSceneId) ?: return null
-        return catalog.scene(id)?.takeIf { it.media.isReady }
+        return catalog.scene(id)?.takeIf { SceneWalkSceneResolver.accepts(it, id) }
     }
 
     /**

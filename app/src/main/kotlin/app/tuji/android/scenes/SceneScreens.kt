@@ -190,6 +190,7 @@ fun SceneDetailScreen(
     /** 走一遍's row under the start button, or nothing; the host decides whether it is there. */
     walkRow: @Composable (PracticeScene, Modifier) -> Unit = { _, _ -> },
     online: Boolean = true,
+    ownerId: String? = null,
 ) {
     val catalog by scenes.catalog.collectAsState()
     val downloads by scenes.downloads.collectAsState()
@@ -201,7 +202,9 @@ fun SceneDetailScreen(
     val here = call == SceneDownloadLook.Call.Practise
     val book by scenes.progress.book.collectAsState()
     var glossed by remember { mutableStateOf<GlossToken?>(null) }
-    DisposableEffect(Unit) { onDispose { scenes.stop() } }
+    val ownerVersion by scenes.progress.ownerVersion.collectAsState()
+    val audio = remember(sceneId, ownerId, ownerVersion) { scenes.audio(ownerId) }
+    DisposableEffect(audio) { onDispose { audio.close() } }
     val status = ScenePractice.status(scene, book, LocalDay.today())
     Column(Modifier.fillMaxSize().background(TujiColor.Paper)) {
         TujiNavBar(onLeading = onBack, leadingLabel = stringResource(R.string.scene_back))
@@ -266,8 +269,13 @@ fun SceneDetailScreen(
             }
             SceneRule()
             scene.questions.forEachIndexed { index, question ->
-                LookRow(scenes, scene, question, index + 1, language, relatedWords(question.wordIds), onOpenWord, playable = here) { glossed = it }
-                SceneRule()
+                // The look-ahead row also exposes meaning, response and glosses.
+                val hasContextScreen = question.hasContextScreen
+                if (question.showInLookAhead || hasContextScreen) {
+                    val related = if (hasContextScreen) emptyList() else relatedWords(question.publicWordIds)
+                    LookRow(audio, scene, question, index + 1, language, related, onOpenWord, playable = here) { glossed = it }
+                    SceneRule()
+                }
             }
         }
     }
@@ -298,8 +306,8 @@ private fun StartCall(title: String, trailing: String?, enabled: Boolean = true,
 }
 
 @Composable
-private fun LookRow(
-    scenes: Scenes,
+internal fun LookRow(
+    audio: Scenes.Audio,
     scene: PracticeScene,
     question: SceneQuestion,
     number: Int,
@@ -310,6 +318,15 @@ private fun LookRow(
     playable: Boolean,
     onPick: (GlossToken) -> Unit,
 ) {
+    // Progress currently has no version-bound proof of a correct answer. The detail page is
+    // a pre-practice entry, so never expose this question's line, answer, response or illustration.
+    if (question.hasContextScreen) {
+        Row(Modifier.padding(start = TujiSpace.S4, end = 12.dp, top = 18.dp, bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("$number", style = TujiType.label, color = TujiColor.Ink3, modifier = Modifier.width(16.dp))
+            Text(stringResource(R.string.scene_context_hidden), style = TujiType.bodySmStrong, color = TujiColor.Ink2)
+        }
+        return
+    }
     Row(Modifier.padding(start = TujiSpace.S4, end = 12.dp, top = 18.dp, bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("$number", style = TujiType.label, color = TujiColor.Ink3, modifier = Modifier.width(16.dp).padding(top = 2.dp))
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -321,16 +338,21 @@ private fun LookRow(
             if (line != null) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TujiSpace.S2)) {
                     Box(Modifier.weight(1f)) { GlossedLine(line.text, scene.gloss(line.text), TujiType.h3, onPick) }
-                    if (playable) ScenePlayButton(stringResource(R.string.scene_play), { scenes.play(line, scene) })
+                    if (playable) ScenePlayButton(stringResource(R.string.scene_play), { audio.play(line, scene) })
                 }
-            } else {
-                question.firstPhrasing?.screen?.let { ScreenMockView(it, emptySet(), question.correctChoice?.id, null) }
+            }
+            question.firstPhrasing?.screen?.let { screen ->
+                if (screen.interaction == app.tuji.android.core.scenes.ScreenMock.Interaction.ContextOnly) {
+                    ContextScreenView(screen, question.correctChoice?.id)
+                } else if (line == null) {
+                    ScreenMockView(screen, emptySet(), question.correctChoice?.id, null)
+                }
             }
             Row(Modifier.defaultMinSize(minHeight = 44.dp).padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TujiSpace.S2)) {
-                Text(stringResource(R.string.scene_response), style = TujiType.label, color = TujiColor.Ink3, modifier = Modifier.width(28.dp))
-                Box(Modifier.weight(1f)) { GlossedLine(question.response.text, scene.gloss(question.response.text), TujiType.bodyStrong, onPick) }
+                Text(stringResource(if (question.response.action == null) R.string.scene_response else R.string.scene_action), style = TujiType.label, color = TujiColor.Ink3, modifier = Modifier.padding(end = 8.dp))
+                Box(Modifier.weight(1f)) { if (question.response.action != null) Text(requireNotNull(question.response.action).resolved(language), style = TujiType.bodyStrong) else GlossedLine(question.response.text, scene.gloss(question.response.text), TujiType.bodyStrong, onPick) }
                 if (playable && question.response.clip != null) {
-                    ScenePlayButton(stringResource(R.string.scene_play_response), { scenes.play(question.response, scene) }, filled = false)
+                    ScenePlayButton(stringResource(R.string.scene_play_response), { audio.play(question.response, scene) }, filled = false)
                 }
             }
             if (question.kind == SceneQuestion.Kind.Screen) {

@@ -9,14 +9,29 @@ package app.tuji.android.core.scenes
 class SceneSessions(private val progress: SceneProgressStore) {
     private var active: Pair<String, ScenePracticeSession>? = null
 
+    @Synchronized
     fun session(scene: PracticeScene, routeId: String?): ScenePracticeSession {
         val key = scene.id.raw + "|" + routeId
         active?.let { (k, s) -> if (k == key && s.phase.value !is ScenePracticeSession.Phase.Finished) return s }
+        active?.second?.invalidate()
         return ScenePracticeSession(scene, progress, scene.stage?.route(routeId)).also { active = key to it }
     }
 
-    /** Leaving the practice screen on purpose (✕ or 完成) ends the pass. */
-    fun end() {
+    /** Account changes invalidate the pass before progress changes owner. */
+    @Synchronized
+    fun switchOwner(owner: String?) {
+        if (progress.accountId == owner) return
+        active?.second?.invalidate()
         active = null
+        if (owner == null) progress.reset() else progress.use(owner)
+    }
+
+    /** An old screen may only close its own pass. */
+    @Synchronized
+    fun end(expected: ScenePracticeSession): Boolean {
+        if (active?.second !== expected) return false
+        expected.invalidate()
+        active = null
+        return true
     }
 }

@@ -33,6 +33,7 @@ fun SentenceSpeakerButton(
     modifier: Modifier = Modifier,
 ) {
     if (speech == null || !speech.canSpeak(language, accent)) return
+    val voice = remember(speech) { speech.owned() }
     val scope = rememberCoroutineScope()
     var speaking by remember(sentence) { mutableStateOf(false) }
     TujiIconButton(
@@ -41,7 +42,7 @@ fun SentenceSpeakerButton(
             if (!speaking) {
                 speaking = true
                 scope.launch {
-                    try { speech.speak(sentence, language, accent) } finally { speaking = false }
+                    try { voice.speak(sentence, language, accent) } finally { speaking = false }
                 }
             }
         },

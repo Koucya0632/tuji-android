@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -57,6 +59,19 @@ fun SceneTodayCard(
     val catalog by scenes.catalog.collectAsState()
     // Offline, only a 場面 that is on the phone: the card never leads to 沒有網路.
     val pick = SceneCards.pick(catalog.scenesIn(destination).scenes, book, LocalDay.today()) { SceneCards.canOpen(it, isMember, online) } ?: return
+    SceneTodayCardContent(pick, book, language, onOpenList, onOpen, modifier)
+}
+
+/** The actual card body; selection stays in SceneTodayCard. */
+@Composable
+internal fun SceneTodayCardContent(
+    pick: SceneCardPick,
+    book: app.tuji.android.core.scenes.SceneProgressBook,
+    language: UiLanguage,
+    onOpenList: () -> Unit,
+    onOpen: (SceneId) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(modifier.height(198.dp).background(TujiColor.Paper).border(1.dp, TujiColor.Rule)) {
         Row(Modifier.fillMaxWidth().padding(start = TujiSpace.S3), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.scene_practice), style = TujiType.label, color = TujiColor.Ink2, modifier = Modifier.weight(1f))
@@ -67,7 +82,7 @@ fun SceneTodayCard(
         Column(
             Modifier.weight(1f).fillMaxWidth().tujiClickable { onOpen(pick.scene.id) }.padding(start = TujiSpace.S3, end = TujiSpace.S3, top = 2.dp, bottom = 14.dp),
         ) {
-            pick.scene.questions.firstOrNull()?.lookLine?.let {
+            pick.scene.questions.firstOrNull()?.takeIf { !it.hasProtectedPreview }?.lookLine?.let {
                 OneLine("「${it.text}」", TujiType.h3.copy(fontSize = 20.sp), TujiColor.Ink)
             }
             OneLine(pick.scene.title.resolved(language), TujiType.bodySmStrong, TujiColor.Ink2, Modifier.padding(top = 2.dp))
@@ -108,10 +123,13 @@ fun SceneTodayCard(
  * and a way into its scene. A page opened from one scene leaves that scene out.
  */
 @Composable
-fun WordSceneSection(scenes: Scenes, destination: Destination, wordId: String, excluding: SceneId?, language: UiLanguage, isMember: Boolean, onOpen: (SceneId) -> Unit) {
+fun WordSceneSection(scenes: Scenes, destination: Destination, wordId: String, excluding: SceneId?, language: UiLanguage, isMember: Boolean, ownerId: String? = null, onOpen: (SceneId) -> Unit) {
     val catalog by scenes.catalog.collectAsState()
     val mentions = SceneLinks.mentions(wordId, catalog.scenesIn(destination), excluding)
     if (mentions.isEmpty()) return
+    val ownerVersion by scenes.progress.ownerVersion.collectAsState()
+    val audio = remember(scenes, wordId, ownerId, ownerVersion) { scenes.audio(ownerId) }
+    DisposableEffect(audio) { onDispose { audio.close() } }
     Column(verticalArrangement = Arrangement.spacedBy(TujiSpace.S3)) {
         Text(stringResource(R.string.scene_word_section), style = TujiType.label.copy(letterSpacing = 2.sp), color = TujiColor.Ink3, modifier = Modifier.padding(top = TujiSpace.S4))
         mentions.forEach { mention ->
@@ -127,7 +145,7 @@ fun WordSceneSection(scenes: Scenes, destination: Destination, wordId: String, e
                         }
                         // Not on the phone yet: the line, without a button that would read it out in a machine voice.
                         if (mention.scene.media.isReady) {
-                            question.lookLine?.let { line -> ScenePlayButton(stringResource(R.string.scene_play), { scenes.play(line, mention.scene) }) }
+                            question.lookLine?.let { line -> ScenePlayButton(stringResource(R.string.scene_play), { audio.play(line, mention.scene) }) }
                         }
                     }
                     SceneRule()

@@ -91,6 +91,8 @@ data class SceneProgressBook(
      * A file from before this has none.
      */
     val finishedScenes: Set<SceneId> = emptySet(),
+    /** Questions explicitly skipped and still owed, without revoking prior progress. */
+    val skippedQuestions: Map<SceneId, Set<SceneQuestionId>> = emptyMap(),
 ) {
     fun progress(id: SceneQuestionId): QuestionProgress = questions[id] ?: QuestionProgress()
 }
@@ -206,12 +208,13 @@ object ScenePractice {
             val mode = mode(progress, today)
             phrasing(question, progress, mode)?.let { PracticeStep(index, mode, it) }
         }
-        val owed = all.filter { it.mode != PracticeMode.Rehearsal }
+        val skipped = book.skippedQuestions[scene.id].orEmpty()
+        val owed = all.filter { it.mode != PracticeMode.Rehearsal || scene.questions[it.questionIndex].id in skipped }
         val steps = owed.ifEmpty { all }
         // A 問句 the scene no longer has starts from the first one owed.
         val cursor = book.cursors[scene.id]?.let { id -> scene.questions.indexOfFirst { it.id == id }.takeIf { it >= 0 } }
         val start = when {
-            cursor == null -> 0
+            cursor == null -> steps.indexOfFirst { scene.questions[it.questionIndex].id in skipped }.takeIf { it >= 0 } ?: 0
             route == null -> steps.indexOfFirst { it.questionIndex >= cursor }.takeIf { it >= 0 } ?: 0
             else -> steps.indexOfFirst { it.questionIndex == cursor }.takeIf { it >= 0 } ?: 0
         }
@@ -240,11 +243,16 @@ object ScenePractice {
     }
 
     fun status(scene: PracticeScene, book: SceneProgressBook, today: LocalDay): SceneStatus {
-        val stages = scene.counted(book).map { book.progress(it.id).stage }
+        val counted = scene.counted(book)
+        val stages = counted.map { book.progress(it.id).stage }
         val fresh = stages.count { it == QuestionStage.New }
+        val skipped = book.skippedQuestions[scene.id].orEmpty()
+        val pending = counted.count { it.id in skipped }
+        val unfinished = counted.count { it.id in skipped || book.progress(it.id).stage == QuestionStage.New }
         val dues = stages.filterIsInstance<QuestionStage.AwaitingReview>().map { it.due }
         val dueNow = dues.count { it <= today }
         return when {
+            pending > 0 -> SceneStatus.InProgress(stages.size - unfinished, stages.size)
             fresh == stages.size -> SceneStatus.NotStarted
             dueNow > 0 -> SceneStatus.ReviewDue(dueNow)
             fresh > 0 -> SceneStatus.InProgress(stages.size - fresh, stages.size)
@@ -259,6 +267,8 @@ object ScenePractice {
      */
     fun suggestedRoute(scene: PracticeScene, book: SceneProgressBook, today: LocalDay): StageRoute? {
         val stage = scene.stage ?: return null
+        val skipped = book.skippedQuestions[scene.id].orEmpty()
+        stage.routes.firstOrNull { route -> route.questions.any { it in skipped } }?.let { return it }
         val due = stage.routes.firstOrNull { route ->
             route.questions.any { mode(book.progress(it), today) == PracticeMode.Review }
         }
@@ -273,7 +283,7 @@ object ScenePractice {
 fun PracticeScene.counted(book: SceneProgressBook): List<SceneQuestion> {
     val route = stage?.defaultRoute ?: return questions
     val core = route.questions.toSet()
-    return questions.filter { it.id in core || book.progress(it.id).stage != QuestionStage.New }
+    return questions.filter { it.id in core || book.progress(it.id).stage != QuestionStage.New || it.id in book.skippedQuestions[id].orEmpty() }
 }
 
 /** One flag per counted question: practised at least once. */

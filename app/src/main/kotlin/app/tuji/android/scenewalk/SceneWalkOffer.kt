@@ -43,11 +43,18 @@ object SceneWalkOffer {
      * bundle's speakers are the clerk and counter staff, so the other partners
      * the server knows (customer, manager) cannot come from here.
      */
-    fun partner(scene: PracticeScene): WalkPartner {
+    private fun hasUnsupportedSpeaker(scene: PracticeScene): Boolean = scene.questions.any { question ->
+        question.phrasings.any { it.speaker == Phrasing.Speaker.Lifeguard || it.speaker == Phrasing.Speaker.Customer || it.speaker == Phrasing.Speaker.Manager || it.speaker == Phrasing.Speaker.Supervisor || it.speaker == Phrasing.Speaker.Guest || it.speaker == Phrasing.Speaker.Tutor || it.speaker == Phrasing.Speaker.HeadTenant || it.speaker == Phrasing.Speaker.Coworker || it.speaker == Phrasing.Speaker.StationStaff || it.speaker == Phrasing.Speaker.Driver || it.speaker == Phrasing.Speaker.Announcement || it.speaker == Phrasing.Speaker.Teacher || it.speaker == Phrasing.Speaker.SeniorColleague }
+    }
+
+    fun partner(scene: PracticeScene): WalkPartner? {
+        if (hasUnsupportedSpeaker(scene)) return null
         for (question in scene.questions) {
             for (phrasing in question.phrasings) {
+                // The server sync includes only phrasings with text.
+                if (phrasing.spoken == null) continue
                 when (phrasing.speaker) {
-                    Phrasing.Speaker.Screen, Phrasing.Speaker.Register -> continue
+                    Phrasing.Speaker.Screen, Phrasing.Speaker.Register, Phrasing.Speaker.Lifeguard, Phrasing.Speaker.Customer, Phrasing.Speaker.Manager, Phrasing.Speaker.Supervisor, Phrasing.Speaker.Guest, Phrasing.Speaker.Tutor, Phrasing.Speaker.HeadTenant, Phrasing.Speaker.Coworker, Phrasing.Speaker.StationStaff, Phrasing.Speaker.Driver, Phrasing.Speaker.Announcement, Phrasing.Speaker.Teacher, Phrasing.Speaker.SeniorColleague -> continue
                     Phrasing.Speaker.Staff -> return WalkPartner.Staff
                     Phrasing.Speaker.Clerk -> return WalkPartner.Clerk
                 }
@@ -70,6 +77,7 @@ object SceneWalkOffer {
         finished: Set<SceneId>,
     ): Boolean {
         if (entry == null || !entry.current || !coversAReply(entry.offer)) return false
+        if (hasUnsupportedSpeaker(scene)) return false
         // Japanese 場面 only for now, and only one that is all on the phone.
         if (scene.destination != Destination.JAPAN || !scene.media.isReady) return false
         if (scene.access == SceneAccess.Lifetime && !hasLifetime) return false
@@ -131,7 +139,7 @@ fun SceneWalkRow(
     onEvent: (type: String) -> Unit = {},
 ) {
     val done = page == SceneWalkEntry.Done
-    val partner = partnerName(SceneWalkOffer.partner(scene))
+    val partner = partnerName(SceneWalkOffer.partner(scene) ?: return)
     val line = stringResource(R.string.scene_walk_line, partner)
     val price = stringResource(R.string.scene_walk_price, offer.minPoints, offer.maxPoints)
     LaunchedEffect(scene.id, page) { onEvent(if (done) "scene_walk_done_shown" else "scene_walk_detail_shown") }

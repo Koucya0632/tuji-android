@@ -79,6 +79,15 @@ class SceneWalkOfferTest {
         finished: Set<SceneId> = emptySet(),
     ) = SceneWalkOffer.canOffer(entry, scene, lifetime, page, finished)
 
+    @Test fun `protected words do not disable an otherwise supported walk partner`() {
+        val protected = konbini.copy(schemaVersion = 4, questions = konbini.questions.map {
+            it.copy(wordIds = listOf("secret"), wordReveal = SceneQuestion.WordReveal.AfterResolution)
+        })
+        assertEquals(SceneWalkOffer.partner(konbini), SceneWalkOffer.partner(protected))
+        assertEquals(WalkPartner.Clerk, SceneWalkOffer.partner(protected))
+        // Shelf remains closed to schema 4; this comparison does not open it.
+    }
+
     @Test fun `hidden without a current offer`() {
         assertFalse(can(null, lifetime = true))
         assertFalse(can(entry(available = 500, current = false), lifetime = true))
@@ -113,6 +122,135 @@ class SceneWalkOfferTest {
         assertFalse(can(e, konbini.copy(media = missing)))
     }
 
+    @Test fun `lifeguard cannot be offered as a walk partner`() {
+        val question = konbini.questions.single()
+        val lifeguard = question.copy(phrasings = question.phrasings.map { it.copy(speaker = Phrasing.Speaker.Lifeguard) })
+        val future = konbini.copy(schemaVersion = 4, questions = listOf(lifeguard))
+        assertFalse(can(entry(available = 50), future))
+        assertEquals(null, SceneWalkOffer.partner(future))
+    }
+
+    @Test fun `customer cannot be offered or mapped as a walk partner`() {
+        val question = konbini.questions.single()
+        val customer = question.copy(phrasings = question.phrasings.map { it.copy(speaker = Phrasing.Speaker.Customer) })
+        val future = konbini.copy(schemaVersion = 4, questions = listOf(customer))
+        assertFalse(can(entry(available = 50), future))
+        assertEquals(null, SceneWalkOffer.partner(future))
+        val mixed = konbini.copy(schemaVersion = 4, questions = listOf(question, customer))
+        assertFalse(can(entry(available = 50), mixed))
+        assertEquals(null, SceneWalkOffer.partner(mixed))
+    }
+
+    @Test fun `manager in any phrasing cannot be offered or mapped as a walk partner`() {
+        val question = konbini.questions.single()
+        val manager = question.copy(phrasings = question.phrasings.map { it.copy(speaker = Phrasing.Speaker.Manager) })
+        for (questions in listOf(listOf(manager), listOf(question, manager), listOf(manager, question))) {
+            val future = konbini.copy(schemaVersion = 4, questions = questions)
+            assertFalse(can(entry(available = 50), future))
+            assertEquals(null, SceneWalkOffer.partner(future))
+        }
+    }
+
+    @Test fun `supervisor in any phrasing cannot be offered or mapped as a walk partner`() {
+        val question = konbini.questions.single()
+        val supervisor = question.copy(id = SceneQuestionId("konbini.other"), phrasings = question.phrasings.mapIndexed { i, p ->
+            p.copy(id = PhrasingId("konbini.other.p$i"), speaker = Phrasing.Speaker.Supervisor)
+        })
+        for (questions in listOf(listOf(supervisor), listOf(question, supervisor), listOf(supervisor, question))) {
+            val future = konbini.copy(schemaVersion = 4, questions = questions)
+            assertFalse(can(entry(available = 50), future))
+            assertEquals(null, SceneWalkOffer.partner(future))
+        }
+    }
+
+    @Test fun `guest in any phrasing cannot be offered or mapped as a walk partner`() {
+        val question = konbini.questions.single()
+        val guest = question.copy(id = SceneQuestionId("konbini.other"), phrasings = question.phrasings.mapIndexed { i, p ->
+            p.copy(id = PhrasingId("konbini.other.p$i"), speaker = Phrasing.Speaker.Guest)
+        })
+        for (questions in listOf(listOf(guest), listOf(question, guest), listOf(guest, question))) {
+            val future = konbini.copy(schemaVersion = 4, questions = questions)
+            assertFalse(can(entry(available = 50), future))
+            assertEquals(null, SceneWalkOffer.partner(future))
+        }
+    }
+
+    @Test fun `tutor in any phrasing cannot be offered or mapped as a walk partner`() {
+        val question = konbini.questions.single()
+        val tutor = question.copy(id = SceneQuestionId("konbini.other"), phrasings = question.phrasings.mapIndexed { i, p ->
+            p.copy(id = PhrasingId("konbini.other.p$i"), speaker = Phrasing.Speaker.Tutor)
+        })
+        for (questions in listOf(listOf(tutor), listOf(question, tutor), listOf(tutor, question))) {
+            val future = konbini.copy(schemaVersion = 4, questions = questions)
+            assertFalse(can(entry(available = 50), future))
+            assertEquals(null, SceneWalkOffer.partner(future))
+        }
+    }
+
+    @Test fun `headTenant in any phrasing cannot be offered or mapped as a walk partner`() {
+        val question = konbini.questions.single()
+        val headTenant = question.copy(id = SceneQuestionId("konbini.other"), phrasings = question.phrasings.mapIndexed { i, p ->
+            p.copy(id = PhrasingId("konbini.other.p$i"), speaker = Phrasing.Speaker.HeadTenant)
+        })
+        for (questions in listOf(listOf(headTenant), listOf(question, headTenant), listOf(headTenant, question))) {
+            val future = konbini.copy(schemaVersion = 4, questions = questions)
+            assertFalse(can(entry(available = 50), future))
+            assertEquals(null, SceneWalkOffer.partner(future))
+        }
+    }
+
+    @Test fun `coworker in any phrasing cannot be offered or mapped as a walk partner`() {
+        val question = konbini.questions.single()
+        val coworker = question.copy(id = SceneQuestionId("konbini.other"), phrasings = question.phrasings.mapIndexed { i, p ->
+            p.copy(id = PhrasingId("konbini.other.p$i"), speaker = Phrasing.Speaker.Coworker)
+        })
+        for (questions in listOf(listOf(coworker), listOf(question, coworker), listOf(coworker, question))) {
+            val future = konbini.copy(schemaVersion = 4, questions = questions)
+            assertFalse(can(entry(available = 50), future))
+            assertEquals(null, SceneWalkOffer.partner(future))
+        }
+    }
+
+    @Test fun `stationStaff in any phrasing cannot be offered or mapped as a walk partner`() {
+        val question = konbini.questions.single()
+        val stationStaff = question.copy(id = SceneQuestionId("konbini.other"), phrasings = question.phrasings.mapIndexed { i, p ->
+            p.copy(id = PhrasingId("konbini.other.p$i"), speaker = Phrasing.Speaker.StationStaff)
+        })
+        for (questions in listOf(listOf(stationStaff), listOf(question, stationStaff), listOf(stationStaff, question))) {
+            val future = konbini.copy(schemaVersion = 4, questions = questions)
+            assertFalse(can(entry(available = 50), future))
+            assertEquals(null, SceneWalkOffer.partner(future))
+        }
+    }
+
+    @Test fun `driver and announcement never offer or map even when mixed`() {
+        val question = konbini.questions.single()
+        for (speaker in listOf(Phrasing.Speaker.Driver, Phrasing.Speaker.Announcement)) {
+            val other = question.copy(id = SceneQuestionId("konbini.other"), phrasings = question.phrasings.mapIndexed { i, p ->
+                p.copy(id = PhrasingId("konbini.other.p$i"), speaker = speaker)
+            })
+            for (questions in listOf(listOf(other), listOf(question, other), listOf(other, question))) {
+                val future = konbini.copy(schemaVersion = 4, questions = questions)
+                assertFalse(can(entry(available = 50), future))
+                assertEquals(null, SceneWalkOffer.partner(future))
+            }
+        }
+    }
+
+    @Test fun `teacher and seniorColleague never offer or map even when mixed`() {
+        val question = konbini.questions.single()
+        for (speaker in listOf(Phrasing.Speaker.Teacher, Phrasing.Speaker.SeniorColleague)) {
+            val other = question.copy(id = SceneQuestionId("konbini.other"), phrasings = question.phrasings.mapIndexed { i, p ->
+                p.copy(id = PhrasingId("konbini.other.p$i"), speaker = speaker)
+            })
+            for (questions in listOf(listOf(other), listOf(question, other), listOf(other, question))) {
+                val future = konbini.copy(schemaVersion = 4, questions = questions)
+                assertFalse(can(entry(available = 50), future))
+                assertEquals(null, SceneWalkOffer.partner(future))
+            }
+        }
+    }
+
     @Test fun `only a lifetime purchase counts as lifetime`() {
         assertTrue(SceneWalkOffer.hasLifetime(MembershipTier.Lifetime))
         // A legacy Pro can practise the scene, but the server refuses its walk.
@@ -127,6 +265,14 @@ class SceneWalkOfferTest {
             speakers = listOf(Phrasing.Speaker.Screen, Phrasing.Speaker.Register, Phrasing.Speaker.Staff, Phrasing.Speaker.Clerk),
         )
         assertEquals(WalkPartner.Staff, SceneWalkOffer.partner(post))
+    }
+
+    @Test fun `silent phrasing is excluded from partner just like server sync`() {
+        val question = konbini.questions.single()
+        val first = question.phrasings.first().copy(speaker = Phrasing.Speaker.Staff, spoken = null)
+        val spoken = question.phrasings.last().copy(speaker = Phrasing.Speaker.Clerk)
+        val sample = konbini.copy(questions = listOf(question.copy(phrasings = listOf(first, spoken))))
+        assertEquals(WalkPartner.Clerk, SceneWalkOffer.partner(sample))
     }
 
     @Test fun `detail keeps the price on one line`() {

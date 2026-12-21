@@ -33,13 +33,13 @@ class PublicItemViewModel(
     private val slug: String,
     private val atlas: AtlasReading,
     private val saver: AtlasSaving,
-    private val audio: ClipPlaying,
+    audio: ClipPlaying,
     private val direction: LearningDirection,
     private val uiLang: String,
     /** The saved 發音口音, for [SpokenVoice]. */
     private val accent: String = "us",
     /** The system voice, for the many 物見 words that have no recording. */
-    private val speech: WordSpeaking? = null,
+    speech: WordSpeaking? = null,
     /**
      * A 加入學習 or 停止學習 landed. The card is added to or taken from the
      * reader's own 圖鑑 and study queue, which other tabs draw.
@@ -49,6 +49,8 @@ class PublicItemViewModel(
     /** 收藏 refused by plan (402) — 會員方案, not an error line. */
     private val onNeedsMembership: () -> Unit = {},
 ) : ViewModel() {
+    private val speech = speech?.owned()
+    private val audio = audio.owned()
 
     data class State(
         val item: AtlasPublicDetail? = null,

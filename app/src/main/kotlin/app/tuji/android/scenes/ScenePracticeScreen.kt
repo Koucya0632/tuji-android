@@ -33,6 +33,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.tuji.android.R
@@ -70,6 +74,7 @@ fun ScenePracticeScreen(
     scenes: Scenes,
     sceneId: SceneId,
     routeId: String?,
+    ownerId: String?,
     language: UiLanguage,
     isMember: Boolean,
     onClose: () -> Unit,
@@ -82,7 +87,8 @@ fun ScenePracticeScreen(
 ) {
     // The catalogue is read once, to start (or find) the pass; from then on the
     // pass's own 場面 is the one on screen, whatever arrives meanwhile.
-    val session = remember(sceneId, routeId) {
+    val session = remember(sceneId, routeId, ownerId) {
+        scenes.sessions.switchOwner(ownerId)
         scenes.catalog.value.scene(sceneId)?.takeIf { it.media.isReady }?.let { scenes.sessions.session(it, routeId) }
     }
     if (session == null) {
@@ -97,10 +103,10 @@ fun ScenePracticeScreen(
         val now = session.phase.value
         mutableStateOf(now is Phase.Practising && (now.step > 0 || now.question !is QuestionPhase.Presenting))
     }
-    DisposableEffect(Unit) { onDispose { scenes.stop() } }
+    val audio = remember(session) { scenes.audio(ownerId) }
+    DisposableEffect(audio) { onDispose { audio.close() } }
     val close = {
-        scenes.sessions.end()
-        onClose()
+        if (scenes.sessions.end(session)) onClose()
     }
     BackHandler(onBack = close)
 
@@ -109,8 +115,7 @@ fun ScenePracticeScreen(
             scenes, scene, now.summary, language, isMember,
             onLook = close,
             onDone = {
-                scenes.sessions.end()
-                onDone()
+                if (scenes.sessions.end(session)) onDone()
             },
             onUnlock = onUnlock,
             walkRow = walkRow,
@@ -120,13 +125,33 @@ fun ScenePracticeScreen(
             val question = scene.questions[step.questionIndex]
             Column(Modifier.fillMaxSize().background(TujiColor.Paper)) {
                 TopBar(session, now, close)
+                session.safetyAfterAttempt?.let { SafetyAfterAttemptBanner(it.resolved(language)) }
                 val stageStep = scene.stageStep(question.id)
                 val route = session.route
                 key(now.step) {
-                    StagedQuestion(scenes, session, scene, now.step, step, question, stageStep, now.question, route, entered, language, relatedWords(question.wordIds), onOpenWord) { entered = true }
+                    StagedQuestion(scenes, audio, session, scene, now.step, step, question, stageStep, now.question, route, entered, language, if (now.question is QuestionPhase.Revealed) relatedWords(question.wordIds.filter { session.canOpenRelatedWord(session.currentAttempt, it) }) else emptyList(), onOpenWord,
+                        playLine = { token, spoken, rate -> session.playbackLease(token)?.let { audio.play(spoken, scene, rate, it) } }) { entered = true }
                 }
             }
         }
+    }
+}
+
+/** Outside the answer scroll: appears immediately and stays reachable at large font sizes. */
+@Composable
+internal fun SafetyAfterAttemptBanner(text: String) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // A bounded scroll area keeps long localized guidance and the rest of the screen reachable.
+        val maxBannerHeight = minOf(160.dp, maxHeight * 0.35f)
+        Text(
+            text,
+            style = TujiType.bodySmStrong,
+            color = TujiColor.Ink,
+            modifier = Modifier.fillMaxWidth().heightIn(max = maxBannerHeight)
+                .background(TujiColor.Paper2).verticalScroll(rememberScrollState())
+                .semantics { liveRegion = LiveRegionMode.Polite }.testTag("scene-safety-guidance")
+                .padding(TujiSpace.S3),
+        )
     }
 }
 
@@ -155,8 +180,9 @@ private fun TopBar(session: ScenePracticeSession, phase: Phase.Practising, onClo
 }
 
 @Composable
-private fun StagedQuestion(
+internal fun StagedQuestion(
     scenes: Scenes,
+    audio: Scenes.Audio,
     session: ScenePracticeSession,
     scene: PracticeScene,
     stepIndex: Int,
@@ -169,6 +195,7 @@ private fun StagedQuestion(
     language: UiLanguage,
     related: List<SceneWord>,
     onOpenWord: (String) -> Unit,
+    playLine: (ScenePracticeSession.Attempt, SpokenLine, Float) -> Unit,
     onEnter: () -> Unit,
 ) {
     var line by remember { mutableStateOf<SpokenLine?>(null) }
@@ -176,15 +203,20 @@ private fun StagedQuestion(
     // From the session, so coming back from a word page still shows what the reply did.
     var chosen by remember { mutableStateOf(session.chosenReply(stepIndex)?.let { id -> stage?.replies?.firstOrNull { it.id == id } }) }
     var glossed by remember { mutableStateOf<GlossToken?>(null) }
-    var machine by remember { mutableStateOf<SceneMachine?>(stage?.machine?.makeMachine()) }
+    val attempt = remember(session, stepIndex) { session.currentAttempt }
+    var contextConfirmed by remember(attempt) {
+        mutableStateOf(session.isBeforeQuestionConfirmed(attempt))
+    }
+    var machine by remember { mutableStateOf(session.currentMachine) }
     val revealed = phase is QuestionPhase.Revealed
     val tried = (phase as? QuestionPhase.AnsweredWrong)?.tried.orEmpty()
     fun play(spoken: SpokenLine, rate: Float = 1f) {
+        if (!session.isCurrentAttempt(attempt)) return
         line = spoken
-        scenes.play(spoken, scene, rate)
+        playLine(attempt, spoken, rate)
     }
-    LaunchedEffect(entered) {
-        if ((entered || route == null) && line == null) step.phrasing.spoken?.let { play(it) }
+    LaunchedEffect(entered, contextConfirmed) {
+        if ((entered || route == null) && contextConfirmed && line == null) step.phrasing.spoken?.let { play(it) }
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -214,6 +246,20 @@ private fun StagedQuestion(
                     SceneCall(route.enter.resolved(language), onEnter)
                     return@Column
                 }
+                if (!contextConfirmed) {
+                    question.beforeQuestion?.let { context ->
+                        Text(context.resolved(language), style = TujiType.bodySmStrong, color = TujiColor.Ink2,
+                            modifier = Modifier.testTag("scene-before-question"))
+                    }
+                    SceneCall(stringResource(R.string.scene_continue), {
+                        if (session.confirmBeforeQuestion(attempt)) contextConfirmed = true
+                    }, modifier = Modifier.testTag("scene-confirm-context"))
+                    return@Column
+                }
+                question.beforeQuestion?.let { context ->
+                    Text(context.resolved(language), style = TujiType.bodySmStrong, color = TujiColor.Ink2,
+                        modifier = Modifier.testTag("scene-before-question"))
+                }
                 when (question.kind) {
                     SceneQuestion.Kind.Listening -> {
                         val shown = line ?: step.phrasing.spoken
@@ -227,13 +273,17 @@ private fun StagedQuestion(
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(TujiSpace.S2)) {
                             step.phrasing.spoken?.let { original -> ScenePill(stringResource(R.string.scene_replay), { play(original) }) }
                             if (!revealed) {
-                                ScenePill(stringResource(R.string.scene_say_again), { session.askAgain()?.let { play(it) } })
-                                shown?.let { ScenePill(stringResource(R.string.scene_slow), { session.noteHint(); play(it, 0.8f) }) }
+                                ScenePill(stringResource(R.string.scene_say_again), { session.askAgain(attempt)?.let { play(it) } })
+                                shown?.let { ScenePill(stringResource(R.string.scene_slow), { if (session.noteHint(attempt)) play(it, 0.8f) }) }
                                 ScenePill(stringResource(R.string.scene_subtitles), {
-                                    subtitles = !subtitles
-                                    if (subtitles) session.noteHint()
+                                    if (subtitles) {
+                                        if (session.isCurrentAttempt(attempt)) subtitles = false
+                                    } else if (session.noteHint(attempt)) subtitles = true
                                 }, pressed = subtitles)
                             }
+                        }
+                        step.phrasing.screen?.takeIf { it.interaction == app.tuji.android.core.scenes.ScreenMock.Interaction.ContextOnly }?.let { screen ->
+                            ContextScreenView(screen, if (revealed) question.correctChoice?.id else null)
                         }
                         if (!revealed && stage != null) {
                             chosen?.takeIf { "reply:" + it.id in tried }?.let { Result(it.result, fits = false, language) }
@@ -251,9 +301,10 @@ private fun StagedQuestion(
                                         .background(TujiColor.Paper2)
                                         .border(3.dp, if (missed) TujiColor.Alert else TujiColor.Paper2)
                                         .tujiClickable(enabled = !missed) {
-                                            chosen = reply
-                                            if (reply.isSpoken) scenes.say(reply, scene)
-                                            session.reply(reply)
+                                            if (session.reply(attempt, reply.id)) {
+                                                chosen = reply
+                                                if (reply.isSpoken) session.playbackLease(attempt)?.let { audio.say(reply, scene, it) }
+                                            }
                                         }
                                         .padding(horizontal = TujiSpace.S3, vertical = TujiSpace.S2),
                                     verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -275,7 +326,7 @@ private fun StagedQuestion(
                                     style = TujiType.bodyStrong,
                                     color = if (missed) TujiColor.Ink3 else TujiColor.Ink,
                                     modifier = Modifier.fillMaxWidth().background(TujiColor.Paper2).border(3.dp, if (missed) TujiColor.Alert else TujiColor.Paper2)
-                                        .tujiClickable(enabled = !missed) { session.answer(choice.id) }.padding(TujiSpace.S3),
+                                        .tujiClickable(enabled = !missed) { session.answer(attempt, choice.id) }.padding(TujiSpace.S3),
                                 )
                             }
                         }
@@ -286,8 +337,9 @@ private fun StagedQuestion(
                                 Text(speakerLabel(step.phrasing.speaker), style = TujiType.label, color = TujiColor.Ink2, modifier = Modifier.weight(1f))
                                 ScenePill(stringResource(R.string.scene_replay), { play(spoken) })
                                 ScenePill(stringResource(R.string.scene_subtitles), {
-                                    subtitles = !subtitles
-                                    if (subtitles) session.noteHint()
+                                    if (subtitles) {
+                                        if (session.isCurrentAttempt(attempt)) subtitles = false
+                                    } else if (session.noteHint(attempt)) subtitles = true
                                 }, pressed = subtitles || revealed)
                             }
                             if (subtitles || revealed) Text(spoken.text, style = TujiType.bodyStrong, color = TujiColor.Ink)
@@ -296,37 +348,55 @@ private fun StagedQuestion(
                         val running = machine
                         if (spec != null && running != null) {
                             MachineView(running, spec.brand) { action ->
-                                val next = running.send(action)
-                                machine = next
-                                next.outcome?.let { session.finish(it, spec.fits(it)) }
+                                session.machineAction(attempt, action)?.let { machine = it }
                             }
                             if (tried.isNotEmpty() && !revealed) {
-                                Result(question.goal, fits = false, language)
+                                if (question.beforeQuestion == null && !question.hasProtectedWords) Result(question.goal, fits = false, language)
                                 Box(
-                                    Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).background(TujiColor.Paper2).tujiClickable { machine = spec.makeMachine() },
+                                    Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).background(TujiColor.Paper2).tujiClickable { session.resetMachine(attempt)?.let { machine = it } },
                                     contentAlignment = Alignment.Center,
                                 ) { Text(stringResource(R.string.scene_restart), style = TujiType.bodyStrong, color = TujiColor.Ink) }
                             }
                         } else {
                             step.phrasing.screen?.let { screen ->
-                                Text(question.goal.resolved(language), style = TujiType.bodySm, color = TujiColor.Ink2)
-                                ScreenMockView(screen, tried, if (revealed) question.correctChoice?.id else null) { session.answer(it) }
+                                if (question.beforeQuestion == null && !question.hasProtectedWords && screen.interaction == null) Text(question.goal.resolved(language), style = TujiType.bodySm, color = TujiColor.Ink2)
+                                ScreenMockView(screen, tried, if (revealed) question.correctChoice?.id else null,
+                                    if (screen.interaction == null) ({ id -> session.answer(attempt, id) }) else null)
+                                if (screen.interaction == app.tuji.android.core.scenes.ScreenMock.Interaction.ReadOnly) {
+                                    val incorrectState = stringResource(R.string.scene_choice_incorrect_state)
+                                    val correctState = stringResource(R.string.scene_choice_correct_state)
+                                    screen.choiceOrder.orEmpty().forEach { id ->
+                                        val choice = requireNotNull(question.choices.firstOrNull { it.id == id })
+                                        if (!revealed || choice.correct) {
+                                            val missed = id in tried
+                                            Text(choice.text.resolved(language), style = TujiType.bodyStrong,
+                                                color = if (revealed) TujiColor.Paper else if (missed) TujiColor.Ink3 else TujiColor.Ink,
+                                                modifier = Modifier.fillMaxWidth().background(if (revealed) TujiColor.Ink else TujiColor.Paper2)
+                                                    .border(3.dp, if (revealed) TujiColor.Accumulation else if (missed) TujiColor.Alert else TujiColor.Paper2)
+                                                    .tujiClickable(enabled = !missed && !revealed) { session.answer(attempt, id) }
+                                                    .semantics { if (revealed) stateDescription = correctState else if (missed) stateDescription = incorrectState }
+                                                    .padding(TujiSpace.S3))
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
                 }
                 if (revealed) {
                     chosen?.let { Result(it.result, fits = true, language) }
-                    question.meaning?.let { Text(it.resolved(language), style = TujiType.bodySmStrong, color = TujiColor.Ink2) }
+                    if (question.kind != SceneQuestion.Kind.Screen || question.beforeQuestion == null) {
+                        question.meaning?.let { Text(it.resolved(language), style = TujiType.bodySmStrong, color = TujiColor.Ink2) }
+                    }
                     Text(question.explanation.resolved(language), style = TujiType.bodySm, color = TujiColor.Ink2)
-                    SceneWordList(related, onOpenWord)
+                    SceneWordList(related) { id -> if (session.canOpenRelatedWord(attempt, id)) onOpenWord(id) }
                     Row(Modifier.defaultMinSize(minHeight = 44.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TujiSpace.S2)) {
-                        Text(stringResource(R.string.scene_you_can_say), style = TujiType.label, color = TujiColor.Ink3)
-                        Box(Modifier.weight(1f)) { GlossedLine(question.response.text, scene.gloss(question.response.text), TujiType.bodyStrong) { glossed = it } }
-                        if (question.response.clip != null) ScenePlayButton(stringResource(R.string.scene_play_response), { scenes.play(question.response, scene) }, filled = false)
+                        Text(stringResource(if (question.response.action == null) R.string.scene_you_can_say else R.string.scene_action), style = TujiType.label, color = TujiColor.Ink3)
+                        Box(Modifier.weight(1f)) { if (question.response.action != null) Text(requireNotNull(question.response.action).resolved(language), style = TujiType.bodyStrong) else GlossedLine(question.response.text, scene.gloss(question.response.text), TujiType.bodyStrong) { glossed = it } }
+                        if (question.response.clip != null) ScenePlayButton(stringResource(R.string.scene_play_response), { session.playbackLease(attempt, response = true)?.let { audio.play(question.response, scene, it) } }, filled = false)
                     }
                     val last = session.position?.let { it.first == it.second } ?: true
-                    SceneCall(stringResource(if (last) R.string.scene_see_result else R.string.scene_next), { session.next() })
+                    SceneCall(stringResource(if (last) R.string.scene_see_result else R.string.scene_next), { session.next(attempt) })
                 }
             }
         }
@@ -364,7 +434,7 @@ private fun SceneDoneScreen(
     Column(Modifier.fillMaxSize().background(TujiColor.Paper)) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = TujiSpace.S4).padding(top = TujiSpace.S4)) {
             Text(stringResource(R.string.scene_practice), style = TujiType.label, color = TujiColor.Ink2)
-            Text(stringResource(R.string.scene_finished, scene.title.resolved(language)), style = TujiType.h2, color = TujiColor.Ink, modifier = Modifier.padding(top = 6.dp))
+            Text(if (summary.pendingSkipped > 0) stringResource(R.string.scene_pending_skipped_summary) else stringResource(R.string.scene_finished, scene.title.resolved(language)), style = TujiType.h2, color = TujiColor.Ink, modifier = Modifier.padding(top = 6.dp))
             val flags = scene.practised(book)
             Row(Modifier.padding(top = TujiSpace.S3), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TujiSpace.S3)) {
                 SceneSegments(practisedSegments(flags), Modifier.weight(1f))

@@ -87,6 +87,88 @@ data class PracticeScene(
     /** Where its clips and photos are; set from the 場面檔 a downloaded one came in. */
     @Transient val media: SceneMedia = SceneMedia.Bundled,
 ) {
+    init {
+        if (schemaVersion != 4) require(questions.all { q -> q.phrasings.none { it.speaker == Phrasing.Speaker.Lifeguard } }) {
+            "lifeguard speaker requires schema 4"
+        }
+        if (schemaVersion != 4) require(questions.all { q -> q.phrasings.none { it.speaker == Phrasing.Speaker.Customer } }) {
+            "customer speaker requires schema 4"
+        }
+        if (schemaVersion != 4) require(questions.all { q -> q.phrasings.none { it.speaker == Phrasing.Speaker.Manager } }) {
+            "manager speaker requires schema 4"
+        }
+        if (schemaVersion != 4) require(questions.all { q -> q.phrasings.none { it.speaker == Phrasing.Speaker.Supervisor } }) {
+            "supervisor speaker requires schema 4"
+        }
+        if (schemaVersion != 4) require(questions.all { q -> q.phrasings.none { it.speaker == Phrasing.Speaker.Guest } }) {
+            "guest speaker requires schema 4"
+        }
+        if (schemaVersion != 4) require(questions.all { q -> q.phrasings.none { it.speaker == Phrasing.Speaker.Tutor } }) {
+            "tutor speaker requires schema 4"
+        }
+        if (schemaVersion != 4) require(questions.all { q -> q.phrasings.none { it.speaker == Phrasing.Speaker.HeadTenant } }) {
+            "headTenant speaker requires schema 4"
+        }
+        if (schemaVersion != 4) require(questions.all { q -> q.phrasings.none { it.speaker == Phrasing.Speaker.Coworker } }) {
+            "coworker speaker requires schema 4"
+        }
+        if (schemaVersion != 4) require(questions.all { q -> q.phrasings.none { it.speaker == Phrasing.Speaker.StationStaff } }) {
+            "stationStaff speaker requires schema 4"
+        }
+        if (schemaVersion != 4) require(questions.all { q -> q.phrasings.none { it.speaker == Phrasing.Speaker.Driver || it.speaker == Phrasing.Speaker.Announcement } }) {
+            "driver and announcement speakers require schema 4"
+        }
+        if (schemaVersion != 4) require(questions.all { q -> q.phrasings.none { it.speaker == Phrasing.Speaker.Teacher || it.speaker == Phrasing.Speaker.SeniorColleague } }) {
+            "teacher and seniorColleague speakers require schema 4"
+        }
+        require(questions.all { q -> q.phrasings.all { phrasing ->
+            val screen = phrasing.screen
+            if (screen == null) true else if (screen.interaction == null) screen.choiceOrder == null
+            else if (screen.interaction == ScreenMock.Interaction.ContextOnly) {
+                val ids = q.choices.map { it.id }
+                schemaVersion == 4 && q.kind == SceneQuestion.Kind.Listening &&
+                    stage?.steps?.get(q.id.raw) == null && screen.choiceOrder == null &&
+                    screen.heading.isNotBlank() && (screen.detail == null || screen.detail.isNotBlank()) &&
+                    ids.isNotEmpty() && ids.all { it.isNotBlank() } && ids.distinct().size == ids.size &&
+                    q.choices.count { it.correct } == 1 && screen.buttons.size == ids.size &&
+                    screen.buttons.all { it.choiceId.isNotBlank() && it.text.isNotBlank() } &&
+                    screen.buttons.map { it.choiceId }.distinct().size == ids.size &&
+                    screen.buttons.map { it.choiceId }.toSet() == ids.toSet()
+            } else schemaVersion == 4 && q.kind == SceneQuestion.Kind.Screen &&
+                stage?.steps?.get(q.id.raw)?.machine == null &&
+                screen.heading.isNotBlank() && (screen.detail == null || screen.detail.isNotBlank()) &&
+                screen.buttons.isEmpty() && q.choices.isNotEmpty() &&
+                q.choices.map { it.id }.all { it.isNotBlank() } &&
+                q.choices.map { it.id }.distinct().size == q.choices.size &&
+                q.choices.count { it.correct } == 1 &&
+                q.choices.all { it.text.all.all { value -> value.isNotBlank() } &&
+                    (destination != Destination.JAPAN || !it.text.en.isNullOrBlank()) } &&
+                screen.choiceOrder?.let { order -> order.size == q.choices.size && order.distinct().size == order.size &&
+                    order.toSet() == q.choices.map { it.id }.toSet() } == true
+        } }) { "invalid read-only screen interaction or choice order" }
+        if (schemaVersion == 3) require(questions.all { it.response.action == null }) { "schema 3 does not support action responses" }
+        if (schemaVersion != 4) require(questions.all { it.safetyAfterAttempt == null }) { "safetyAfterAttempt requires schema 4" }
+        if (schemaVersion != 4) require(questions.all { it.wordReveal == null }) { "wordReveal requires schema 4" }
+        if (schemaVersion == 4) require(questions.all { q ->
+            !q.hasProtectedWords || q.kind != SceneQuestion.Kind.Screen || q.beforeQuestion != null
+        }) { "protected screen requires beforeQuestion" }
+        if (schemaVersion != 4) require(questions.all { it.beforeQuestion == null }) { "beforeQuestion requires schema 4" }
+        if (schemaVersion == 4) require(questions.all { q ->
+            val response = q.response
+            if (response.action != null) response.text.isEmpty() && response.clip == null && response.action.all.all { it.isNotBlank() } &&
+                (destination != Destination.JAPAN || !response.action.en.isNullOrBlank())
+            else response.text.isNotBlank()
+        }) { "schema 4 response must be nonempty text or a localized action" }
+        if (schemaVersion == 4) require(questions.all { q ->
+            q.safetyAfterAttempt?.let { text -> text.all.all { it.isNotBlank() } &&
+                (destination != Destination.JAPAN || !text.en.isNullOrBlank()) } ?: true
+        }) { "schema 4 safetyAfterAttempt must be localized and nonempty" }
+        if (schemaVersion == 4) require(questions.all { q ->
+            q.beforeQuestion?.let { text -> text.all.all { it.isNotBlank() } &&
+                (destination != Destination.JAPAN || !text.en.isNullOrBlank()) } ?: true
+        }) { "schema 4 beforeQuestion must be localized and nonempty" }
+    }
+
     fun stageStep(question: SceneQuestionId): StageStep? = stage?.steps?.get(question.raw)
 
     /** The words of `line`, when they are written and add up to it exactly. */
@@ -116,7 +198,23 @@ data class SceneQuestion(
     val response: SceneResponse,
     val explanation: LocalizedText,
     val wordIds: List<String>,
+    /** Protected vocabulary is visible only after this attempt is correctly resolved. */
+    val wordReveal: WordReveal? = null,
+    /** Safety guidance shown only after an actual answer attempt. */
+    val safetyAfterAttempt: LocalizedText? = null,
+    /** Reviewed context shown before this question, without revealing the answer. */
+    val beforeQuestion: LocalizedText? = null,
 ) {
+    @Serializable
+    enum class WordReveal { @SerialName("afterResolution") AfterResolution }
+
+    val hasProtectedWords: Boolean get() = wordReveal == WordReveal.AfterResolution
+    val hasContextScreen: Boolean get() = phrasings.any { it.screen?.interaction == ScreenMock.Interaction.ContextOnly }
+    /** No version-bound correct-answer proof exists for previews and reverse links. */
+    val hasProtectedPreview: Boolean get() = hasProtectedWords || hasContextScreen
+    val publicWordIds: List<String> get() = if (hasProtectedPreview) emptyList() else wordIds
+    val showInLookAhead: Boolean get() = !hasProtectedPreview
+
     @Serializable
     enum class Kind {
         /** Play a phrasing, pick what it means. */
@@ -134,7 +232,7 @@ data class SceneQuestion(
     val correctChoice: SceneChoice? get() = choices.firstOrNull { it.correct }
 
     /** What the question means, in the user's language. */
-    val meaning: LocalizedText? get() = if (kind == Kind.Listening) correctChoice?.text else goal
+    val meaning: LocalizedText? get() = if (kind == Kind.Listening) correctChoice?.text else beforeQuestion ?: goal
 
     private val firstThenReview: List<Phrasing>
         get() = phrasings.filter { it.role == Phrasing.Role.First } + phrasings.filter { it.role == Phrasing.Role.Review }
@@ -176,6 +274,19 @@ data class Phrasing(
 
         /** Counter staff who are not shop clerks, such as at a post office (職員). */
         @SerialName("staff") Staff,
+        @SerialName("lifeguard") Lifeguard,
+        @SerialName("customer") Customer,
+        @SerialName("manager") Manager,
+        @SerialName("supervisor") Supervisor,
+        @SerialName("guest") Guest,
+        @SerialName("tutor") Tutor,
+        @SerialName("headTenant") HeadTenant,
+        @SerialName("coworker") Coworker,
+        @SerialName("stationStaff") StationStaff,
+        @SerialName("driver") Driver,
+        @SerialName("announcement") Announcement,
+        @SerialName("teacher") Teacher,
+        @SerialName("seniorColleague") SeniorColleague,
         @SerialName("register") Register,
         @SerialName("screen") Screen,
     }
@@ -201,6 +312,8 @@ data class SceneResponse(
     val text: String,
     /** Null when the answer is a button press with nothing to say. */
     val clip: Clip?,
+    /** Localized instruction; no speech or real-world completion implied. */
+    val action: LocalizedText? = null,
 ) {
     data class Clip(val audio: String, val voice: String)
 }
@@ -217,7 +330,12 @@ data class ScreenMock(
     val detail: String? = null,
     /** In the order the screen lays them out. */
     val buttons: List<Button>,
+    val interaction: Interaction? = null,
+    val choiceOrder: List<String>? = null,
 ) {
+    @Serializable
+    enum class Interaction { @SerialName("read-only") ReadOnly, @SerialName("context-only") ContextOnly }
+
     @Serializable
     data class Button(val choiceId: String, val text: String)
 

@@ -3,6 +3,7 @@ package app.tuji.android.scenewalk
 import app.tuji.android.core.model.Destination
 import app.tuji.android.core.model.SceneWalkRecap
 import app.tuji.android.core.model.TopicChatOffer
+import app.tuji.android.core.model.UiLanguage
 import app.tuji.android.core.scenes.LocalizedText
 import app.tuji.android.core.scenes.PracticeScene
 import app.tuji.android.core.scenes.SceneAccess
@@ -19,6 +20,25 @@ import org.junit.Test
 
 /** 走一遍's recap: which 問句 came up, in the order the server lists them. Decisions, not sentences. */
 class SceneWalkRecapTest {
+
+    @Test fun `recap hides protected goals regardless of server status`() {
+        val q = question("protected", SceneQuestion.Kind.Listening).copy(wordReveal = SceneQuestion.WordReveal.AfterResolution)
+        assertEquals(null, recapGoal(q, UiLanguage.ZhHant))
+        assertEquals("g", recapGoal(q.copy(wordReveal = null), UiLanguage.ZhHant))
+        val screen = q.copy(kind = SceneQuestion.Kind.Screen)
+        assertEquals(null, recapGoal(screen, UiLanguage.En))
+    }
+
+    @Test fun `context screen hides recap goal while old question remains visible`() {
+        val screen = app.tuji.android.core.scenes.ScreenMock("heading", buttons = emptyList(),
+            interaction = app.tuji.android.core.scenes.ScreenMock.Interaction.ContextOnly)
+        val p = app.tuji.android.core.scenes.Phrasing(app.tuji.android.core.scenes.PhrasingId("p"),
+            app.tuji.android.core.scenes.Phrasing.Role.First, app.tuji.android.core.scenes.Phrasing.Speaker.Staff,
+            app.tuji.android.core.scenes.Phrasing.Speed.Normal, false, null, screen)
+        val q = question("context", SceneQuestion.Kind.Listening).copy(phrasings = listOf(p))
+        assertEquals(null, recapGoal(q, UiLanguage.ZhHant))
+        assertEquals("g", recapGoal(q.copy(phrasings = listOf(p.copy(screen = null))), UiLanguage.ZhHant))
+    }
 
     private val text = LocalizedText("g", "g", "g")
 

@@ -60,8 +60,8 @@ class NewFlowViewModel(
     private val pool: () -> List<Word>,
     private val requestDrain: () -> Unit = {},
     /** Says the word. [SilentPlaying] draws no button, which is right for a build with no audio. */
-    private val audio: ClipPlaying = SilentPlaying,
-    private val speech: WordSpeaking? = null,
+    audio: ClipPlaying = SilentPlaying,
+    speech: WordSpeaking? = null,
     /** The saved 發音口音. */
     private val accent: String = "us",
     private val online: () -> Boolean = { false },
@@ -85,6 +85,8 @@ class NewFlowViewModel(
     private val nowMs: () -> Long = System::currentTimeMillis,
     private val scope: CoroutineScope? = null,
 ) : ViewModel() {
+    private val speech = speech?.owned()
+    private val audio = audio.owned()
     private var choiceSession = StudyChoiceSession()
 
     sealed interface State {
@@ -424,9 +426,8 @@ class NewFlowViewModel(
         wordJob?.cancel()
         wordJob = work.launch {
             setPlayingWord(true)
-            val result = if (hasClip) audio.play(url) else ClipPlayback.Failed
-            if (result == ClipPlayback.Failed && canSynthesizeAustralian(item)) {
-                speech?.speak(item.word.word, TargetLanguage.EN, accent)
+            audio.playOrFallback(if (hasClip) url else null) {
+                if (canSynthesizeAustralian(item)) speech?.speak(item.word.word, TargetLanguage.EN, accent)
             }
             setPlayingWord(false)
         }

@@ -176,6 +176,26 @@ class ReviewViewModelListeningTest {
         assertEquals("", spoken)
     }
 
+    @Test fun `interrupted word clip does not start obsolete speech fallback`() = runTest(dispatcher) {
+        var spoken = 0
+        val speech = object : WordSpeaking {
+            override fun canSpeak(language: TargetLanguage) = true
+            override suspend fun speak(text: String, language: TargetLanguage, accent: String) { spoken++ }
+            override fun stop() = Unit
+        }
+        val australian = item(offSlot).let { it.copy(word = it.word.copy(word = "bond", targetLanguage = TargetLanguage.EN)) }
+        val catalog = pool + Word(id = offSlot, word = "bond", chinese = "押金", imageUrl = "https://img.test/word.webp",
+            category = "bedroom", targetLanguage = TargetLanguage.EN, audioUrls = mapOf("en-AU" to "https://clips.test/word.mp3"))
+        val player = FakePlayer(outcome = ClipPlayback.Interrupted)
+        val vm = vm(listOf(australian), audio = player, pool = catalog, direction = LearningDirection.ZH_EN, speech = speech)
+        vm.load(StudyMode.Review)
+        advanceUntilIdle()
+        vm.playWord()
+        advanceUntilIdle()
+        assertEquals(1, player.plays)
+        assertEquals(0, spoken)
+    }
+
     @Test fun `a slotted card with a clip is asked as 聽句`() = runTest(dispatcher) {
         val vm = vm(listOf(item(slotted)))
         vm.load(StudyMode.Review)

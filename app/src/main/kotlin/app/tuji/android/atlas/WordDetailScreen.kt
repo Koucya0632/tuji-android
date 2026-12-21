@@ -86,6 +86,7 @@ import app.tuji.android.core.study.MasteryLevel
 @Composable
 fun WordDetailScreen(
     vm: WordDetailViewModel,
+    playback: WordDetailViewModel.PlaybackLease,
     bottomPadding: androidx.compose.ui.unit.Dp,
     /** The deck being studied — the fallback language for an untagged entry. */
     session: TargetLanguage,
@@ -174,9 +175,13 @@ fun WordDetailScreen(
                 uiLang = uiLang,
                 playing = s.playing,
                 canPlay = vm.canPlay(word),
-                onPlay = vm::play,
+                onPlay = playback::play,
                 modifier = Modifier.padding(horizontal = TujiSpace.S4),
             )
+
+            if (s.audioFailed) {
+                Text(stringResource(R.string.word_audio_failed), modifier = Modifier.padding(horizontal = TujiSpace.S4), color = TujiColor.Ink2)
+            }
 
             // Spelled out here, not drawn as a scale: this is the one screen
             // given over to a single word, so it is the one place where "how
@@ -200,6 +205,9 @@ fun WordDetailScreen(
                 session = session,
                 speech = speech,
                 accent = accent,
+                examplePlayer = vm,
+                playback = playback,
+                playingExample = s.playingExample,
                 modifier = Modifier.padding(horizontal = TujiSpace.S4),
             )
 
@@ -371,6 +379,9 @@ internal fun WordDetailSections(
     /** Says an example sentence, synthesised as on iOS. Null draws no speaker. */
     speech: WordSpeaking? = null,
     accent: String = "us",
+    examplePlayer: WordDetailViewModel? = null,
+    playback: WordDetailViewModel.PlaybackLease? = null,
+    playingExample: Int? = null,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(TujiSpace.S4)) {
@@ -381,9 +392,18 @@ internal fun WordDetailSections(
         if (examples.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(TujiSpace.S3)) {
                 SectionTitle(stringResource(R.string.word_examples_title))
-                examples.forEach { (example, sentence) ->
+                examples.forEachIndexed { index, (example, sentence) ->
                     ExampleCard(example, sentence, showChinese, language) {
-                        SentenceSpeakerButton(sentence, language, speech, accent)
+                        if (examplePlayer == null) {
+                            SentenceSpeakerButton(sentence, language, speech, accent)
+                        } else if (examplePlayer.canPlayExample(example, sentence, language)) {
+                            TujiIconButton(
+                                label = stringResource(R.string.study_play_sentence),
+                                onClick = { playback?.playExample(example, sentence, language, index) },
+                                size = 32.dp,
+                                ground = if (playingExample == index) TujiColor.Current else TujiColor.Paper,
+                            ) { TujiGlyph.Speaker(size = 14.dp, tint = TujiColor.Ink) }
+                        }
                     }
                 }
             }

@@ -9,6 +9,8 @@ package app.tuji.android.core.model
  * without a real clip is not asked that way.
  */
 interface WordSpeaking {
+    /** A lifecycle-local handle. Stopping it must not stop another handle's speech. */
+    fun owned(): WordSpeaking = this
     /** Whether a voice for this language is installed and ready. */
     fun canSpeak(language: TargetLanguage): Boolean
 
@@ -18,6 +20,12 @@ interface WordSpeaking {
     /** Speak, and return when the voice finishes. */
     suspend fun speak(text: String, language: TargetLanguage, accent: String)
 
+    /** Reports failure separately from completion; interruption is not successful speech. */
+    suspend fun speakResult(text: String, language: TargetLanguage, accent: String): SpeechResult {
+        speak(text, language, accent)
+        return SpeechResult.Finished
+    }
+
     /**
      * Speak at [rate], where 1 is normal speed (走一遍's 慢速 is 0.6). A speaker
      * that cannot change its rate speaks at normal speed.
@@ -26,3 +34,5 @@ interface WordSpeaking {
 
     fun stop()
 }
+
+enum class SpeechResult { Finished, Failed, Interrupted }

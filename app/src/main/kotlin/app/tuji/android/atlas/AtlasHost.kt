@@ -4,15 +4,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tuji.android.AssistantRoute
 import app.tuji.android.AtlasRoute
 import app.tuji.android.ShellContext
+import app.tuji.android.study.isOnline
 import app.tuji.android.assistant.TopicChatEntry
 import app.tuji.android.assistant.rememberChatTopics
 import app.tuji.android.core.catalog.CardsSourceRules
@@ -102,7 +105,8 @@ private fun WordPages(route: AtlasRoute.Word, shell: ShellContext) {
     // make 返回 walk back through every word the reader passed.
     HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { index ->
         val wordId = ids[index]
-        val vm = remember(wordId) {
+        val currentAccent = rememberUpdatedState(settings.accent)
+        val vm = remember(wordId, direction, uiLang) {
             WordDetailViewModel(
                 catalog = app.catalogReading,
                 atlas = app.atlas,
@@ -111,10 +115,15 @@ private fun WordPages(route: AtlasRoute.Word, shell: ShellContext) {
                 uiLang = uiLang,
                 accent = settings.accent,
                 speech = app.speech,
+                currentAccent = { currentAccent.value },
+                online = { app.isOnline() },
             ).also { it.load(wordId) }
         }
+        val playback = remember(vm) { vm.newPlayback() }
+        DisposableEffect(playback) { playback.activate(); onDispose { playback.close() } }
         WordDetailScreen(
             vm = vm,
+            playback = playback,
             bottomPadding = 0.dp,
             session = direction.targetLanguage,
             uiLang = uiLang,

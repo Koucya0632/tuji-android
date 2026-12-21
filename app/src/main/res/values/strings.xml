@@ -1231,8 +1231,19 @@
     <string name="scene_screens_vary">Screens differ from shop to shop</string>
     <string name="scene_speaker_clerk">Clerk</string>
     <string name="scene_speaker_staff">Staff</string>
+    <string name="scene_speaker_lifeguard">Lifeguard</string>
     <string name="scene_speaker_customer">Customer</string>
     <string name="scene_speaker_manager">Manager</string>
+    <string name="scene_speaker_teacher">Teacher</string>
+    <string name="scene_speaker_senior_colleague">Senior colleague</string>
+    <string name="scene_speaker_driver">Driver</string>
+    <string name="scene_speaker_announcement">Onboard announcement</string>
+    <string name="scene_speaker_station_staff">Station staff</string>
+    <string name="scene_speaker_coworker">Coworker</string>
+    <string name="scene_speaker_head_tenant">Head tenant</string>
+    <string name="scene_speaker_tutor">Tutor</string>
+    <string name="scene_speaker_guest">Guest</string>
+    <string name="scene_speaker_supervisor">Supervisor</string>
     <!-- 走一遍's entry row on the 完成頁 and the 場面頁. -->
     <string name="scene_walk_title">Walk through it with Moira?</string>
     <string name="scene_walk_line">She plays the %1$s and asks it a new way</string>
@@ -1297,8 +1308,12 @@
     <string name="scene_what_do">What do you do?</string>
     <string name="scene_what_say">What do you say?</string>
     <string name="scene_restart">Start over</string>
+    <string name="scene_action">Action</string>
     <string name="scene_you_can_say">You can reply</string>
     <string name="scene_see_result">See results</string>
+    <string name="scene_pending_skipped_summary">Practice ended; previously skipped questions remain.</string>
+    <string name="scene_choice_incorrect_state">Incorrect</string>
+    <string name="scene_choice_correct_state">Correct</string>
     <string name="scene_next">Next</string>
     <string name="scene_try_again">That\'s not what you wanted this time. Try again.</string>
     <string name="scene_finished">%1$s done</string>
@@ -1348,4 +1363,9 @@
     <string name="travel_spots">%1$d spots</string>
     <string name="travel_words">%1$d words</string>
     <string name="travel_photographed_here">You took a photo here</string>
+    <string name="scene_walk_recap_protected_question">Protected question</string>
+    <string name="scene_context_illustration">Illustration only, not interactive</string>
+    <string name="scene_context_example_selected">Example: %1$s</string>
+    <string name="scene_context_hidden">Listening question</string>
+    <string name="word_audio_failed">Audio could not be played. Please try again.</string>
 </resources>

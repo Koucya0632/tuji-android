@@ -35,6 +35,18 @@ class TujiJsonTest {
         assertEquals(1, word.examples.size)
     }
 
+    @Test fun `example locale maps decode independently and old examples remain compatible`() {
+        val word = decode("""{"id":"x","word":"break","examples":[
+          {"target":"First.","en":"First.","translations":{"ja":"第一。"},"audioUrls":{"en-US":"us1","en-AU":"au1"}},
+          {"target":"Second.","audioUrls":{"en-AU":"au2"}},
+          {"target":"Old."}, {"target":"Null.","audioUrls":null}]}""")
+        assertEquals("au1", word.examples[0].audioUrls?.get("en-AU"))
+        assertEquals("第一。", word.examples[0].translations?.get("ja"))
+        assertEquals("au2", word.examples[1].audioUrls?.get("en-AU"))
+        assertEquals(null, word.examples[2].audioUrls)
+        assertEquals(null, word.examples[3].audioUrls)
+    }
+
     /** Tolerance is for absent values, not for the whole payload. */
     @Test fun `an unknown key is still ignored, and a known one still read`() {
         val word = decode("""{"id":"a","word":"手おけ","somethingNew":42,"chinese":"浴室水勺"}""")
