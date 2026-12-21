@@ -239,6 +239,27 @@ class SceneLibraryTest {
 
     // MARK: - On Wi-Fi
 
+    @Test fun `japanese schema four downloads and survives offline restart`() = runTest {
+        val json = SceneFixture.sceneJson("jp-new", schema = 4).replace(
+            "\"wordIds\":[]",
+            """"beforeQuestion":{"zh-Hant":"背景","zh-Hans":"背景","en":"Context"},"wordReveal":"afterResolution","wordIds":["door"]""",
+        )
+        remote.publish(listOf(Published(json, listOf("jp-new.q0.p1.mp3" to "jp clip", "bg-jp-new" to "jp photo"))))
+        val first = library()
+        refresh(first)
+        val scene = first.catalog.value.scene(SceneId("jp-new"))!!
+        assertTrue(scene.media.isReady)
+        assertTrue(scene.questions.single().hasProtectedWords)
+        assertEquals("Context", scene.questions.single().beforeQuestion?.en)
+        network.online = false
+        val relaunched = library()
+        advanceUntilIdle()
+        val restored = relaunched.catalog.value.scene(SceneId("jp-new"))!!
+        assertTrue(restored.media.isReady)
+        assertTrue(restored.questions.single().hasProtectedWords)
+        assertEquals("jp clip", File(restored.media.files.getValue("jp-new.q0.p1.mp3")).readText())
+    }
+
     @Test fun `on wifi every scene this account can practise is fetched`() = runTest {
         publishBankAndVisa()
         val library = library()

@@ -29,7 +29,11 @@ class SceneBundle(
 
 object SceneShelf {
     /** The 場面 formats this app plays. */
-    val SUPPORTED_SCHEMAS = 3..3
+    val SUPPORTED_SCHEMAS = 3..4
+
+    // English-learning scenes need their own delivery and UI support.
+    fun supports(schema: Int, destination: String): Boolean =
+        schema in SUPPORTED_SCHEMAS && (schema != 4 || destination == Destination.JAPAN.wire)
 
     /**
      * Whether `new` replaces the catalogue here: only one with a higher
@@ -90,7 +94,7 @@ object SceneShelf {
         val stored = packages.map { it.file }.toSet()
         return index.scenes.filter { entry ->
             entry.destination == destination.wire &&
-                entry.schemaVersion in SUPPORTED_SCHEMAS &&
+                supports(entry.schemaVersion, entry.destination) &&
                 entry.packageFile !in stored &&
                 (bundle.catalog.scene(entry.id)?.revision ?: 0) < entry.revision
         }
@@ -163,7 +167,7 @@ object SceneShelf {
      */
     private fun candidates(bundled: PracticeScene?, stored: List<StoredScenePackage>, current: RemoteSceneIndex.Entry?, here: (SceneMediaFile) -> Boolean): List<Choice> {
         val downloaded = stored
-            .filter { it.content.scene.schemaVersion in SUPPORTED_SCHEMAS }
+            .filter { supports(it.content.scene.schemaVersion, it.content.scene.destination.wire) }
             .filter { current == null || it.content.scene.revision <= current.revision }
             .map { Choice(it.content.scene.revision, it.file == current?.packageFile, null, it, it.content.media.filterNot(here)) }
         val own = bundled?.let { Choice(it.revision, false, it, null, emptyList()) }
