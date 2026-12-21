@@ -4,6 +4,7 @@ import app.tuji.android.core.model.Destination
 import kotlinx.serialization.SerializationException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -149,6 +150,33 @@ class SceneShelfTest {
         assertEquals(setOf(cafe2.file), contents.keep)
         // Before any catalogue was read there is no telling, so what is here stays.
         assertEquals(listOf("cafe r2", "taxi r1", "bank r1"), shown(contents(null, listOf(bank, cafe2), bankFiles + newClip)))
+    }
+
+    @Test fun `japanese schema four downloads while australian schema four remains unavailable`() {
+        val japan = SceneFixture.stored(
+            SceneFixture.sceneJson("jp-new", schema = 4).replace(
+                "\"wordIds\":[]",
+                """"beforeQuestion":{"zh-Hant":"背景","zh-Hans":"背景","en":"Context"},"wordReveal":"afterResolution","wordIds":["door"]""",
+            ),
+            listOf("jp-new.q0.p1.mp3" to "jp clip", "bg-jp-new" to "jp photo"),
+        )
+        val australia = SceneFixture.stored(
+            SceneFixture.sceneJson("au-new", schema = 4, destination = "australia"),
+            listOf("au-new.q0.p1.mp3" to "au clip", "bg-au-new" to "au photo"),
+        )
+        val index = index(japan, australia, groups = listOf("town" to listOf("jp-new"), "sydney" to listOf("au-new")))
+        assertEquals(listOf("jp-new r1"), toFetch(index, emptyList()))
+        assertTrue(SceneShelf.packagesToFetch(bundle, index, emptyList(), Destination.AUSTRALIA).isEmpty())
+        val packages = listOf(japan, australia)
+        val files = setOf(SceneFixture.file("jp clip", "mp3"), SceneFixture.file("jp photo", "jpg"),
+            SceneFixture.file("au clip", "mp3"), SceneFixture.file("au photo", "jpg"))
+        val loaded = contents(index, packages, files).catalog.scene(SceneId("jp-new"))!!
+        assertTrue(loaded.media.isReady)
+        assertEquals("Context", loaded.questions.single().beforeQuestion?.en)
+        assertTrue(loaded.questions.single().hasProtectedWords)
+        assertNull(contents(index, packages, files).catalog.scene(SceneId("au-new")))
+        assertNull(contents(null, packages, files).catalog.scene(SceneId("au-new")))
+        assertTrue(missing("au-new", index, packages, emptySet()).isEmpty())
     }
 
     @Test fun `a scene this app cannot play is nowhere`() {

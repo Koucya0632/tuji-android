@@ -33,7 +33,7 @@ class ReadOnlyScreenTest {
         assertEquals("readonly.q1.p2", firstReview?.id?.raw)
         val secondReview = ScenePractice.phrasing(q, QuestionProgress(QuestionStage.AwaitingReview(LocalDay.of(2026, 1, 1)), setOf(PhrasingId("readonly.q1.p2")), passes = 1), PracticeMode.Review)
         assertEquals("readonly.q1.p3", secondReview?.id?.raw)
-        assertEquals(3..3, SceneShelf.SUPPORTED_SCHEMAS)
+        assertTrue(SceneShelf.supports(4, "japan"))
     }
 
     @Test fun `silent screen variants remain distinct and voice is never treated as silence`() {

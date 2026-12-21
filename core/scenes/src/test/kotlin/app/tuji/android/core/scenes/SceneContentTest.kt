@@ -47,7 +47,7 @@ class SceneContentTest {
             org.junit.Assert.assertThrows(IllegalArgumentException::class.java) { SceneFixture.scene(add(bad)) }
         }
         org.junit.Assert.assertThrows(SerializationException::class.java) { SceneFixture.scene(add("""{"zh-Hant":"背景"}""")) }
-        assertEquals(3..3, SceneShelf.SUPPORTED_SCHEMAS)
+        assertTrue(SceneShelf.supports(4, "japan"))
     }
 
     @Test fun `protected word reveal is schema 4 only and strict`() {
@@ -74,7 +74,7 @@ class SceneContentTest {
         }
         assertFalse(SceneFixture.scene(base).questions.single().hasProtectedWords)
         assertTrue(SceneFixture.scene(base).questions.single().showInLookAhead)
-        assertEquals(3..3, SceneShelf.SUPPORTED_SCHEMAS)
+        assertTrue(SceneShelf.supports(4, "japan"))
     }
 
     @Test fun `protected words never generate reverse links or topic recommendations`() {
@@ -113,7 +113,7 @@ class SceneContentTest {
         org.junit.Assert.assertThrows(SerializationException::class.java) {
             SceneFixture.scene(beach.replace("\"speaker\":\"lifeguard\"", "\"speaker\":\"unknown\""))
         }
-        assertEquals(3..3, SceneShelf.SUPPORTED_SCHEMAS)
+        assertTrue(SceneShelf.supports(4, "japan"))
     }
 
     @Test fun `customer is schema 4 only and its speaker is used by first review and detail`() {
@@ -138,7 +138,7 @@ class SceneContentTest {
             val legacy = SceneFixture.sceneJson("old", schema = 3).replace("\"speaker\":\"clerk\"", "\"speaker\":\"$speaker\"")
             assertEquals(speaker, SceneFixture.scene(legacy).questions.single().phrasings.single().speaker.name.lowercase())
         }
-        assertEquals(3..3, SceneShelf.SUPPORTED_SCHEMAS)
+        assertTrue(SceneShelf.supports(4, "japan"))
     }
 
     @Test fun `manager is schema 4 only while unknown speakers remain unknown`() {
@@ -163,7 +163,7 @@ class SceneContentTest {
         for (role in listOf("clerk", "staff", "register", "screen", "lifeguard", "customer")) {
             assertNotNull(SceneFixture.scene(raw.replace("\"speaker\":\"manager\"", "\"speaker\":\"$role\"")))
         }
-        assertEquals(3..3, SceneShelf.SUPPORTED_SCHEMAS)
+        assertTrue(SceneShelf.supports(4, "japan"))
     }
 
     @Test fun `supervisor is schema 4 only and is not manager`() {
@@ -186,7 +186,7 @@ class SceneContentTest {
         for (role in listOf("clerk", "staff", "register", "screen", "lifeguard", "customer", "manager")) {
             assertNotNull(SceneFixture.scene(raw.replace("\"speaker\":\"supervisor\"", "\"speaker\":\"$role\"")))
         }
-        assertEquals(3..3, SceneShelf.SUPPORTED_SCHEMAS)
+        assertTrue(SceneShelf.supports(4, "japan"))
     }
 
     @Test fun `guest is schema 4 only and is not customer`() {
@@ -209,7 +209,7 @@ class SceneContentTest {
         for (role in listOf("clerk", "staff", "register", "screen", "lifeguard", "customer", "manager", "supervisor")) {
             assertNotNull(SceneFixture.scene(raw.replace("\"speaker\":\"guest\"", "\"speaker\":\"$role\"")))
         }
-        assertEquals(3..3, SceneShelf.SUPPORTED_SCHEMAS)
+        assertTrue(SceneShelf.supports(4, "japan"))
     }
 
     @Test fun `tutor is schema 4 only and is a distinct speaker`() {
@@ -232,7 +232,7 @@ class SceneContentTest {
         for (role in listOf("clerk", "staff", "register", "screen", "lifeguard", "customer", "manager", "supervisor", "guest")) {
             assertNotNull(SceneFixture.scene(raw.replace("\"speaker\":\"tutor\"", "\"speaker\":\"$role\"")))
         }
-        assertEquals(3..3, SceneShelf.SUPPORTED_SCHEMAS)
+        assertTrue(SceneShelf.supports(4, "japan"))
     }
 
     @Test fun `headTenant is schema 4 only and is a distinct speaker`() {
@@ -257,7 +257,7 @@ class SceneContentTest {
         for (role in listOf("clerk", "staff", "register", "screen", "lifeguard", "customer", "manager", "supervisor", "guest", "tutor")) {
             assertNotNull(SceneFixture.scene(raw.replace("\"speaker\":\"headTenant\"", "\"speaker\":\"$role\"")))
         }
-        assertEquals(3..3, SceneShelf.SUPPORTED_SCHEMAS)
+        assertTrue(SceneShelf.supports(4, "japan"))
     }
 
     @Test fun `coworker is schema 4 only and is distinct from manager`() {
@@ -282,7 +282,7 @@ class SceneContentTest {
         for (role in listOf("clerk", "staff", "register", "screen", "lifeguard", "customer", "manager", "supervisor", "guest", "tutor", "headTenant")) {
             assertNotNull(SceneFixture.scene(raw.replace("\"speaker\":\"coworker\"", "\"speaker\":\"$role\"")))
         }
-        assertEquals(3..3, SceneShelf.SUPPORTED_SCHEMAS)
+        assertTrue(SceneShelf.supports(4, "japan"))
     }
 
     @Test fun `stationStaff is schema 4 only and is distinct from staff`() {
@@ -307,7 +307,7 @@ class SceneContentTest {
         for (role in listOf("clerk", "staff", "register", "screen", "lifeguard", "customer", "manager", "supervisor", "guest", "tutor", "headTenant", "coworker")) {
             assertNotNull(SceneFixture.scene(raw.replace("\"speaker\":\"stationStaff\"", "\"speaker\":\"$role\"")))
         }
-        assertEquals(3..3, SceneShelf.SUPPORTED_SCHEMAS)
+        assertTrue(SceneShelf.supports(4, "japan"))
     }
 
     @Test fun `driver and announcement require schema 4 and preserve first review and detail`() {
@@ -329,7 +329,7 @@ class SceneContentTest {
             for (old in listOf("clerk", "staff", "register", "screen", "stationStaff"))
                 assertNotNull(SceneFixture.scene(raw.replace("\"speaker\":\"$wire\"", "\"speaker\":\"$old\"")))
         }
-        assertEquals(3..3, SceneShelf.SUPPORTED_SCHEMAS)
+        assertTrue(SceneShelf.supports(4, "japan"))
     }
 
     @Test fun `teacher and seniorColleague require schema 4 and preserve first review and detail`() {
@@ -351,7 +351,7 @@ class SceneContentTest {
             for (old in listOf("clerk", "staff", "register", "screen", "stationStaff", "driver", "announcement"))
                 assertNotNull(SceneFixture.scene(raw.replace("\"speaker\":\"$wire\"", "\"speaker\":\"$old\"")))
         }
-        assertEquals(3..3, SceneShelf.SUPPORTED_SCHEMAS)
+        assertTrue(SceneShelf.supports(4, "japan"))
     }
 
     @Test fun `action responses are exclusive localized and schema gated`() {

@@ -26,7 +26,7 @@ class ContextScreenTest {
         assertEquals(ScreenMock.Interaction.ContextOnly, q.phrasings.first().screen?.interaction)
         assertEquals(listOf("Clock in", "Roster", "Help"), q.phrasings.first().screen?.buttons?.map { it.text })
         assertNull(q.phrasings[1].screen)
-        assertEquals(3..3, SceneShelf.SUPPORTED_SCHEMAS)
+        assertTrue(SceneShelf.supports(4, "japan"))
     }
 
     @Test fun `context screens reject unsupported and malformed data`() {
