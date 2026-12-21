@@ -9,6 +9,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.platform.app.InstrumentationRegistry
 import app.tuji.android.AccountRoute
 import app.tuji.android.AppRoute
@@ -47,6 +49,7 @@ import app.tuji.android.manage.MyCollectionsViewModel
 import app.tuji.android.today.TodayViewModel
 import java.io.File
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Rule
 import org.junit.Test
 
@@ -65,32 +68,43 @@ class LateSceneAccessUiTest {
     @Test fun latePaidSceneWaitsWhileEntitlementIsUnknown() =
         checkLateScene("lifetime", null, "waiting")
 
+    @Test fun practicingSceneRedirectsWhenNewRevisionBecomesPaid() =
+        checkLateScene("free", Entitlement(), "practice-change")
+
     private fun checkLateScene(access: String, entitlement: Entitlement?, outcome: String) {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val app = context.applicationContext as TujiApplication
         val id = SceneId("late-paid-fixture")
-        val text = """{"schemaVersion":4,"id":"late-paid-fixture","revision":1,"destination":"japan",
+        fun packageBytes(revision: Int, access: String): ByteArray {
+            val text = """{"schemaVersion":4,"id":"late-paid-fixture","revision":$revision,"destination":"japan",
           "audience":{"primary":"travel"},"access":"$access",
           "title":{"zh-Hant":"PAID CONTENT","zh-Hans":"PAID CONTENT","en":"PAID CONTENT"},
           "summary":{"zh-Hant":"Summary","zh-Hans":"Summary","en":"Summary"},"questions":[{
           "id":"late-paid-fixture.q1","kind":"screen","goal":{"zh-Hant":"Goal","zh-Hans":"Goal","en":"Goal"},
+          "beforeQuestion":{"zh-Hant":"PRACTICE ACTIVE","zh-Hans":"PRACTICE ACTIVE","en":"PRACTICE ACTIVE"},
           "phrasings":[{"id":"late-paid-fixture.q1.p1","role":"first","speaker":"screen","speed":"normal","ambience":false,
             "screen":{"heading":"Screen","buttons":[],"interaction":"read-only","choiceOrder":["a","b"]}}],
           "choices":[{"id":"a","text":{"zh-Hant":"A","zh-Hans":"A","en":"A"},"correct":true},
             {"id":"b","text":{"zh-Hant":"B","zh-Hans":"B","en":"B"},"correct":false}],
           "response":{"text":"OK"},"explanation":{"zh-Hant":"E","zh-Hans":"E","en":"E"},"wordIds":[]}]}"""
-        val bytes = """{"packageVersion":1,"scene":$text,"media":[]}""".toByteArray()
-        val file = SceneStore.sha256(bytes) + ".json"
+            return """{"packageVersion":1,"scene":$text,"media":[]}""".toByteArray()
+        }
+        val version = AtomicInteger(1)
+        val bytes1 = packageBytes(1, access)
+        val bytes2 = packageBytes(2, "lifetime")
+        val files = listOf(bytes1, bytes2).associateBy { SceneStore.sha256(it) + ".json" }
+        val file1 = SceneStore.sha256(bytes1) + ".json"
+        val file2 = SceneStore.sha256(bytes2) + ".json"
         val folder = File(context.cacheDir, "late-paid-${UUID.randomUUID()}")
+        val owner = if (outcome == "practice-change") "practice-access-${UUID.randomUUID()}" else null
         val scenes = Scenes(context, lazy { error("silent fixture must not play audio") }, object : SceneRemote {
             override suspend fun index() = RemoteSceneIndex(
-                channel = "published", catalogRevision = 1, filesBase = "fixture:",
+                channel = "published", catalogRevision = version.get(), filesBase = "fixture:",
                 groups = listOf(RemoteSceneIndex.Group("fixture", LocalizedText("Fixture", "Fixture", "Fixture"), listOf(id))),
-                scenes = listOf(RemoteSceneIndex.Entry(id, 1, 4, "japan", file)),
+                scenes = listOf(RemoteSceneIndex.Entry(id, version.get(), 4, "japan", if (version.get() == 1) file1 else file2)),
             )
             override suspend fun file(name: String, base: String, anyNetwork: Boolean): ByteArray {
-                check(name == file)
-                return bytes
+                return checkNotNull(files[name])
             }
         }, object : SceneNetwork { override val online = true; override val allowsAutoDownload = true }, folder)
         try {
@@ -111,7 +125,7 @@ class LateSceneAccessUiTest {
                     ProgressStore.Snapshot(), emptyList(), emptyList(),
                     CompletionReadout(CompletionReadout.Inputs(false, emptyList(), 0, 0, 0, 0)), TodayInputs())
                 val shell = ShellContext(app, { nav }, { nav = it }, UserSettings(learningDirection = "zh-ja"),
-                    UiLanguage.En, null, entitlement, learning, models, rememberCoroutineScope())
+                    UiLanguage.En, owner, entitlement, learning, models, rememberCoroutineScope())
                 TujiTheme {
                     when (val route = nav.current) {
                         is SceneRoute -> SceneHost(route, shell, scenes)
@@ -137,10 +151,20 @@ class LateSceneAccessUiTest {
                     rule.onNodeWithText("PAID CONTENT").assertDoesNotExist()
                     rule.onNodeWithText("MEMBERSHIP").assertDoesNotExist()
                 }
+                "practice-change" -> {
+                    rule.onNodeWithText(context.getString(R.string.scene_start)).performScrollTo().performClick()
+                    rule.onNodeWithText("PRACTICE ACTIVE").assertIsDisplayed()
+                    version.set(2)
+                    rule.runOnIdle { scenes.library.refresh(Destination.JAPAN, isMember = true) }
+                    rule.waitUntil(15_000) { scenes.catalog.value.scene(id)?.revision == 2 }
+                    rule.onNodeWithText("PRACTICE ACTIVE").assertDoesNotExist()
+                    rule.onNodeWithText("MEMBERSHIP").assertIsDisplayed()
+                }
                 else -> error("unknown outcome")
             }
         } finally {
             folder.deleteRecursively()
+            owner?.let { File(context.filesDir, "scenes/$it.json").delete() }
         }
     }
 }
