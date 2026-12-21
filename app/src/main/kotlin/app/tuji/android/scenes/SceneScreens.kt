@@ -329,11 +329,12 @@ internal fun LookRow(
                     Box(Modifier.weight(1f)) { GlossedLine(line.text, scene.gloss(line.text), TujiType.h3, onPick) }
                     if (playable) ScenePlayButton(stringResource(R.string.scene_play), { audio.play(line, scene) })
                 }
-            } else {
-                question.firstPhrasing?.screen?.let { screen ->
-                    if (screen.interaction == app.tuji.android.core.scenes.ScreenMock.Interaction.ContextOnly) {
-                        ContextScreenView(screen, question.correctChoice?.id)
-                    } else ScreenMockView(screen, emptySet(), question.correctChoice?.id, null)
+            }
+            question.firstPhrasing?.screen?.let { screen ->
+                if (screen.interaction == app.tuji.android.core.scenes.ScreenMock.Interaction.ContextOnly) {
+                    ContextScreenView(screen, question.correctChoice?.id)
+                } else if (line == null) {
+                    ScreenMockView(screen, emptySet(), question.correctChoice?.id, null)
                 }
             }
             Row(Modifier.defaultMinSize(minHeight = 44.dp).padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TujiSpace.S2)) {
