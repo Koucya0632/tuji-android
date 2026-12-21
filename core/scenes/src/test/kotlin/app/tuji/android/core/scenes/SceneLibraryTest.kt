@@ -468,6 +468,62 @@ class SceneLibraryTest {
         checkMedia(reopened, 3, "old")
     }
 
+    @Test fun `station stable IDs load versioned clips through update rollback and offline restart`() = runTest {
+        fun published(name: String, expectedSha: String, revision: Int, voiceVersion: String): Published {
+            val bytes = requireNotNull(javaClass.getResourceAsStream("/station-stable/$name")).use { it.readBytes() }
+            assertEquals(expectedSha, SceneFixture.sha256(bytes))
+            val root = SceneCatalog.json.parseToJsonElement(bytes.toString(Charsets.UTF_8)).jsonObject
+            val questions = root.getValue("questions").jsonArray.map { element ->
+                val q = element.jsonObject
+                if ("wordIds" in q) q else buildJsonObject {
+                    q.forEach { (k, v) -> put(k, v) }; put("wordIds", JsonArray(emptyList()))
+                }
+            }
+            val scene = buildJsonObject {
+                root.forEach { (k, v) -> put(k, v) }
+                put("questions", JsonArray(questions))
+                put("revision", JsonPrimitive(revision))
+            }.toString()
+            val decoded = SceneFixture.scene(scene)
+            val names = decoded.questions.flatMap { q ->
+                q.phrasings.mapNotNull { it.spoken?.audio } + listOfNotNull(q.response.clip?.audio)
+            }.distinct()
+            assertEquals(24, names.size)
+            // Synthetic media bytes; no real audio is loaded or played.
+            return Published(scene, names.map { it to if (it.endsWith(".p2.mp3") && !it.contains(".direction.")) "$voiceVersion $it" else "unchanged $it" })
+        }
+        val oldSha = "4b3d1544ef72ffcd39ffb5c56ff0a45a9d2cf5e13b553304c2799337969ccb72"
+        val stableSha = "ce73372b7cf3e2e0ba56299488abeecb49a11f060970581ac82e4455970fa8e3"
+        val old = published("before.json", oldSha, 1, "old")
+        val stable = published("stable.json", stableSha, 2, "new")
+        val rollback = published("before.json", oldSha, 3, "old")
+        val station = SceneId("station-transfer")
+        val clips = old.stored.content.media.filter { it.name.endsWith(".p2.mp3") && !it.name.contains(".direction.") }.map { it.name }
+        assertEquals(5, clips.size)
+        fun checkMedia(library: SceneLibrary, revision: Int, version: String) {
+            val scene = requireNotNull(library.catalog.value.scene(station))
+            assertEquals(revision, scene.revision)
+            assertTrue(scene.media.isReady)
+            for (name in clips) assertEquals("$version $name", File(requireNotNull(scene.media.files[name])).readText())
+        }
+        val library = library()
+        remote.publish(listOf(old)); refresh(library, isMember = true)
+        checkMedia(library, 1, "old")
+        val observed = mutableSetOf<Int>()
+        remote.publish(listOf(stable)); remote.forget()
+        remote.onMedia = { library.catalog.value.scene(station)?.let { observed += it.revision } }
+        refresh(library, isMember = true)
+        assertEquals(setOf(1), observed)
+        checkMedia(library, 2, "new")
+        assertEquals(clips.map { SceneFixture.file("new $it", "mp3") }.toSet(), remote.mediaRequested.toSet())
+        remote.onMedia = null
+        remote.publish(listOf(rollback)); refresh(library, isMember = true)
+        checkMedia(library, 3, "old")
+        network.online = false
+        val reopened = library(); advanceUntilIdle()
+        checkMedia(reopened, 3, "old")
+    }
+
     @Test fun `a session keeps its files while a new version arrives`() = runTest {
         remote.publish(listOf(bankAt(1, clips = 2)))
         val library = library()
