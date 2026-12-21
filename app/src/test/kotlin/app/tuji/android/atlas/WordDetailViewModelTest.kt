@@ -136,6 +136,40 @@ class WordDetailViewModelTest {
         fresh.close()
     }
 
+    @Test fun `old VM disposal never stops the newer VM speech owner`() = runTest(dispatcher) {
+        val engine = object : app.tuji.android.study.SpeechEngine {
+            lateinit var listener: app.tuji.android.study.SpeechEngine.Listener
+            val ids = mutableListOf<String>()
+            var stops = 0
+            override fun listen(listener: app.tuji.android.study.SpeechEngine.Listener) { this.listener = listener }
+            override fun available(language: TargetLanguage, accent: String) = true
+            override fun start(text: String, language: TargetLanguage, accent: String, rate: Float, id: String): Boolean {
+                ids += id
+                return true
+            }
+            override fun stop() { stops++ }
+        }
+        val speaker = app.tuji.android.study.TtsSpeaker(engine, { it() }, { true })
+        val first = vm(noClip, Player(), speaker)
+        val second = vm(noClip, Player(), speaker)
+        first.load(noClip.id); second.load(noClip.id); advanceUntilIdle()
+        val old = first.newPlayback().also { it.activate() }
+        val fresh = second.newPlayback().also { it.activate() }
+        old.play(); runCurrent()
+        val oldId = engine.ids.last()
+        fresh.play(); runCurrent()
+        val newId = engine.ids.last()
+        val count = engine.stops
+        old.close(); old.play(); engine.listener.error(oldId); runCurrent()
+        assertEquals(count, engine.stops)
+        assertEquals(2, engine.ids.size)
+        assertTrue((second.state.value as WordDetailViewModel.State.Loaded).playing)
+        engine.listener.done(newId); runCurrent()
+        assertFalse((second.state.value as WordDetailViewModel.State.Loaded).playing)
+        assertFalse((second.state.value as WordDetailViewModel.State.Loaded).audioFailed)
+        fresh.close()
+    }
+
     @Test fun `a word with no recording is read by the system voice in its own language`() = runTest(dispatcher) {
         val player = Player()
         val voice = Voice(setOf(TargetLanguage.JA))
