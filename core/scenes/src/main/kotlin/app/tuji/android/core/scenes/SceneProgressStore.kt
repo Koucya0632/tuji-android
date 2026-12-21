@@ -1,6 +1,9 @@
 package app.tuji.android.core.scenes
 
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.StandardCopyOption
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -23,6 +26,9 @@ class SceneProgressStore(
     private val directory: File,
     private val bundled: () -> SceneCatalog = { SceneCatalog.empty },
     private val log: (String) -> Unit = {},
+    private val replaceFile: (Path, Path) -> Unit = { source, target ->
+        Files.move(source, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+    },
 ) {
     private val json = Json { ignoreUnknownKeys = true; allowStructuredMapKeys = true }
     private val _book = MutableStateFlow(SceneProgressBook())
@@ -100,15 +106,21 @@ class SceneProgressStore(
         json.encodeToString(SceneProgressBook.serializer(), book.withLegacyCursorMirrors(bundled()))
 
     private fun write(book: SceneProgressBook, account: String) {
-        runCatching {
-            directory.mkdirs()
-            val target = file(account)
-            val temp = File(directory, target.name + ".tmp")
-            temp.writeText(encode(book))
-            if (!temp.renameTo(target)) {
-                target.delete()
-                temp.renameTo(target)
+        var temp: Path? = null
+        try {
+            Files.createDirectories(directory.toPath())
+            val target = file(account).toPath()
+            temp = Files.createTempFile(directory.toPath(), "scene-progress-", ".tmp")
+            temp.toFile().outputStream().use { stream ->
+                stream.write(encode(book).toByteArray(Charsets.UTF_8))
+                stream.fd.sync()
             }
-        }.onFailure { log("scene progress not saved: ${it.message}") }
+            replaceFile(temp, target)
+            temp = null
+        } catch (error: Exception) {
+            log("scene progress not saved: ${error.message}")
+        } finally {
+            temp?.let { runCatching { Files.deleteIfExists(it) } }
+        }
     }
 }
