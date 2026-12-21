@@ -40,6 +40,23 @@ class ContextScreenTest {
         assertThrows(SerializationException::class.java) { SceneFixture.scene(json(interaction = "future")) }
     }
 
+    @Test fun `context screen prevents reverse links and recommendations without muting practice`() {
+        val scene = SceneFixture.scene(json())
+        val protected = scene.copy(questions = listOf(scene.questions.single().copy(wordIds = listOf("secret"))))
+        val q = protected.questions.single()
+        assertTrue(q.hasProtectedPreview)
+        assertFalse(q.showInLookAhead)
+        assertTrue(q.publicWordIds.isEmpty())
+        assertEquals("Tap Clock in", q.firstPhrasing?.spoken?.text)
+        val catalog = SceneCatalog.of(listOf(protected))
+        assertTrue(SceneLinks.mentions("secret", catalog, null).isEmpty())
+        assertTrue(SceneLinks.scenesForTopic("topic", mapOf("secret" to "topic"), catalog).isEmpty())
+        val p = q.phrasings.first().copy(screen = null)
+        val legacy = protected.copy(questions = listOf(q.copy(phrasings = listOf(p))))
+        assertEquals(1, SceneLinks.mentions("secret", SceneCatalog.of(listOf(legacy)), null).size)
+        assertEquals(listOf(legacy), SceneLinks.scenesForTopic("topic", mapOf("secret" to "topic"), SceneCatalog.of(listOf(legacy))))
+    }
+
     @Test fun `context screen rejects a staged question`() {
         val scene = SceneFixture.scene(json())
         val stage = SceneStage(emptyList(), mapOf("context.q1" to StageStep("background")))

@@ -270,7 +270,7 @@ fun SceneDetailScreen(
             SceneRule()
             scene.questions.forEachIndexed { index, question ->
                 // The look-ahead row also exposes meaning, response and glosses.
-                val hasContextScreen = question.phrasings.any { it.screen?.interaction == app.tuji.android.core.scenes.ScreenMock.Interaction.ContextOnly }
+                val hasContextScreen = question.hasContextScreen
                 if (question.showInLookAhead || hasContextScreen) {
                     val related = if (hasContextScreen) emptyList() else relatedWords(question.publicWordIds)
                     LookRow(audio, scene, question, index + 1, language, related, onOpenWord, playable = here) { glossed = it }
@@ -320,7 +320,7 @@ internal fun LookRow(
 ) {
     // Progress currently has no version-bound proof of a correct answer. The detail page is
     // a pre-practice entry, so never expose this question's line, answer, response or illustration.
-    if (question.phrasings.any { it.screen?.interaction == app.tuji.android.core.scenes.ScreenMock.Interaction.ContextOnly }) {
+    if (question.hasContextScreen) {
         Row(Modifier.padding(start = TujiSpace.S4, end = 12.dp, top = 18.dp, bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("$number", style = TujiType.label, color = TujiColor.Ink3, modifier = Modifier.width(16.dp))
             Text(stringResource(R.string.scene_context_hidden), style = TujiType.bodySmStrong, color = TujiColor.Ink2)

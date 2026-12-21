@@ -79,7 +79,7 @@ fun recapRows(
 
 /** Server recap status does not prove this device resolved the protected question. */
 internal fun recapGoal(question: SceneQuestion, language: UiLanguage): String? =
-    if (question.hasProtectedWords) null else question.goal.resolved(language)
+    if (question.hasProtectedPreview) null else question.goal.resolved(language)
 
 private const val TAG = "SceneWalkRecap"
 

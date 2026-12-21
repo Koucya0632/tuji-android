@@ -29,6 +29,17 @@ class SceneWalkRecapTest {
         assertEquals(null, recapGoal(screen, UiLanguage.En))
     }
 
+    @Test fun `context screen hides recap goal while old question remains visible`() {
+        val screen = app.tuji.android.core.scenes.ScreenMock("heading", buttons = emptyList(),
+            interaction = app.tuji.android.core.scenes.ScreenMock.Interaction.ContextOnly)
+        val p = app.tuji.android.core.scenes.Phrasing(app.tuji.android.core.scenes.PhrasingId("p"),
+            app.tuji.android.core.scenes.Phrasing.Role.First, app.tuji.android.core.scenes.Phrasing.Speaker.Staff,
+            app.tuji.android.core.scenes.Phrasing.Speed.Normal, false, null, screen)
+        val q = question("context", SceneQuestion.Kind.Listening).copy(phrasings = listOf(p))
+        assertEquals(null, recapGoal(q, UiLanguage.ZhHant))
+        assertEquals("g", recapGoal(q.copy(phrasings = listOf(p.copy(screen = null))), UiLanguage.ZhHant))
+    }
+
     private val text = LocalizedText("g", "g", "g")
 
     private fun question(id: String, kind: SceneQuestion.Kind) = SceneQuestion(

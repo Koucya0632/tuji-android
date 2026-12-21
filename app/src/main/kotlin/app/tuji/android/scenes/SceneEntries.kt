@@ -59,6 +59,19 @@ fun SceneTodayCard(
     val catalog by scenes.catalog.collectAsState()
     // Offline, only a 場面 that is on the phone: the card never leads to 沒有網路.
     val pick = SceneCards.pick(catalog.scenesIn(destination).scenes, book, LocalDay.today()) { SceneCards.canOpen(it, isMember, online) } ?: return
+    SceneTodayCardContent(pick, book, language, onOpenList, onOpen, modifier)
+}
+
+/** The actual card body; selection stays in SceneTodayCard. */
+@Composable
+internal fun SceneTodayCardContent(
+    pick: SceneCardPick,
+    book: app.tuji.android.core.scenes.SceneProgressBook,
+    language: UiLanguage,
+    onOpenList: () -> Unit,
+    onOpen: (SceneId) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(modifier.height(198.dp).background(TujiColor.Paper).border(1.dp, TujiColor.Rule)) {
         Row(Modifier.fillMaxWidth().padding(start = TujiSpace.S3), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.scene_practice), style = TujiType.label, color = TujiColor.Ink2, modifier = Modifier.weight(1f))
@@ -69,7 +82,7 @@ fun SceneTodayCard(
         Column(
             Modifier.weight(1f).fillMaxWidth().tujiClickable { onOpen(pick.scene.id) }.padding(start = TujiSpace.S3, end = TujiSpace.S3, top = 2.dp, bottom = 14.dp),
         ) {
-            pick.scene.questions.firstOrNull()?.lookLine?.let {
+            pick.scene.questions.firstOrNull()?.takeIf { !it.hasProtectedPreview }?.lookLine?.let {
                 OneLine("「${it.text}」", TujiType.h3.copy(fontSize = 20.sp), TujiColor.Ink)
             }
             OneLine(pick.scene.title.resolved(language), TujiType.bodySmStrong, TujiColor.Ink2, Modifier.padding(top = 2.dp))

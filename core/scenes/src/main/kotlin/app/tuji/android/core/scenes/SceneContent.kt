@@ -209,8 +209,11 @@ data class SceneQuestion(
     enum class WordReveal { @SerialName("afterResolution") AfterResolution }
 
     val hasProtectedWords: Boolean get() = wordReveal == WordReveal.AfterResolution
-    val publicWordIds: List<String> get() = if (hasProtectedWords) emptyList() else wordIds
-    val showInLookAhead: Boolean get() = !hasProtectedWords
+    val hasContextScreen: Boolean get() = phrasings.any { it.screen?.interaction == ScreenMock.Interaction.ContextOnly }
+    /** No version-bound correct-answer proof exists for previews and reverse links. */
+    val hasProtectedPreview: Boolean get() = hasProtectedWords || hasContextScreen
+    val publicWordIds: List<String> get() = if (hasProtectedPreview) emptyList() else wordIds
+    val showInLookAhead: Boolean get() = !hasProtectedPreview
 
     @Serializable
     enum class Kind {
