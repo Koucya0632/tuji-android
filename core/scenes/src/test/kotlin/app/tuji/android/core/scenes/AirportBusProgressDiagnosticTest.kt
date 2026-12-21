@@ -32,7 +32,7 @@ class AirportBusProgressDiagnosticTest {
             val oldP2 = before.phrasings.single { it.id.raw.endsWith(".p2") }
             val newP2 = after.phrasings.single { it.id.raw.endsWith(".p2.accepted-kore") }
             val p3 = before.phrasings.single { it.id.raw.endsWith(".p3") }
-            assertEquals(oldP2.spoken?.text, newP2.spoken?.text)
+            assertEquals(requireNotNull(oldP2.spoken).text, requireNotNull(newP2.spoken).text)
             val progress = QuestionProgress(stage = QuestionStage.Reviewed, usedPhrasingIds = setOf(oldP2.id, p3.id))
             assertEquals(p3.id, ScenePractice.phrasing(before, progress, PracticeMode.Rehearsal)?.id)
             assertEquals(newP2.id, ScenePractice.phrasing(after, progress, PracticeMode.Rehearsal)?.id)
