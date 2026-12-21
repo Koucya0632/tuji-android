@@ -14,6 +14,11 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.runCurrent
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.yield
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -406,6 +411,61 @@ class SceneLibraryTest {
         refresh(library)
         assertEquals(setOf("taxi r1", "bank r1"), during)
         assertEquals(listOf("taxi r1", "bank r2"), ready(library))
+    }
+
+    @Test fun `airport bus stable IDs load versioned clips through update rollback and offline restart`() = runTest {
+        fun published(name: String, expectedSha: String, revision: Int, voiceVersion: String): Published {
+            val bytes = requireNotNull(javaClass.getResourceAsStream("/airport-bus/$name")).use { it.readBytes() }
+            assertEquals(expectedSha, SceneFixture.sha256(bytes))
+            val root = SceneCatalog.json.parseToJsonElement(bytes.toString(Charsets.UTF_8)).jsonObject
+            val questions = root.getValue("questions").jsonArray.map { element ->
+                val q = element.jsonObject
+                check("wordIds" !in q)
+                buildJsonObject { q.forEach { (k, v) -> put(k, v) }; put("wordIds", JsonArray(emptyList())) }
+            }
+            val scene = buildJsonObject {
+                root.forEach { (k, v) -> put(k, v) }
+                put("questions", JsonArray(questions))
+                put("revision", JsonPrimitive(revision))
+            }.toString()
+            val decoded = SceneFixture.scene(scene)
+            val names = decoded.questions.flatMap { q ->
+                q.phrasings.mapNotNull { it.spoken?.audio } + listOfNotNull(q.response.clip?.audio)
+            }.distinct()
+            assertEquals(24, names.size)
+            // Synthetic media bytes; no real audio is loaded or played.
+            return Published(scene, names.map { it to if (it.endsWith(".p2.mp3")) "$voiceVersion $it" else "unchanged $it" })
+        }
+        val oldSha = "974dc67de51324576b624dea922f65c016b543ace943e1b1a282d2b73ddacfaf"
+        val stableSha = "13b29d0a2f8e46a6b8f3f9c8674666f257b8cf393b10f089aadd8bae731039b1"
+        val old = published("pre-voice.json", oldSha, 1, "old")
+        val stable = published("stable.json", stableSha, 2, "new")
+        val rollback = published("pre-voice.json", oldSha, 3, "old")
+        val airport = SceneId("airport-bus")
+        val clips = old.stored.content.media.filter { it.name.endsWith(".p2.mp3") }.map { it.name }
+        assertEquals(6, clips.size)
+        fun checkMedia(library: SceneLibrary, revision: Int, version: String) {
+            val scene = requireNotNull(library.catalog.value.scene(airport))
+            assertEquals(revision, scene.revision)
+            assertTrue(scene.media.isReady)
+            for (name in clips) assertEquals("$version $name", File(requireNotNull(scene.media.files[name])).readText())
+        }
+        val library = library()
+        remote.publish(listOf(old)); refresh(library, isMember = true)
+        checkMedia(library, 1, "old")
+        val observed = mutableSetOf<Int>()
+        remote.publish(listOf(stable)); remote.forget()
+        remote.onMedia = { library.catalog.value.scene(airport)?.let { observed += it.revision } }
+        refresh(library, isMember = true)
+        assertEquals(setOf(1), observed)
+        checkMedia(library, 2, "new")
+        assertEquals(clips.map { SceneFixture.file("new $it", "mp3") }.toSet(), remote.mediaRequested.toSet())
+        remote.onMedia = null
+        remote.publish(listOf(rollback)); refresh(library, isMember = true)
+        checkMedia(library, 3, "old")
+        network.online = false
+        val reopened = library(); advanceUntilIdle()
+        checkMedia(reopened, 3, "old")
     }
 
     @Test fun `a session keeps its files while a new version arrives`() = runTest {
