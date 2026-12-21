@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.platform.app.InstrumentationRegistry
+import app.tuji.android.R
 import app.tuji.android.core.design.TujiTheme
 import app.tuji.android.core.model.UiLanguage
 import app.tuji.android.core.scenes.*
@@ -91,6 +92,7 @@ class ICBalanceCandidateUiTest {
             rule.onNodeWithText(answer).performScrollTo().performClick()
             rule.onNodeWithTag("scene-response-answer").performScrollTo().assertIsDisplayed()
             rule.onNodeWithTag("scene-response-answer").assertTextEquals(action)
+            rule.onNodeWithText(context.getString(R.string.scene_correct_answer)).assertIsDisplayed()
         } finally {
             instrumentation.runOnMainSync { audio.close() }
             directory.deleteRecursively()
