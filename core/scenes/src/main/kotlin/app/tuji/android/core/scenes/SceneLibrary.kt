@@ -105,7 +105,9 @@ class SceneLibrary(
         val contents: SceneShelf.Contents,
     )
 
-    private val loaded = scope.async {
+    private var loaded = startCacheLoad()
+
+    private fun startCacheLoad(start: CoroutineStart = CoroutineStart.DEFAULT): Deferred<Unit> = scope.async(start = start) {
         try {
             val found = withContext(io) {
                 val index = store.index()
@@ -128,6 +130,16 @@ class SceneLibrary(
         } catch (error: Exception) {
             log("scene cache could not be loaded: $error")
             cacheStatus.value = SceneCacheState.Failed
+        }
+    }
+
+    /** Try again after a failed read; simultaneous retries share one load. */
+    fun retryCacheLoad() {
+        scope.launch {
+            if (cacheStatus.value != SceneCacheState.Failed) return@launch
+            loaded = startCacheLoad(start = CoroutineStart.LAZY)
+            cacheStatus.value = SceneCacheState.Loading
+            loaded.start()
         }
     }
 

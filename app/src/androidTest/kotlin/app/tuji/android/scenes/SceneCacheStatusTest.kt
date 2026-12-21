@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.platform.app.InstrumentationRegistry
 import app.tuji.android.R
 import app.tuji.android.core.design.TujiTheme
@@ -23,9 +24,10 @@ class SceneCacheStatusTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val state = mutableStateOf(SceneCacheState.Loading)
         val backs = AtomicInteger()
+        val retries = AtomicInteger()
         rule.setContent {
             TujiTheme {
-                if (SceneCacheStatus(state.value) { backs.incrementAndGet() }) Text("fixture practice")
+                if (SceneCacheStatus(state.value, { backs.incrementAndGet() }, { retries.incrementAndGet() })) Text("fixture practice")
             }
         }
         rule.onNodeWithText(context.getString(R.string.study_loading)).assertIsDisplayed()
@@ -35,6 +37,8 @@ class SceneCacheStatusTest {
         rule.runOnIdle { state.value = SceneCacheState.Failed }
         rule.onNodeWithText(context.getString(R.string.load_failed)).assertIsDisplayed()
         rule.onNodeWithText("fixture practice").assertDoesNotExist()
+        rule.onNodeWithText(context.getString(R.string.retry)).performScrollTo().performClick()
+        assertEquals(1, retries.get())
         rule.runOnIdle { state.value = SceneCacheState.Ready }
         rule.onNodeWithText("fixture practice").assertIsDisplayed()
     }
