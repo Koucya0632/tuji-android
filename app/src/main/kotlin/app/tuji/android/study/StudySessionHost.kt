@@ -70,6 +70,7 @@ fun StudySessionHost(route: StudyRoute, shell: ShellContext) {
             accent = settings.accent,
             showChinese = settings.showZh,
             session = direction.targetLanguage,
+            online = { app.isOnline() },
             insights = rememberWordInsights(app.wordInsightsStore, wordId, direction, uiLang, shell.entitlement),
         )
     }

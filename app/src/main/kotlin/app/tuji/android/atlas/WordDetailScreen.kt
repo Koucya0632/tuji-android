@@ -178,6 +178,10 @@ fun WordDetailScreen(
                 modifier = Modifier.padding(horizontal = TujiSpace.S4),
             )
 
+            if (s.audioFailed) {
+                Text(stringResource(R.string.word_audio_failed), modifier = Modifier.padding(horizontal = TujiSpace.S4), color = TujiColor.Ink2)
+            }
+
             // Spelled out here, not drawn as a scale: this is the one screen
             // given over to a single word, so it is the one place where "how
             // well do I know this, and when does it come back" is worth a
@@ -200,6 +204,8 @@ fun WordDetailScreen(
                 session = session,
                 speech = speech,
                 accent = accent,
+                examplePlayer = vm,
+                playingExample = s.playingExample,
                 modifier = Modifier.padding(horizontal = TujiSpace.S4),
             )
 
@@ -371,6 +377,8 @@ internal fun WordDetailSections(
     /** Says an example sentence, synthesised as on iOS. Null draws no speaker. */
     speech: WordSpeaking? = null,
     accent: String = "us",
+    examplePlayer: WordDetailViewModel? = null,
+    playingExample: Int? = null,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(TujiSpace.S4)) {
@@ -381,9 +389,18 @@ internal fun WordDetailSections(
         if (examples.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(TujiSpace.S3)) {
                 SectionTitle(stringResource(R.string.word_examples_title))
-                examples.forEach { (example, sentence) ->
+                examples.forEachIndexed { index, (example, sentence) ->
                     ExampleCard(example, sentence, showChinese, language) {
-                        SentenceSpeakerButton(sentence, language, speech, accent)
+                        if (examplePlayer == null) {
+                            SentenceSpeakerButton(sentence, language, speech, accent)
+                        } else if (examplePlayer.canPlayExample(example, sentence, language)) {
+                            TujiIconButton(
+                                label = stringResource(R.string.study_play_sentence),
+                                onClick = { examplePlayer.playExample(example, sentence, language, index) },
+                                size = 32.dp,
+                                ground = if (playingExample == index) TujiColor.Current else TujiColor.Paper,
+                            ) { TujiGlyph.Speaker(size = 14.dp, tint = TujiColor.Ink) }
+                        }
                     }
                 }
             }

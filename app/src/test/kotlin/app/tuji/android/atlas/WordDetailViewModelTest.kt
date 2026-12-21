@@ -6,17 +6,20 @@ import app.tuji.android.core.model.ClipPlaying
 import app.tuji.android.core.model.LearningDirection
 import app.tuji.android.core.model.TargetLanguage
 import app.tuji.android.core.model.WordDetail
+import app.tuji.android.core.model.WordExample
 import app.tuji.android.core.model.WordSpeaking
 import app.tuji.android.core.model.WordsListResponse
 import app.tuji.android.core.network.AtlasItemReading
 import app.tuji.android.core.network.CatalogReading
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -42,8 +45,11 @@ class WordDetailViewModelTest {
 
     private class Player : ClipPlaying {
         val played = mutableListOf<String?>()
-        override fun canPlay(url: String?, online: Boolean) = url != null
-        override suspend fun play(url: String?, rate: Float): ClipPlayback { played += url; return ClipPlayback.Finished }
+        var cached = false
+        var result = ClipPlayback.Finished
+        var throwOnPlay = false
+        override fun canPlay(url: String?, online: Boolean) = url != null && (online || cached)
+        override suspend fun play(url: String?, rate: Float): ClipPlayback { played += url; if (throwOnPlay) error("synthetic failure"); return result }
         override fun stop() = Unit
     }
 
@@ -56,7 +62,7 @@ class WordDetailViewModelTest {
         override fun stop() = Unit
     }
 
-    private fun vm(word: WordDetail, player: Player, voice: WordSpeaking?, accent: String = "uk") = WordDetailViewModel(
+    private fun vm(word: WordDetail, player: Player, voice: WordSpeaking?, accent: String = "uk", currentAccent: () -> String = { accent }, online: () -> Boolean = { true }) = WordDetailViewModel(
         catalog = Catalog(word),
         atlas = object : AtlasItemReading { override suspend fun itemDetail(itemId: String, lang: String) = word },
         audio = player,
@@ -65,6 +71,8 @@ class WordDetailViewModelTest {
         accent = accent,
         speech = voice,
         scope = TestScope(dispatcher),
+        currentAccent = currentAccent,
+        online = online,
     )
 
     private val noClip = WordDetail(id = "atlas:1", word = "アニメーション", targetLanguage = TargetLanguage.JA)
@@ -120,5 +128,94 @@ class WordDetailViewModelTest {
         vm.play(); advanceUntilIdle()
         assertTrue(player.played.isEmpty())
         assertTrue(voice.spoken.isEmpty())
+    }
+
+    @Test fun `accent changes on the same model affect headword and each example`() = runTest(dispatcher) {
+        val ex0 = WordExample(target = "First.", audioUrls = mapOf("en-US" to "us-first", "en-AU" to "au-first"))
+        val ex1 = WordExample(target = "Second.", audioUrls = mapOf("en-US" to "us-second", "en-AU" to "au-second"))
+        val word = WordDetail(id = "break", word = "break", targetLanguage = TargetLanguage.EN,
+            audioUrls = mapOf("en-US" to "us-word", "en-AU" to "au-word"), examples = listOf(ex0, ex1))
+        var accent = "us"; val player = Player(); val voice = Voice(setOf(TargetLanguage.EN))
+        val vm = vm(word, player, voice, currentAccent = { accent })
+        vm.load(word.id); advanceUntilIdle()
+        vm.play(); advanceUntilIdle(); vm.playExample(ex0, "First.", TargetLanguage.EN, 0); advanceUntilIdle()
+        accent = "au"
+        vm.play(); advanceUntilIdle(); vm.playExample(ex1, "Second.", TargetLanguage.EN, 1); advanceUntilIdle()
+        assertEquals(listOf("us-word", "us-first", "au-word", "au-second"), player.played)
+        assertTrue(voice.spoken.isEmpty())
+    }
+
+    @Test fun `offline uncached and absent AU clips use only AU synthesis before playing`() = runTest(dispatcher) {
+        val ex = WordExample(target = "First.", audioUrls = mapOf("en-US" to "us-first", "en-AU" to "au-first"))
+        val word = WordDetail(id = "break", word = "break", targetLanguage = TargetLanguage.EN,
+            audioUrls = mapOf("en-US" to "us-word", "en-AU" to "au-word"), examples = listOf(ex))
+        val player = Player(); val voice = Voice(setOf(TargetLanguage.EN))
+        val vm = vm(word, player, voice, accent = "au", online = { false })
+        vm.load(word.id); advanceUntilIdle(); vm.play(); advanceUntilIdle()
+        vm.playExample(ex, "First.", TargetLanguage.EN, 0); advanceUntilIdle()
+        assertTrue(player.played.isEmpty())
+        assertEquals(listOf(Triple("break", TargetLanguage.EN, "au"), Triple("First.", TargetLanguage.EN, "au")), voice.spoken)
+        player.cached = true; vm.playExample(ex, "First.", TargetLanguage.EN, 0); advanceUntilIdle()
+        assertEquals(listOf("au-first"), player.played)
+    }
+
+    @Test fun `failed or interrupted recording never automatically repeats as synthesis`() = runTest(dispatcher) {
+        val ex = WordExample(target = "First.", audioUrls = mapOf("en-AU" to "au-first"))
+        val word = WordDetail(id = "break", word = "break", targetLanguage = TargetLanguage.EN,
+            audioUrls = mapOf("en-AU" to "au-word"), examples = listOf(ex))
+        val player = Player(); val voice = Voice(setOf(TargetLanguage.EN)); val vm = vm(word, player, voice, accent = "au")
+        vm.load(word.id); advanceUntilIdle(); player.result = ClipPlayback.Failed
+        vm.play(); advanceUntilIdle(); assertTrue((vm.state.value as WordDetailViewModel.State.Loaded).audioFailed)
+        vm.playExample(ex, "First.", TargetLanguage.EN, 0); advanceUntilIdle()
+        assertTrue((vm.state.value as WordDetailViewModel.State.Loaded).audioFailed)
+        player.result = ClipPlayback.Interrupted; vm.play(); advanceUntilIdle()
+        assertFalse((vm.state.value as WordDetailViewModel.State.Loaded).audioFailed)
+        assertEquals(listOf("au-word", "au-first", "au-word"), player.played); assertTrue(voice.spoken.isEmpty())
+    }
+
+    @Test fun `AU never substitutes US example and unbound fallback text never uses target clip`() = runTest(dispatcher) {
+        val ex = WordExample(target = "First.", audioUrls = mapOf("en-US" to "us-first"))
+        val fallback = WordExample(en = "Fallback.", audioUrls = mapOf("en-AU" to "unbound"))
+        val word = WordDetail(id = "x", word = "x", targetLanguage = TargetLanguage.EN, examples = listOf(ex, fallback))
+        val player = Player(); val voice = Voice(setOf(TargetLanguage.EN)); val vm = vm(word, player, voice, accent = "au")
+        vm.load(word.id); advanceUntilIdle(); vm.playExample(ex, "First.", TargetLanguage.EN, 0); advanceUntilIdle()
+        vm.playExample(fallback, "Fallback.", TargetLanguage.EN, 1); advanceUntilIdle()
+        assertTrue(player.played.isEmpty()); assertEquals(listOf(Triple("First.",TargetLanguage.EN,"au"),Triple("Fallback.",TargetLanguage.EN,"au")),voice.spoken)
+    }
+
+    @Test fun `exception after requesting clip reports failure without repeating it`() = runTest(dispatcher) {
+        val word = WordDetail(id = "x", word = "x", targetLanguage = TargetLanguage.EN, audioUrls = mapOf("en-AU" to "au-word"))
+        val player = Player().apply { throwOnPlay = true }; val voice = Voice(setOf(TargetLanguage.EN))
+        val vm = vm(word, player, voice, accent = "au"); vm.load(word.id); advanceUntilIdle()
+        vm.play(); advanceUntilIdle()
+        assertTrue((vm.state.value as WordDetailViewModel.State.Loaded).audioFailed)
+        assertEquals(listOf("au-word"), player.played); assertTrue(voice.spoken.isEmpty())
+    }
+
+    @Test fun `offline unavailable without AU device voice reports no playback on stale tap`() = runTest(dispatcher) {
+        val word = WordDetail(id = "x", word = "x", targetLanguage = TargetLanguage.EN, audioUrls = mapOf("en-AU" to "au-word"))
+        val player = Player(); val voice = Voice(setOf(TargetLanguage.EN), australianAvailable = false)
+        val vm = vm(word, player, voice, accent = "au", online = { false }); vm.load(word.id); advanceUntilIdle()
+        assertFalse(vm.canPlay(word)); vm.play(); advanceUntilIdle()
+        assertTrue((vm.state.value as WordDetailViewModel.State.Loaded).audioFailed)
+        assertTrue(player.played.isEmpty()); assertTrue(voice.spoken.isEmpty())
+    }
+
+    @Test fun `leaving while clip is pending cancels it and clears its UI state`() = runTest(dispatcher) {
+        var stopped = false
+        val player = object : ClipPlaying {
+            override fun canPlay(url: String?, online: Boolean) = url != null
+            override suspend fun play(url: String?, rate: Float): ClipPlayback = awaitCancellation()
+            override fun stop() { stopped = true }
+        }
+        val word = WordDetail(id = "x", word = "x", targetLanguage = TargetLanguage.EN, audioUrls = mapOf("en-AU" to "au-word"))
+        val voice = Voice(setOf(TargetLanguage.EN))
+        val vm = WordDetailViewModel(catalog = Catalog(word), atlas = object : AtlasItemReading {
+            override suspend fun itemDetail(itemId: String, lang: String) = word
+        }, audio = player, direction = LearningDirection.ZH_EN, uiLang = "zh-Hant", accent = "au", speech = voice, scope = TestScope(dispatcher))
+        vm.load(word.id); advanceUntilIdle(); vm.play(); runCurrent()
+        assertTrue((vm.state.value as WordDetailViewModel.State.Loaded).playing)
+        stopped = false; vm.stop(); runCurrent()
+        assertTrue(stopped); assertFalse((vm.state.value as WordDetailViewModel.State.Loaded).playing); assertTrue(voice.spoken.isEmpty())
     }
 }

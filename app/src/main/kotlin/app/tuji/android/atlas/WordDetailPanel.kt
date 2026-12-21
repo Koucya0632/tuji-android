@@ -5,8 +5,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -47,6 +49,7 @@ internal fun WordDetailPanel(
     accent: String,
     showChinese: Boolean,
     session: TargetLanguage,
+    online: () -> Boolean = { true },
     /**
      * 容易混淆 and the rest, as on the word page — but with no links and no way
      * through a lock: either would take the reader out of the session.
@@ -54,7 +57,8 @@ internal fun WordDetailPanel(
     insights: WordInsights? = null,
     modifier: Modifier = Modifier,
 ) {
-    val vm = remember(wordId) {
+    val currentAccent = rememberUpdatedState(accent)
+    val vm = remember(wordId, direction, uiLang) {
         WordDetailViewModel(
             catalog = catalog,
             atlas = atlas,
@@ -63,8 +67,11 @@ internal fun WordDetailPanel(
             uiLang = uiLang,
             accent = accent,
             speech = speech,
+            currentAccent = { currentAccent.value },
+            online = online,
         ).also { it.load(wordId) }
     }
+    DisposableEffect(vm) { onDispose { vm.stop() } }
     val state by vm.state.collectAsStateWithLifecycle()
 
     when (val s = state) {
@@ -84,8 +91,11 @@ internal fun WordDetailPanel(
                 session = session,
                 speech = speech,
                 accent = accent,
+                examplePlayer = vm,
+                playingExample = s.playingExample,
                 modifier = Modifier.fillMaxWidth(),
             )
+            if (s.audioFailed) androidx.compose.material3.Text(stringResource(R.string.word_audio_failed))
             WordInsightsSection(
                 insights = insights,
                 onOpenWord = null,

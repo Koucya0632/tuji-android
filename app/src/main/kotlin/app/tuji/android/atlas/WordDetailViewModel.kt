@@ -4,6 +4,10 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.tuji.android.core.model.ClipPlaying
+import app.tuji.android.core.model.ClipPlayback
+import app.tuji.android.core.model.TargetLanguage
+import app.tuji.android.core.model.WordExample
+import app.tuji.android.core.catalog.WordDetailContent
 import app.tuji.android.core.model.LearningDirection
 import app.tuji.android.core.model.WordDetail
 import app.tuji.android.core.model.WordSpeaking
@@ -12,6 +16,7 @@ import app.tuji.android.core.catalog.CardsSourceRules
 import app.tuji.android.core.network.AtlasItemReading
 import app.tuji.android.core.network.CatalogReading
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -37,6 +42,9 @@ class WordDetailViewModel(
     /** The system voice, for a word with no recording — iOS's fallback. */
     speech: WordSpeaking? = null,
     private val scope: CoroutineScope? = null,
+    /** Read current settings and connectivity at each tap, without rebuilding this model. */
+    private val currentAccent: () -> String = { accent },
+    private val online: () -> Boolean = { true },
 ) : ViewModel() {
     private val speech = speech?.owned()
     private val audio = audio.owned()
@@ -57,7 +65,12 @@ class WordDetailViewModel(
          * was always meant to go.
          */
         data object Failed : State
-        data class Loaded(val word: WordDetail, val playing: Boolean = false) : State
+        data class Loaded(
+            val word: WordDetail,
+            val playing: Boolean = false,
+            val playingExample: Int? = null,
+            val audioFailed: Boolean = false,
+        ) : State
     }
 
     private val _state = MutableStateFlow<State>(State.Loading)
@@ -96,30 +109,85 @@ class WordDetailViewModel(
     fun play() {
         val loaded = _state.value as? State.Loaded ?: return
         val word = loaded.word
-        val url = clipFor(word)
         val language = word.targetLanguage ?: direction.targetLanguage
-        if (url == null && speech?.canSpeak(language, accent) != true) return
+        playValue(word.word, language, clipFor(word), null)
+    }
+
+    /** Availability is evaluated before playback; an unavailable recording can use a device voice. */
+    fun canPlay(word: WordDetail): Boolean =
+        canPlayValue(clipFor(word), word.targetLanguage ?: direction.targetLanguage)
+
+    private fun clipFor(word: WordDetail): String? =
+        SpokenVoice.clip(word.audioUrls, direction, currentAccent(), word.targetLanguage)
+
+    fun canPlayExample(example: WordExample, sentence: String, language: TargetLanguage): Boolean {
+        val word = (_state.value as? State.Loaded)?.word ?: return false
+        if (example !in word.examples || WordDetailContent.exampleSentence(example, language) != sentence) return false
+        return canPlayValue(exampleClip(example, sentence, language), language)
+    }
+
+    fun playExample(example: WordExample, sentence: String, language: TargetLanguage, index: Int) {
+        val word = (_state.value as? State.Loaded)?.word ?: return
+        val visible = WordDetailContent.examples(word, language)
+        if (visible.getOrNull(index) != (example to sentence)) return
+        playValue(sentence, language, exampleClip(example, sentence, language), index)
+    }
+
+    private fun exampleClip(example: WordExample, sentence: String, language: TargetLanguage): String? {
+        // An en-only fallback has no proven association with target-language media.
+        if (example.target.isNullOrBlank() || example.target != sentence) return null
+        return SpokenVoice.clip(example.audioUrls, direction, currentAccent(), language)
+    }
+
+    private fun canPlayValue(url: String?, language: TargetLanguage): Boolean =
+        (url != null && audio.canPlay(url, online())) || speech?.canSpeak(language, currentAccent()) == true
+
+    private var playbackGeneration = 0L
+    private fun playValue(text: String, language: TargetLanguage, url: String?, exampleIndex: Int?) {
+        val accent = currentAccent()
+        val useClip = url != null && audio.canPlay(url, online())
+        if (!useClip && speech?.canSpeak(language, accent) != true) {
+            (_state.value as? State.Loaded)?.let { _state.value = it.copy(audioFailed = true) }
+            return
+        }
         clip?.cancel()
+        audio.stop()
+        speech?.stop()
+        val generation = ++playbackGeneration
         clip = work.launch {
-            _state.value = loaded.copy(playing = true)
-            // The recording when there is one; the system voice only in its place.
-            if (url != null) audio.play(url) else speech?.speak(word.word, language, accent)
-            (_state.value as? State.Loaded)?.let { _state.value = it.copy(playing = false) }
+            (_state.value as? State.Loaded)?.let {
+                _state.value = it.copy(playing = exampleIndex == null, playingExample = exampleIndex, audioFailed = false)
+            }
+            try {
+                // Failed may mean that audio already started. Do not synthesize after it.
+                val failed = if (useClip) audio.play(url) == ClipPlayback.Failed else {
+                    speech?.speak(text, language, accent)
+                    false
+                }
+                if (playbackGeneration == generation) (_state.value as? State.Loaded)?.let {
+                    _state.value = it.copy(audioFailed = failed)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                if (playbackGeneration == generation) (_state.value as? State.Loaded)?.let {
+                    _state.value = it.copy(audioFailed = true)
+                }
+            } finally {
+                if (playbackGeneration == generation) (_state.value as? State.Loaded)?.let {
+                    _state.value = it.copy(playing = false, playingExample = null)
+                }
+            }
         }
     }
 
-    /** Whether there is anything to play, so the button can say so. */
-    fun canPlay(word: WordDetail): Boolean =
-        clipFor(word) != null || speech?.canSpeak(word.targetLanguage ?: direction.targetLanguage, accent) == true
-
-    private fun clipFor(word: WordDetail): String? =
-        SpokenVoice.clip(word.audioUrls, direction, accent, word.targetLanguage)
-
     fun stop() {
+        playbackGeneration++
         clip?.cancel()
         clip = null
         audio.stop()
         speech?.stop()
+        (_state.value as? State.Loaded)?.let { _state.value = it.copy(playing = false, playingExample = null) }
     }
 
     override fun onCleared() {

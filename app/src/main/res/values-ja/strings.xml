@@ -1367,4 +1367,5 @@
     <string name="scene_context_illustration">操作できない画面の例</string>
     <string name="scene_context_example_selected">操作例：%1$s</string>
     <string name="scene_context_hidden">聞き取り問題</string>
+    <string name="word_audio_failed">音声を再生できませんでした。もう一度お試しください。</string>
 </resources>

@@ -82,6 +82,8 @@ data class WordExample(
     val en: String? = null,
     val cefrLevel: String? = null,
     val sortOrder: Int? = null,
+    /** Optional recordings for this example's target sentence, keyed by locale. */
+    val audioUrls: Map<String, String>? = null,
     /**
      * The sentence split into tappable 詞塊, glossed in the requested UI
      * language. Often absent: an un-annotated sentence renders as the plain
