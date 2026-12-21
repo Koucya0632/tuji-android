@@ -96,6 +96,8 @@ internal fun speakerLabel(speaker: Phrasing.Speaker): String = stringResource(
         Phrasing.Speaker.StationStaff -> R.string.scene_speaker_station_staff
         Phrasing.Speaker.Driver -> R.string.scene_speaker_driver
         Phrasing.Speaker.Announcement -> R.string.scene_speaker_announcement
+        Phrasing.Speaker.Teacher -> R.string.scene_speaker_teacher
+        Phrasing.Speaker.SeniorColleague -> R.string.scene_speaker_senior_colleague
         Phrasing.Speaker.Register -> R.string.scene_speaker_register
         Phrasing.Speaker.Screen -> R.string.scene_speaker_screen
     },
