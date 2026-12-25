@@ -26,6 +26,15 @@ class ShadowingScoreTest {
         assertEquals(1.0, score.ratio, 0.0001)
     }
 
+    @Test fun `a number is the same said word in digits or kanji`() {
+        fun ratio(target: String, heard: String) = ShadowingScore.of(target, heard, TargetLanguage.JA).ratio
+        assertEquals(1.0, ratio("お箸を一膳お願いします", "お箸を1膳お願いします"), 0.0)
+        assertEquals(1.0, ratio("十五日です", "15日です"), 0.0)
+        assertEquals(1.0, ratio("6時でお願いします", "六時でお願いします"), 0.0)
+        assertEquals(1.0, ratio("805です", "８０５です"), 0.0)
+        assertEquals(0.75, ratio("二人です", "3人です"), 0.0)
+    }
+
     @Test fun `nothing heard scores nothing`() {
         val score = ShadowingScore.of("hello there", "", TargetLanguage.EN)
         assertEquals(0.0, score.ratio, 0.0001)

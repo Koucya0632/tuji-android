@@ -13,7 +13,8 @@ package app.tuji.android.core.model
  *   tokenizer Android does not have; here the line's own furigana does that for
  *   the line, and each unit counts as heard by whichever of its spellings — as
  *   written, or as read — the transcript holds more of. Katakana is folded to
- *   hiragana on both sides.
+ *   hiragana on both sides, and digits are written as kanji numerals: a
+ *   recogniser writes 一膳 as 1膳.
  *
  * A unit of the line counts as heard when most of its characters appear, in
  * order, in what was heard. Punctuation is not scored either way.
@@ -48,10 +49,11 @@ data class ShadowingScore(val words: List<Word>, val ratio: Double) {
 
         private fun japanese(target: String, heard: String, furigana: List<FuriganaSegment>?): ShadowingScore {
             // A unit is a furigana segment when there are segments (a kanji run
-            // with its reading, or a stretch of kana), else one character.
+            // with its reading, or a stretch of kana), else one character or
+            // one number.
             val units = furigana?.takeIf { it.isNotEmpty() && it.joinToString("") { s -> s.text } == target }
                 ?.map { it.text to it.ruby }
-                ?: target.map { it.toString() to null }
+                ?: PIECES.findAll(target).map { it.value to null }.toList()
             val written = units.map { (text, _) -> normalize(text) }
             val read = units.map { (text, ruby) -> normalize(ruby ?: text) }
             val spoken = normalize(heard).toList()
@@ -88,10 +90,26 @@ data class ShadowingScore(val words: List<Word>, val ratio: Double) {
 
         /** Hiragana, kanji, the long-vowel mark, letters and digits; katakana folded to hiragana. */
         private fun normalize(text: String): String = buildString {
-            for (c in text) {
+            for (c in DIGITS.replace(text) { numeral(it.value) }) {
                 val folded = if (c in 'ァ'..'ヶ') (c - 0x60) else c
                 if (folded in 'ぁ'..'ゖ' || folded == 'ー' || folded == '々' || isKanji(folded) || folded.isLetterOrDigit()) {
                     append(folded.lowercaseChar())
+                }
+            }
+        }
+
+        private val DIGITS = Regex("[0-9０-９]+")
+        private val PIECES = Regex("[0-9０-９]+|.")
+
+        /** 15 as 十五. Past what a line would say as one number, as it is. */
+        private fun numeral(digits: String): String {
+            val number = digits.map { it.digitToInt() }.joinToString("").toIntOrNull()?.takeIf { it in 1..9999 } ?: return digits
+            return listOf(1000 to "千", 100 to "百", 10 to "十", 1 to "").joinToString("") { (unit, mark) ->
+                val digit = number / unit % 10
+                when {
+                    digit == 0 -> ""
+                    digit == 1 && unit > 1 -> mark
+                    else -> "一二三四五六七八九"[digit - 1] + mark
                 }
             }
         }
