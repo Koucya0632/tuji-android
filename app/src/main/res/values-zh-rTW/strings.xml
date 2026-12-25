@@ -1295,6 +1295,7 @@
     <string name="scene_review">複習</string>
     <string name="scene_replay">重聽</string>
     <string name="scene_say_again">請再說一次</string>
+    <string name="scene_clerk_speaking">店員在說話</string>
     <string name="scene_slow">慢速</string>
     <string name="scene_subtitles">字幕</string>
     <string name="scene_what_do">你要怎麼做？</string>

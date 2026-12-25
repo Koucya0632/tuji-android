@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.Size
 import app.tuji.android.core.design.MascotPose
 import app.tuji.android.core.scenes.SceneCatalog
 import app.tuji.android.core.scenes.StageBackdrop
+import app.tuji.android.scenes.StagePhoto
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -49,11 +50,11 @@ class ConversationStageBackdropTest {
 
     @Test fun `the measured edges are the ones iOS settled on`() {
         val expected = mapOf(
-            "bg-konbini-register" to 0.55f, "scene-bg-cafe" to 0.46f, "scene-bg-izakaya" to 0.47f,
-            "scene-bg-conveyor-sushi" to 0.60f, "scene-bg-airport-check-in" to 0.43f, "scene-bg-car-rental" to 0.65f,
-            "scene-bg-station-ticket-office" to 0.54f, "scene-bg-hotel-check-in" to 0.46f, "scene-bg-ryokan" to 0.58f,
+            "bg-konbini-register" to 0.558f, "scene-bg-cafe" to 0.46f, "scene-bg-izakaya" to 0.47f,
+            "scene-bg-conveyor-sushi" to 0.60f, "scene-bg-airport-check-in" to 0.465f, "scene-bg-car-rental" to 0.65f,
+            "scene-bg-station-ticket-office" to 0.54f, "scene-bg-hotel-check-in" to 0.485f, "scene-bg-ryokan" to 0.58f,
             "scene-bg-drugstore-checkout" to 0.52f, "scene-bg-electronics-store" to 0.56f,
-            "scene-bg-department-tax-refund" to 0.53f, "scene-bg-post-office" to 0.58f, "scene-bg-hair-salon" to 0.65f,
+            "scene-bg-department-tax-refund" to 0.53f, "scene-bg-post-office" to 0.557f, "scene-bg-hair-salon" to 0.595f,
         )
         expected.forEach { (name, edge) -> assertEquals(name, edge, StageBackdrop.named(name).counterEdge!!, 0f) }
     }
@@ -75,8 +76,23 @@ class ConversationStageBackdropTest {
         val stage = Size(390f, 360f)
         // cafe: focus y 0.62 -> origin -182.7, edge 0.46 -> -182.7 + 269.1
         assertEquals(86.4f, ConversationStageLayout.counterY(stage, "scene-bg-cafe")!!, 0.01f)
-        // konbini: focus y 0.66 -> origin -206.1, edge 0.55 -> -206.1 + 321.75
-        assertEquals(115.65f, ConversationStageLayout.counterY(stage, "bg-konbini-register")!!, 0.01f)
+        // konbini: focus y 0.66 -> origin -206.1, edge 0.558 -> -206.1 + 326.43
+        assertEquals(120.33f, ConversationStageLayout.counterY(stage, "bg-konbini-register")!!, 0.01f)
+    }
+
+    /** 場面練習 lowers the counter so the clerk's whole head shows under the strip, on a short stage too. */
+    @Test fun `the practice clerk stands on the counter, clear of the strip`() {
+        (releasedBackgrounds() - noCounter).forEach { name ->
+            listOf(Size(393f, 420f), Size(393f, 300f), Size(375f, 215f)).forEach { stage ->
+                val backdrop = StageBackdrop.named(name)
+                val photo = StagePhoto(stage, backdrop, StagePhoto.Standing(top = 48f, lowest = backdrop.lowest(1, card = false), shortest = 60f))
+                val figure = photo.figure
+                assertNotNull("$name $stage", figure)
+                assertEquals(name, photo.y(backdrop.counterEdge!!), figure!!.bottom, 0.5f)
+                assertTrue("$name $stage", figure.top >= 47.5f)
+                assertTrue("$name $stage fills", photo.originY <= 0f && photo.originY + photo.drawnH >= stage.height - 0.5f)
+            }
+        }
     }
 
     /** Scaling the whole stage scales the edge with it: the edge is a place in the photo, not a pixel row. */

@@ -79,6 +79,9 @@ class ScenePracticeSession(
     private val helped = mutableSetOf<Int>()
     private val replies = mutableMapOf<Int, String>()
 
+    /** Props the replies of this pass put on the counter, with the photo they were put in: a bag handed over stays for the 問句 after it. */
+    private val placed = linkedSetOf<Pair<String, String>>()
+
     init {
         // Nothing to practise: the session opens on the done page, which counts as reaching it.
         if (steps.isEmpty()) markFinished() else show(0)
@@ -101,7 +104,20 @@ class ScenePracticeSession(
         val phase = _phase.value as? Phase.Practising ?: return
         if (phase.question is QuestionPhase.Revealed) return
         replies[phase.step] = reply.id
+        if (reply.fits) scene.stageStep(scene.questions[steps[phase.step].questionIndex].id)?.let { stage ->
+            placed += reply.show.orEmpty().map { stage.background to it }
+        }
         settle("reply:" + reply.id, reply.fits)
+    }
+
+    /**
+     * What is on the counter at `stage`: its own props, then what earlier
+     * replies left there, as far as the photo has places for them.
+     */
+    fun props(stage: StageStep): List<String> {
+        val own = stage.props.orEmpty()
+        val left = placed.filter { it.first == stage.background && it.second !in own }.map { it.second }
+        return own + left.take(maxOf(0, scene.media.backdrop(stage.background).spots.size - own.size))
     }
 
     /** The reply last said on step `step`, so a screen rebuilt mid-pass shows what happened. */

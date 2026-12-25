@@ -32,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -197,9 +198,25 @@ private fun StagedQuestion(
     var listens by remember { mutableIntStateOf(0) }
     var showsMeaning by remember { mutableStateOf(false) }
     val waits = !revealed && !heard && step.phrasing.spoken != null
+    // Which play of the clerk's line is on, 0 when none is.
+    var speaking by remember { mutableIntStateOf(0) }
+    var plays by remember { mutableIntStateOf(0) }
+    // How much of the photo's top the strip and the note cover.
+    var coveredTop by remember { mutableIntStateOf(0) }
     fun play(spoken: SpokenLine, rate: Float = 1f, onEnd: () -> Unit = {}) {
         line = spoken
-        scenes.play(spoken, scene, rate, onEnd)
+        plays += 1
+        val mine = plays
+        speaking = mine
+        scenes.play(spoken, scene, rate) {
+            if (speaking == mine) speaking = 0
+            onEnd()
+        }
+    }
+    LaunchedEffect(speaking) {
+        if (speaking == 0) return@LaunchedEffect
+        delay(10_000)
+        speaking = 0
     }
     // Play `spoken` with the replies out of sight until it ends.
     fun listen(spoken: SpokenLine) {
@@ -228,9 +245,25 @@ private fun StagedQuestion(
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 if (stage != null) {
-                    val props = stage.props.orEmpty().let { base -> base + chosen?.takeIf { revealed || explains }?.show.orEmpty().filter { it !in base } }
-                    StageBackdropView(scenes, stage.background, props, stage.card, scene.media, Modifier.fillMaxSize())
-                    if (entered) Column {
+                    val props = session.props(stage).let { base -> base + chosen?.takeIf { revealed || explains }?.show.orEmpty().filter { it !in base } }
+                    val answer = chosen?.answer?.takeIf { revealed }
+                    val clerk = scene.media.backdrop(stage.background).counterEdge?.let {
+                        StageClerk(
+                            pose = if (revealed) ClerkPose.Nod else if (tried.isEmpty()) ClerkPose.Listen else ClerkPose.Confused,
+                            bubble = when {
+                                answer != null -> StageClerk.Bubble.Answer(answer, answer.meaning.resolved(language))
+                                speaking != 0 && step.phrasing.speaker in listOf(Phrasing.Speaker.Clerk, Phrasing.Speaker.Staff) -> StageClerk.Bubble.Speaking
+                                else -> null
+                            },
+                        )
+                    }
+                    StageBackdropView(
+                        scenes, stage.background, props, stage.card, scene.media, Modifier.fillMaxSize(),
+                        away = chosen?.hide?.takeIf { revealed }.orEmpty().toSet(),
+                        clerk = clerk,
+                        topInset = if (entered) coveredTop else 0,
+                    )
+                    if (entered) Column(Modifier.onSizeChanged { coveredTop = it.height }) {
                         route?.let { IntentStrip(it.intent.resolved(language)) }
                         stage.note?.let {
                             Text(
@@ -307,7 +340,10 @@ private fun StagedQuestion(
                                                 .tujiClickable(enabled = !missed && !waits) {
                                                     chosen = reply
                                                     session.reply(reply)
-                                                    if (!reply.fits) missed(isFirst = tried.isEmpty()) else if (reply.isSpoken) scenes.say(reply, scene)
+                                                    if (!reply.fits) missed(isFirst = tried.isEmpty()) else if (reply.isSpoken) {
+                                                        speaking = 0
+                                                        scenes.say(reply, scene)
+                                                    }
                                                 }
                                                 .padding(horizontal = TujiSpace.S3, vertical = TujiSpace.S2),
                                             verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -386,7 +422,10 @@ private fun StagedQuestion(
                     Row(Modifier.defaultMinSize(minHeight = 44.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TujiSpace.S2)) {
                         Text(stringResource(R.string.scene_you_can_say), style = TujiType.label, color = TujiColor.Ink3)
                         Box(Modifier.weight(1f)) { GlossedLine(question.response.text, scene.gloss(question.response.text), TujiType.bodyStrong) { glossed = it } }
-                        if (question.response.clip != null) ScenePlayButton(stringResource(R.string.scene_play_response), { scenes.play(question.response, scene) }, filled = false)
+                        if (question.response.clip != null) ScenePlayButton(stringResource(R.string.scene_play_response), {
+                            speaking = 0
+                            scenes.play(question.response, scene)
+                        }, filled = false)
                     }
                     val last = session.position?.let { it.first == it.second } ?: true
                     SceneCall(stringResource(if (last) R.string.scene_see_result else R.string.scene_next), { session.next() })

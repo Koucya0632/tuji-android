@@ -1295,6 +1295,7 @@
     <string name="scene_review">Review</string>
     <string name="scene_replay">Replay</string>
     <string name="scene_say_again">Say it again</string>
+    <string name="scene_clerk_speaking">The clerk is speaking</string>
     <string name="scene_slow">Slow</string>
     <string name="scene_subtitles">Subtitles</string>
     <string name="scene_what_do">What do you do?</string>

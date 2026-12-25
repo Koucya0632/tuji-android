@@ -78,6 +78,10 @@ data class StageReply(
     val show: List<String>? = null,
     /** False for something done rather than said: shown by its meaning, not read aloud. */
     val says: Boolean? = null,
+    /** Props the clerk takes away as the result. */
+    val hide: List<String>? = null,
+    /** What the clerk says back to a reply that fits. */
+    val answer: StageAnswer? = null,
 ) {
     val isSpoken: Boolean get() = says ?: true
 
@@ -105,6 +109,10 @@ data class StageReply(
         val HINT = Regex("""\s*[（(][^（）()]*[）)]$""")
     }
 }
+
+/** What the clerk says once answered. Read, not heard: it has no clip. */
+@Serializable
+data class StageAnswer(val text: String, val meaning: LocalizedText)
 
 @Serializable
 data class StageMachine(
