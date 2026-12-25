@@ -1303,6 +1303,8 @@
     <string name="scene_what_do">どうする？</string>
     <string name="scene_what_say">どう答える？</string>
     <string name="scene_restart">やり直す</string>
+    <string name="scene_you_said">あなたの返事</string>
+    <string name="scene_phone_caught">スマホが聞き取れた割合 %1$d%%</string>
     <string name="scene_you_can_say">こう返せます</string>
     <string name="scene_see_result">結果を見る</string>
     <string name="scene_next">次へ</string>

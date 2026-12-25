@@ -415,17 +415,23 @@ private fun StagedQuestion(
                     }
                 }
                 if (revealed) {
+                    chosen?.takeIf { it.isSpoken }?.let { reply ->
+                        ReplyReadAlong(scenes, scene, reply, onTakeOver = { speaking = 0 }) { glossed = it }
+                    }
                     chosen?.let { Result(it.result, fits = true, language) }
                     question.meaning?.let { Text(it.resolved(language), style = TujiType.bodySmStrong, color = TujiColor.Ink2) }
                     Text(question.explanation.resolved(language), style = TujiType.bodySm, color = TujiColor.Ink2)
                     SceneWordList(related, onOpenWord)
-                    Row(Modifier.defaultMinSize(minHeight = 44.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TujiSpace.S2)) {
-                        Text(stringResource(R.string.scene_you_can_say), style = TujiType.label, color = TujiColor.Ink3)
-                        Box(Modifier.weight(1f)) { GlossedLine(question.response.text, scene.gloss(question.response.text), TujiType.bodyStrong) { glossed = it } }
-                        if (question.response.clip != null) ScenePlayButton(stringResource(R.string.scene_play_response), {
-                            speaking = 0
-                            scenes.play(question.response, scene)
-                        }, filled = false)
+                    // The same line is already on the panel, as the reply they gave.
+                    if (chosen?.text != question.response.text) {
+                        Row(Modifier.defaultMinSize(minHeight = 44.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TujiSpace.S2)) {
+                            Text(stringResource(R.string.scene_you_can_say), style = TujiType.label, color = TujiColor.Ink3)
+                            Box(Modifier.weight(1f)) { GlossedLine(question.response.text, scene.gloss(question.response.text), TujiType.bodyStrong) { glossed = it } }
+                            if (question.response.clip != null) ScenePlayButton(stringResource(R.string.scene_play_response), {
+                                speaking = 0
+                                scenes.play(question.response, scene)
+                            }, filled = false)
+                        }
                     }
                     val last = session.position?.let { it.first == it.second } ?: true
                     SceneCall(stringResource(if (last) R.string.scene_see_result else R.string.scene_next), { session.next() })
