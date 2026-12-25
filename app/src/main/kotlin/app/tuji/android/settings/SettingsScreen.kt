@@ -63,6 +63,9 @@ fun SettingsScreen(
     onChange: ((UserSettings) -> UserSettings) -> Unit,
     onClearProgress: () -> Unit,
     onDeleteAccount: () -> Unit,
+    /** The server did not delete the account, so the user is still signed in. */
+    deleteFailed: Boolean,
+    onDismissDeleteFailure: () -> Unit,
     onSignOut: () -> Unit,
     onOpenStudyThemes: () -> Unit,
     onEditProfile: () -> Unit,
@@ -346,6 +349,18 @@ fun SettingsScreen(
         )
 
         null -> Unit
+    }
+
+    if (deleteFailed) {
+        TujiPrompt(
+            style = TujiPromptStyle.Error,
+            title = stringResource(R.string.settings_delete_failed_title),
+            message = stringResource(R.string.settings_delete_failed_message),
+            confirm = stringResource(R.string.settings_delete_failed_ok),
+            cancel = null,
+            onConfirm = onDismissDeleteFailure,
+            onCancel = onDismissDeleteFailure,
+        )
     }
 }
 

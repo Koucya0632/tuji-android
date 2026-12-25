@@ -233,6 +233,9 @@
     <string name="settings_delete_last_message">Permanently delete your account?</string>
     <string name="settings_delete_last_detail">You’ll be signed out immediately and nothing can be recovered.</string>
     <string name="settings_delete_forever">Delete permanently</string>
+    <string name="settings_delete_failed_title">Delete failed</string>
+    <string name="settings_delete_failed_message">The deletion didn’t finish, and you’re still signed in. Check your connection and try again.</string>
+    <string name="settings_delete_failed_ok">Got it</string>
     <string name="settings_sign_out_title">Sign out of Tuji?</string>
     <string name="settings_sign_out_message">Favorites and settings stay on the server.</string>
     <string name="prompt_irreversible">This can’t be undone.</string>
