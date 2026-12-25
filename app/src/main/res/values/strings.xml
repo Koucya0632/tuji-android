@@ -224,6 +224,8 @@
     <string name="settings_clearing">Clearing…</string>
     <string name="settings_clear_title">Clear all progress?</string>
     <string name="settings_clear_footer">Clearing your progress deletes mastery and answer history, but keeps bookmarks, settings, and your custom atlas.</string>
+    <string name="settings_clear_failed_title">Clearing failed</string>
+    <string name="settings_clear_failed_message">Your progress wasn’t cleared. Check your connection and try again.</string>
     <string name="settings_delete">Delete account</string>
     <string name="settings_deleting">Deleting…</string>
     <string name="settings_delete_title">Delete your account?</string>
@@ -235,7 +237,7 @@
     <string name="settings_delete_forever">Delete permanently</string>
     <string name="settings_delete_failed_title">Delete failed</string>
     <string name="settings_delete_failed_message">The deletion didn’t finish, and you’re still signed in. Check your connection and try again.</string>
-    <string name="settings_delete_failed_ok">Got it</string>
+    <string name="settings_failed_ok">Got it</string>
     <string name="settings_sign_out_title">Sign out of Tuji?</string>
     <string name="settings_sign_out_message">Favorites and settings stay on the server.</string>
     <string name="prompt_irreversible">This can’t be undone.</string>
