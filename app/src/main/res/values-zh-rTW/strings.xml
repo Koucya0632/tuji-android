@@ -233,6 +233,9 @@
     <string name="settings_delete_last_message">確定要永久刪除帳號嗎？</string>
     <string name="settings_delete_last_detail">刪除後將立即登出，所有資料都無法恢復。</string>
     <string name="settings_delete_forever">永久刪除</string>
+    <string name="settings_delete_failed_title">刪除失敗</string>
+    <string name="settings_delete_failed_message">刪除沒有完成，你還在登入狀態。請檢查網路，再試一次。</string>
+    <string name="settings_delete_failed_ok">知道了</string>
     <string name="settings_sign_out_title">要登出 Tuji 嗎？</string>
     <string name="settings_sign_out_message">收藏與設定會保留在伺服器。</string>
     <string name="prompt_irreversible">此操作無法復原。</string>

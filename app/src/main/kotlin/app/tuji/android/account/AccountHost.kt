@@ -53,6 +53,10 @@ fun AccountHost(route: AccountRoute, shell: ShellContext) {
     when (route) {
         AccountRoute.Settings -> {
             var busy by remember { mutableStateOf(SettingsBusy()) }
+            val deletion = remember {
+                AccountDeletion(erasure = app.study, signOut = { app.auth.signOut() })
+            }
+            val deletionState by deletion.state.collectAsStateWithLifecycle()
             val context = LocalContext.current
             // 意見收集 sends the same version string 報錯 does.
             val feedback = remember(shell.uiLang) {
@@ -66,7 +70,7 @@ fun AccountHost(route: AccountRoute, shell: ShellContext) {
                 readiness = readiness,
                 onRetryLoad = retryLoad,
                 settings = settings,
-                busy = busy,
+                busy = busy.copy(deleting = deletionState.deleting),
                 bottomPadding = 0.dp,
                 onChange = { change -> app.settingsStore.update(change) },
                 onClearProgress = {
@@ -80,16 +84,9 @@ fun AccountHost(route: AccountRoute, shell: ShellContext) {
                         page.pop()
                     }
                 },
-                onDeleteAccount = {
-                    shell.scope.launch {
-                        busy = busy.copy(deleting = true)
-                        runCatching { app.study.deleteAccount() }
-                        busy = busy.copy(deleting = false)
-                        // Signing out is what takes the user off this screen;
-                        // the account it belonged to is gone.
-                        app.auth.signOut()
-                    }
-                },
+                onDeleteAccount = deletion::delete,
+                deleteFailed = deletionState.failed,
+                onDismissDeleteFailure = deletion::dismissFailure,
                 onSignOut = { shell.scope.launch { app.auth.signOut() } },
                 onOpenStudyThemes = { page.push(AccountRoute.StudyThemes) },
                 onEditProfile = { page.push(AccountRoute.EditProfile) },
