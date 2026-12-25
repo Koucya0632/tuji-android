@@ -23,12 +23,21 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.ui.graphics.graphicsLayer
+import app.tuji.android.core.design.TujiMotion
+import app.tuji.android.core.design.rememberReduceMotion
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.input.pointer.pointerInput
@@ -383,15 +392,35 @@ internal fun ScreenMockView(screen: ScreenMock, tried: Set<String>, correctId: S
  * point is as near the middle as the photo's edges allow. Pure, so the stage can
  * turn a photo fraction (a counter edge) into a position in the box.
  */
-internal class StagePhoto(box: Size, backdrop: StageBackdrop) {
+internal class StagePhoto(box: Size, backdrop: StageBackdrop, standing: Standing? = null) {
+    /** Someone behind the counter: they need `top` clear above them, and room down to `lowest` (a fraction of the photo) below. */
+    class Standing(val top: Float, val lowest: Float, val shortest: Float)
+
     val scale = maxOf(box.width / 2f, box.height / 3f)
     val drawnW = 2f * scale
     val drawnH = 3f * scale
     val originX = place(box.width, drawnW, backdrop.focusX)
-    val originY = place(box.height, drawnH, backdrop.focusY)
+    // Lower the counter until the whole head fits above it, as long as what is on the counter stays in view.
+    // On a short stage a small head comes before the foot of a prop.
+    val originY = backdrop.counterEdge?.takeIf { standing != null }?.let { edge ->
+        val fits = minOf(standing!!.top + tallest(box) - edge * drawnH, box.height - standing.lowest * drawnH)
+        val y = maxOf(standing.top + standing.shortest - edge * drawnH, fits)
+        minOf(0f, maxOf(box.height - drawnH, y))
+    } ?: place(box.height, drawnH, backdrop.focusY)
+
+    /** The box the clerk shows in, from the top of the head down to the counter. Null when nobody stands there, or there is no room to. */
+    val figure: Rect? = backdrop.counterEdge?.takeIf { standing != null }?.let { edge ->
+        val counterY = originY + edge * drawnH
+        val height = minOf(tallest(box), counterY - standing!!.top)
+        val centre = originX + backdrop.clerkX * drawnW
+        val half = height / CLERK_ASPECT / 2f
+        if (height < standing.shortest - 0.5f) null else Rect(centre - half, counterY - height, centre + half, counterY)
+    }
 
     /** A fraction of the photo's height, as a y in the box. */
     fun y(fraction: Float) = originY + fraction * drawnH
+
+    private fun tallest(box: Size) = box.width * CLERK_WIDEST * CLERK_ASPECT
 
     private fun place(length: Float, drawn: Float, focus: Float) = minOf(0f, maxOf(length - drawn, length / 2 - focus * drawn))
 }
@@ -403,43 +432,82 @@ internal class StagePhoto(box: Size, backdrop: StageBackdrop) {
  * Every image is 2:3 (1024×1536).
  */
 @Composable
-internal fun StageBackdropView(scenes: Scenes, background: String, props: List<String>, card: StageCard?, media: SceneMedia, modifier: Modifier = Modifier) {
+internal fun StageBackdropView(scenes: Scenes, background: String, props: List<String>, card: StageCard?, media: SceneMedia, modifier: Modifier = Modifier,
+    /** Props the clerk has taken away. They keep their places. */
+    away: Set<String> = emptySet(),
+    /** Who stands behind the counter, where there is one. */
+    clerk: StageClerk? = null,
+    /** How much of the top is covered by what the caller lays over it, in pixels. */
+    topInset: Int = 0,
+) {
+    val initial = remember { props.toSet() }
+    val reduceMotion = rememberReduceMotion()
     BoxWithConstraints(modifier.clipToBounds()) {
         val density = LocalDensity.current
         val boxW = constraints.maxWidth.toFloat()
         val boxH = constraints.maxHeight.toFloat()
         val backdrop = media.backdrop(background)
-        val photo = StagePhoto(Size(boxW, boxH), backdrop)
+        val standing = clerk?.let {
+            with(density) { StagePhoto.Standing(topInset + TujiSpace.S2.toPx(), backdrop.lowest(props.size, card != null), 60.dp.toPx()) }
+        }
+        val photo = StagePhoto(Size(boxW, boxH), backdrop, standing)
         val drawnW = photo.drawnW
         val drawnH = photo.drawnH
         val originX = photo.originX
         val originY = photo.originY
         with(density) {
+            val place = Modifier
+                .wrapContentSize(Alignment.TopStart, unbounded = true)
+                .offset(originX.toDp(), originY.toDp())
+                .size(drawnW.toDp(), drawnH.toDp())
             AsyncImage(
                 model = scenes.imageUri(background, media),
                 contentDescription = null,
                 contentScale = ContentScale.FillBounds,
-                modifier = Modifier
-                    .wrapContentSize(Alignment.TopStart, unbounded = true)
-                    .offset(originX.toDp(), originY.toDp())
-                    .size(drawnW.toDp(), drawnH.toDp()),
+                modifier = place,
             )
+            val figure = photo.figure
+            if (clerk != null && figure != null) {
+                StageClerkFigure(clerk.pose, figure, reduceMotion)
+                if (backdrop.front.isNotEmpty()) AsyncImage(
+                    model = scenes.imageUri(background, media),
+                    contentDescription = null,
+                    contentScale = ContentScale.FillBounds,
+                    modifier = place.clip(stageOutline(backdrop.front)),
+                )
+                StageBubble(clerk, figure, onLeft = backdrop.clerkX <= 0.5f, boxW, reduceMotion)
+            }
             val propW = minOf(160.dp.toPx(), backdrop.propWidth * drawnW)
             props.forEachIndexed { index, name ->
                 val (sx, sy) = backdrop.spots[minOf(index, backdrop.spots.lastIndex)]
-                AsyncImage(
-                    model = scenes.imageUri(name, media),
-                    contentDescription = null,
-                    modifier = Modifier
-                        .offset((originX + sx * drawnW - propW / 2).toDp(), (originY + sy * drawnH - propW / 2).toDp())
-                        .width(propW.toDp()),
-                )
+                key(name) {
+                    val shown = remember { Animatable(if (name in initial && name !in away) 1f else 0f) }
+                    LaunchedEffect(name in away) {
+                        val target = if (name in away) 0f else 1f
+                        if (reduceMotion) shown.snapTo(target) else shown.animateTo(target, tween(TujiMotion.D2, easing = TujiMotion.EaseOut))
+                    }
+                    AsyncImage(
+                        model = scenes.imageUri(name, media),
+                        contentDescription = null,
+                        modifier = Modifier
+                            .offset((originX + sx * drawnW - propW / 2).toDp(), (originY + sy * drawnH - propW / 2).toDp())
+                            .width(propW.toDp())
+                            // Taken back over the counter, or handed across it.
+                            .graphicsLayer {
+                                alpha = shown.value
+                                scaleX = 0.6f + 0.4f * shown.value
+                                scaleY = scaleX
+                                translationY = (shown.value - 1f) * propW * 0.5f
+                            },
+                    )
+                }
             }
             card?.let {
+                val slip = if (clerk != null) backdrop.slipSpot else backdrop.card
                 val cardW = minOf(210.dp.toPx(), boxW * 0.55f)
                 Column(
                     Modifier
-                        .offset((originX + backdrop.card.first * drawnW - cardW / 2).toDp(), (originY + backdrop.card.second * drawnH - 40.dp.toPx()).toDp())
+                        .offset((originX + slip.first * drawnW - cardW / 2).toDp(), (originY + slip.second * drawnH - 40.dp.toPx()).toDp())
                         .width(cardW.toDp())
                         .background(TujiColor.Paper)
                         .border(1.dp, TujiColor.Rule)

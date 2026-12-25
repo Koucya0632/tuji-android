@@ -139,6 +139,22 @@ class ScenePracticeTest {
         assertNull(session.chosenReply(1))
     }
 
+    @Test fun `what a reply put on the counter stays for the next 問句`() {
+        val none = LocalizedText("", "", "")
+        fun stage(background: String, vararg props: String) = StageStep(background = background, props = props.toList())
+        val counter = "bg-konbini-register"
+        val staged = scene.copy(stage = SceneStage(routes = emptyList(), steps = scene.questions.associate { it.id.raw to stage(counter, "prop-bento") }))
+        val session = ScenePracticeSession(staged, store(), today = { nov8 })
+        session.reply(StageReply("a", "a", none, false, none, show = listOf("prop-bag")))
+        assertEquals(listOf("prop-bento"), session.props(stage(counter, "prop-bento")))
+        session.reply(StageReply("b", "b", none, true, none, show = listOf("prop-bag")))
+        assertEquals(listOf("prop-bento", "prop-bag"), session.props(stage(counter, "prop-bento")))
+        assertEquals(listOf("prop-bag"), session.props(stage(counter, "prop-bag")))
+        // The photo has three places, and another photo is another counter.
+        assertEquals(listOf("a", "b", "c"), session.props(stage(counter, "a", "b", "c")))
+        assertEquals(listOf("a"), session.props(stage("scene-bg-cafe", "a")))
+    }
+
     @Test fun `asking again keeps the hardest phrasing for the review`() {
         val store = store()
         val session = ScenePracticeSession(scene, store, today = { nov8 })

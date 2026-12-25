@@ -1295,6 +1295,7 @@
     <string name="scene_review">復習</string>
     <string name="scene_replay">もう一度聞く</string>
     <string name="scene_say_again">もう一度お願いします</string>
+    <string name="scene_clerk_speaking">店員が話しています</string>
     <string name="scene_slow">ゆっくり</string>
     <string name="scene_subtitles">字幕</string>
     <string name="scene_what_do">どうする？</string>
