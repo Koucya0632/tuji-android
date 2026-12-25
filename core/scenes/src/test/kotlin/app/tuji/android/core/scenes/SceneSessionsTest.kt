@@ -44,4 +44,18 @@ class SceneSessionsTest {
         sessions.end()
         assertNotSame(other, sessions.session(bank(1, questions = 3), "other"))
     }
+
+    @Test fun `going over the missed ones is the pass on screen`() {
+        val sessions = sessions()
+        val pass = sessions.session(bank(1, questions = 2), null)
+        pass.answer("b")
+        repeat(2) {
+            pass.answer("a")
+            pass.next()
+        }
+        val retry = sessions.retry((pass.phase.value as ScenePracticeSession.Phase.Finished).summary)
+        assertEquals(1, retry?.steps?.size)
+        // Back from a word page.
+        assertSame(retry, sessions.session(bank(2, questions = 2), null))
+    }
 }
