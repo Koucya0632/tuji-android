@@ -3,6 +3,10 @@ package app.tuji.android.assistant
 import android.speech.SpeechRecognizer
 import app.tuji.android.core.model.TargetLanguage
 import app.tuji.android.core.model.UiLanguage
+import app.tuji.android.core.scenes.SceneCatalog
+import app.tuji.android.core.scenes.SceneId
+import app.tuji.android.scenes.start
+import java.io.File
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -226,6 +230,37 @@ class SpeechSessionTest {
         assertTrue(phase is ShadowingRecorder.Phase.Scored)
         assertEquals(1.0, (phase as ShadowingRecorder.Phase.Scored).score.ratio, 0.0)
         assertFalse(recorder.state.value.isActive(0))
+    }
+
+    @Test fun `a line that starts playing drops the 跟讀 in progress`() = runTest {
+        val recorder = ShadowingRecorder(engine, this)
+        recorder.start(0, "Coffee, please.", TargetLanguage.EN, null)
+        engine.latest.listener.partial("coffee")
+        recorder.interrupt()
+        assertTrue(engine.latest.destroyed)
+        engine.latest.listener.results("coffee please")
+        assertEquals(ShadowingRecorder.State(), recorder.state.value)
+    }
+
+    @Test fun `a line that starts playing keeps a finished 跟讀`() = runTest {
+        val recorder = ShadowingRecorder(engine, this)
+        recorder.start(0, "Coffee, please.", TargetLanguage.EN, null)
+        engine.latest.listener.results("coffee please")
+        recorder.interrupt()
+        val phase = recorder.state.value.phase
+        assertEquals(1.0, (phase as ShadowingRecorder.Phase.Scored).score.ratio, 0.0)
+    }
+
+    @Test fun `a 場面 reply heard in kana scores in full, and is listened for in the 場面's language`() = runTest {
+        val dir = File("src/main/assets/scenes")
+        val scene = SceneCatalog.loadAll { File(dir, it).readText() }.scene(SceneId("car-rental"))!!
+        val reply = scene.stage!!.steps.values.flatMap { it.replies.orEmpty() }.first { it.text == "予約の画面はこちらです" }
+        val recorder = ShadowingRecorder(engine, this)
+        recorder.start(reply, scene)
+        assertEquals("ja-JP", engine.latest.starts.single().locale)
+        engine.latest.listener.results("よやくのがめんはこちらです")
+        val phase = recorder.state.value.phase
+        assertEquals(1.0, (phase as ShadowingRecorder.Phase.Scored).score.ratio, 0.0)
     }
 
     @Test fun `語音輸入 shows offline and goes idle when done`() = runTest {

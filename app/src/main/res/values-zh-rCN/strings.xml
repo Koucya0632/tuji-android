@@ -1301,6 +1301,8 @@
     <string name="scene_what_do">你要怎么做？</string>
     <string name="scene_what_say">你要怎么回？</string>
     <string name="scene_restart">重来</string>
+    <string name="scene_you_said">你说的</string>
+    <string name="scene_phone_caught">手机听懂 %1$d%%</string>
     <string name="scene_you_can_say">你可以回</string>
     <string name="scene_see_result">看结果</string>
     <string name="scene_next">下一句</string>

@@ -1301,6 +1301,8 @@
     <string name="scene_what_do">What do you do?</string>
     <string name="scene_what_say">What do you say?</string>
     <string name="scene_restart">Start over</string>
+    <string name="scene_you_said">You said</string>
+    <string name="scene_phone_caught">Your phone caught %1$d%%</string>
     <string name="scene_you_can_say">You can reply</string>
     <string name="scene_see_result">See results</string>
     <string name="scene_next">Next</string>

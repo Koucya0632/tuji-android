@@ -294,6 +294,11 @@ class ShadowingRecorder(engine: SpeechEngine, scope: CoroutineScope) {
 
     fun stop() = session.stop()
 
+    /** Something else is about to sound, and the mic would hear it: drop a try in progress, keep a finished one's result. */
+    fun interrupt() {
+        if (state.value.phase is Phase.Listening) cancel()
+    }
+
     /** Drop everything, result included. Leaving the page, or moving on. */
     fun cancel() {
         session.cancel()

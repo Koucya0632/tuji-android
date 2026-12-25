@@ -28,6 +28,7 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
@@ -81,6 +82,11 @@ class Scenes(
 
     private var player: MediaPlayer? = null
 
+    private val playCount = MutableStateFlow(0)
+
+    /** Goes up each time a line starts, whichever button asked for it. 跟讀 watches it to close its mic. */
+    val plays: StateFlow<Int> get() = playCount
+
     private fun read(file: String): String = context.assets.open("scenes/$file").bufferedReader().use { it.readText() }
 
     /** Whether the app brought a clip of this name with these contents. Each is hashed once a process. */
@@ -114,6 +120,7 @@ class Scenes(
     /** A missing or unplayable clip is read by the device, in a voice from where the scene happens. */
     private fun playClip(file: String, fallback: String, scene: PracticeScene, rate: Float = 1f, onEnd: () -> Unit = {}) {
         stop()
+        playCount.value += 1
         val destination = scene.destination
         // The 場面's own clip: downloaded with it, or else the one the app brought.
         val downloaded = scene.media.files[file]

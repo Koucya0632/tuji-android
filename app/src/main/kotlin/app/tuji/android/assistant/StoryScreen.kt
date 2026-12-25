@@ -1,5 +1,6 @@
 package app.tuji.android.assistant
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,6 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tuji.android.R
@@ -259,12 +261,12 @@ private fun LabelChip(label: String, selected: Boolean, onClick: () -> Unit) = C
 
 /** The mic under the speaker: 跟讀, or 停止跟讀 while it listens. */
 @Composable
-internal fun ShadowingButton(active: Boolean, onClick: () -> Unit) {
+internal fun ShadowingButton(active: Boolean, size: Dp = 32.dp, onClick: () -> Unit) {
     val haptics = app.tuji.android.core.design.rememberTujiHaptics()
     val label = stringResource(if (active) R.string.shadowing_stop else R.string.shadowing_start)
     Box(
         Modifier
-            .size(32.dp)
+            .size(size)
             .background(if (active) TujiColor.Current else TujiColor.Paper)
             .tujiClickable {
                 haptics.soft()
@@ -273,7 +275,7 @@ internal fun ShadowingButton(active: Boolean, onClick: () -> Unit) {
             .semantics { contentDescription = label; role = Role.Button },
         contentAlignment = Alignment.Center,
     ) {
-        if (active) TujiGlyph.StopSquare(size = 12.dp) else TujiGlyph.Mic(size = 14.dp)
+        if (active) TujiGlyph.StopSquare(size = size * 0.375f) else TujiGlyph.Mic(size = size * 0.4375f)
     }
 }
 
@@ -282,7 +284,7 @@ internal fun ShadowingButton(active: Boolean, onClick: () -> Unit) {
  * recogniser caught, not how good the accent was. The transcript is not shown.
  */
 @Composable
-internal fun ShadowingFeedback(phase: ShadowingRecorder.Phase) {
+internal fun ShadowingFeedback(phase: ShadowingRecorder.Phase, @StringRes score: Int = R.string.shadowing_score) {
     val context = LocalContext.current
     val modifier = Modifier.padding(top = TujiSpace.S1)
     when (phase) {
@@ -293,7 +295,7 @@ internal fun ShadowingFeedback(phase: ShadowingRecorder.Phase) {
             Text(stringResource(R.string.shadowing_nothing_heard), style = TujiType.bodySm, color = TujiColor.Ink2, modifier = modifier)
         } else {
             Text(
-                stringResource(R.string.shadowing_score, (phase.score.ratio * 100).roundToInt()),
+                stringResource(score, (phase.score.ratio * 100).roundToInt()),
                 style = TujiType.bodyStrong.copy(fontFeatureSettings = "tnum"),
                 color = TujiColor.Ink,
                 modifier = modifier,
