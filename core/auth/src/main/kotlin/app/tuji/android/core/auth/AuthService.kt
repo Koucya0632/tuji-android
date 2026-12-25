@@ -20,6 +20,7 @@ import io.github.jan.supabase.auth.user.UserInfo
 import io.github.jan.supabase.exceptions.RestException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.time.ExperimentalTime
@@ -214,16 +216,30 @@ class AuthService(
 
     // Sign out
 
-    suspend fun signOut() {
+    /**
+     * Not cancellable: it is started from a screen, and turning the phone while
+     * the server is being told would otherwise stop it half way.
+     */
+    suspend fun signOut() = withContext(NonCancellable) {
         // LOCAL: GLOBAL revokes every session the account has, so signing out
         // here also signed out the user's iPhone and the web, silently, until
         // their next request needed a token.
         runCatching { supabase.auth.signOut(SignOutScope.LOCAL) }
-            .onFailure { Log.e(TAG, "supabase signOut failed; clearing locally anyway", it) }
+            .onFailure {
+                Log.e(TAG, "supabase signOut failed; clearing locally anyway", it)
+                // The client forgets the session once the server has answered,
+                // whatever the answer. With no answer it throws and keeps it,
+                // and the next launch would open signed in again.
+                runCatching { supabase.auth.clearSession() }
+                    .onFailure { e -> Log.e(TAG, "stored session could not be cleared", e) }
+            }
         // Cleared even when the server call failed: a sign-out the user asked
         // for must not leave the previous account's data on the device because
-        // the network was down.
-        accountScopedStores().forEach { it.reset() }
+        // the network was down. One store that throws must not keep the rest.
+        accountScopedStores().forEach { store ->
+            runCatching { store.reset() }
+                .onFailure { Log.e(TAG, "${store::class.simpleName} did not reset", it) }
+        }
         _session.value = _session.value.signedOut()
     }
 
