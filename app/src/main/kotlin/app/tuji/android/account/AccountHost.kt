@@ -52,7 +52,18 @@ fun AccountHost(route: AccountRoute, shell: ShellContext) {
 
     when (route) {
         AccountRoute.Settings -> {
-            var busy by remember { mutableStateOf(SettingsBusy()) }
+            val clearing = remember {
+                ProgressClearing(
+                    erasure = app.study,
+                    onSuccess = {
+                        // Everything this just erased is drawn somewhere else,
+                        // and none of those stores can know it happened.
+                        app.invalidator.post(AppMutation.ProgressCleared)
+                        page.pop()
+                    },
+                )
+            }
+            val clearingState by clearing.state.collectAsStateWithLifecycle()
             val deletion = remember {
                 AccountDeletion(erasure = app.study, signOut = { app.auth.signOut() })
             }
@@ -70,20 +81,12 @@ fun AccountHost(route: AccountRoute, shell: ShellContext) {
                 readiness = readiness,
                 onRetryLoad = retryLoad,
                 settings = settings,
-                busy = busy.copy(deleting = deletionState.deleting),
+                busy = SettingsBusy(clearing = clearingState.clearing, deleting = deletionState.deleting),
                 bottomPadding = 0.dp,
                 onChange = { change -> app.settingsStore.update(change) },
-                onClearProgress = {
-                    shell.scope.launch {
-                        busy = busy.copy(clearing = true)
-                        runCatching { app.study.clearProgress() }
-                        busy = busy.copy(clearing = false)
-                        // Everything this screen just erased is drawn somewhere
-                        // else, and none of those stores can know it happened.
-                        app.invalidator.post(AppMutation.ProgressCleared)
-                        page.pop()
-                    }
-                },
+                onClearProgress = clearing::clear,
+                clearFailed = clearingState.failed,
+                onDismissClearFailure = clearing::dismissFailure,
                 onDeleteAccount = deletion::delete,
                 deleteFailed = deletionState.failed,
                 onDismissDeleteFailure = deletion::dismissFailure,

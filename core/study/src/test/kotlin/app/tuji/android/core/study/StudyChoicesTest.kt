@@ -54,6 +54,17 @@ class StudyChoicesTest {
             for (label in result.filter { it != target.label }) assertTrue(StudyChoiceData.reserve.any { it.label == label && it.language == target.language })
         }
     }
+    /** A card's name and meaning are whatever its owner typed, so the pool can come up short. */
+    @Test fun `a word with too few fair choices gets a shorter question`() {
+        val everyMeaning = StudyChoiceData.reserve.filter { it.language == TargetLanguage.EN }.map { it.gloss }
+        for (name in listOf("-", "—", "- -")) assertEquals(listOf(name), assembleStudyChoices(word(name, "線"), candidates, 42))
+        assertEquals(listOf("mug"), assembleStudyChoices(word("mug", everyMeaning.joinToString("/")), emptyList(), 42))
+
+        val short = word("mug", everyMeaning.joinToString("/"))
+        val result = assembleStudyChoices(short, listOf(word("zebra"), word("giraffe")), 42)
+        assertEquals(setOf("mug", "zebra", "giraffe"), result.toSet())
+        assertEquals(3, result.size)
+    }
     @Test fun `multiple seeds vary sets and answer positions`() {
         val sets = mutableSetOf<String>(); val positions = IntArray(4)
         for (i in 0..255) {

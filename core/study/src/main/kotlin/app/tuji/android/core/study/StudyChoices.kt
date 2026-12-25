@@ -85,7 +85,9 @@ fun assembleStudyChoices(target: StudyChoiceCandidate, candidates: List<StudyCho
     }
     if (old.isNotEmpty()) draw(2, true)
     draw(3, false)
-    check(picked.size == 3) { "Insufficient fair study choices: ${target.wordId}" }
+    // Three for every published word; release coverage checks that. A card
+    // someone made can have fewer, or none, because its name and meaning are
+    // whatever they typed. A shorter question is still one to answer.
     val result = (listOf(target.label) + picked.map { it.label }).toMutableList()
     for (i in result.lastIndex downTo 1) {
         val j = (random.next() * (i + 1)).toInt()

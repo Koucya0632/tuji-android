@@ -224,6 +224,8 @@
     <string name="settings_clearing">クリア中…</string>
     <string name="settings_clear_title">すべての学習進捗をリセットしますか？</string>
     <string name="settings_clear_footer">学習進捗を消すと、習熟度と解答履歴が削除されます。ブックマーク・設定・自作図鑑は残ります。</string>
+    <string name="settings_clear_failed_title">リセットに失敗しました</string>
+    <string name="settings_clear_failed_message">リセットが完了しませんでした。通信環境を確認して、もう一度お試しください。</string>
     <string name="settings_delete">アカウントを削除</string>
     <string name="settings_deleting">削除中…</string>
     <string name="settings_delete_title">アカウントを削除しますか？</string>
@@ -235,7 +237,7 @@
     <string name="settings_delete_forever">完全に削除</string>
     <string name="settings_delete_failed_title">削除に失敗しました</string>
     <string name="settings_delete_failed_message">削除が完了しませんでした。ログインしたままです。通信環境を確認して、もう一度お試しください。</string>
-    <string name="settings_delete_failed_ok">わかった</string>
+    <string name="settings_failed_ok">わかった</string>
     <string name="settings_sign_out_title">Tujiからログアウトしますか？</string>
     <string name="settings_sign_out_message">お気に入りと設定はサーバーに保存されたままになります。</string>
     <string name="prompt_irreversible">この操作は元に戻せません。</string>

@@ -62,6 +62,9 @@ fun SettingsScreen(
     bottomPadding: Dp,
     onChange: ((UserSettings) -> UserSettings) -> Unit,
     onClearProgress: () -> Unit,
+    /** The clear did not go through, so the user is still on this page. */
+    clearFailed: Boolean,
+    onDismissClearFailure: () -> Unit,
     onDeleteAccount: () -> Unit,
     /** The server did not delete the account, so the user is still signed in. */
     deleteFailed: Boolean,
@@ -351,12 +354,24 @@ fun SettingsScreen(
         null -> Unit
     }
 
+    if (clearFailed) {
+        TujiPrompt(
+            style = TujiPromptStyle.Error,
+            title = stringResource(R.string.settings_clear_failed_title),
+            message = stringResource(R.string.settings_clear_failed_message),
+            confirm = stringResource(R.string.settings_failed_ok),
+            cancel = null,
+            onConfirm = onDismissClearFailure,
+            onCancel = onDismissClearFailure,
+        )
+    }
+
     if (deleteFailed) {
         TujiPrompt(
             style = TujiPromptStyle.Error,
             title = stringResource(R.string.settings_delete_failed_title),
             message = stringResource(R.string.settings_delete_failed_message),
-            confirm = stringResource(R.string.settings_delete_failed_ok),
+            confirm = stringResource(R.string.settings_failed_ok),
             cancel = null,
             onConfirm = onDismissDeleteFailure,
             onCancel = onDismissDeleteFailure,

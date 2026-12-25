@@ -224,6 +224,8 @@
     <string name="settings_clearing">清除中…</string>
     <string name="settings_clear_title">清除所有学习进度？</string>
     <string name="settings_clear_footer">清除学习进度会删除熟练度与答题记录，但保留书签、设置与自制图鉴。</string>
+    <string name="settings_clear_failed_title">清除失败</string>
+    <string name="settings_clear_failed_message">清除没有完成。请检查网络，再试一次。</string>
     <string name="settings_delete">删除账号</string>
     <string name="settings_deleting">删除中…</string>
     <string name="settings_delete_title">删除你的账号？</string>
@@ -235,7 +237,7 @@
     <string name="settings_delete_forever">永久删除</string>
     <string name="settings_delete_failed_title">删除失败</string>
     <string name="settings_delete_failed_message">删除没有完成，你还在登录状态。请检查网络，再试一次。</string>
-    <string name="settings_delete_failed_ok">知道了</string>
+    <string name="settings_failed_ok">知道了</string>
     <string name="settings_sign_out_title">要登出 Tuji 吗？</string>
     <string name="settings_sign_out_message">收藏与设置会保留在伺服器。</string>
     <string name="prompt_irreversible">此操作无法复原。</string>
