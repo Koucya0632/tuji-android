@@ -1,5 +1,6 @@
 package app.tuji.android.core.scenes
 
+import app.tuji.android.core.model.UiLanguage
 import java.nio.file.Files
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -417,5 +418,96 @@ class ScenePracticeTest {
         assertEquals(SceneCardPick.State.ReviewDue, SceneCards.pick(listOf(other, scene), book, nov9) { true }!!.state)
         assertEquals(SceneId("t"), SceneCards.pick(listOf(other, scene), SceneProgressBook(), nov8) { true }!!.scene.id)
         assertNull(SceneCards.pick(listOf(scene), SceneProgressBook(), nov8) { false })
+    }
+
+    private fun session(store: SceneProgressStore, day: LocalDay = nov8, retrying: ScenePracticeSession.Summary? = null) =
+        ScenePracticeSession(scene, store, retrying = retrying, today = { day })
+
+    /** Runs the pass to its end, missing the 問句 in `missed` once. */
+    private fun ScenePracticeSession.finish(vararg missed: String): ScenePracticeSession.Summary {
+        while (true) {
+            val question = currentQuestion ?: break
+            if (question.id.raw in missed) answer("b")
+            answer("a")
+            next()
+        }
+        return (phase.value as ScenePracticeSession.Phase.Finished).summary
+    }
+
+    private fun ScenePracticeSession.Summary.back() = results.filter { it.comesBack }.map { it.question.id.raw }
+
+    @Test fun `only the missed are gone over, and the score counts them in`() {
+        val store = store()
+        val first = session(store).finish("s.q0", "s.q2")
+        assertEquals(SceneScore(1, 3), first.score)
+        assertNull(first.before)
+
+        val retry = session(store, retrying = first)
+        assertEquals(listOf(0, 2), retry.steps.map { it.questionIndex })
+        val second = retry.finish("s.q2")
+        assertTrue(second.isRetry)
+        assertEquals(SceneScore(2, 3), second.score)
+        assertEquals(1, second.before)
+        assertEquals(listOf("s.q2", "s.q0", "s.q1"), second.results.map { it.question.id.raw })
+
+        val third = session(store, retrying = second).finish()
+        assertEquals(SceneScore(3, 3), third.score)
+        assertTrue(third.results.none { it.canRetry })
+    }
+
+    @Test fun `going over them leaves the review where it was`() {
+        val store = store()
+        val first = session(store).finish("s.q0")
+        val before = store.book.value
+        val retry = session(store, retrying = first)
+        assertTrue(store.book.value.cursors.isEmpty())
+        assertEquals(listOf(PracticeMode.Rehearsal), retry.steps.map { it.mode })
+        retry.finish()
+        assertEquals(before, store.book.value)
+    }
+
+    @Test fun `a missed review still comes back after going over it`() {
+        val store = store()
+        session(store).finish()
+        val review = session(store, nov9).finish("s.q1")
+        assertEquals(listOf("s.q1"), review.back())
+        assertEquals(listOf("s.q1"), session(store, nov9, review).finish().back())
+    }
+
+    @Test fun `the next pass of the same length says how the last one went`() {
+        val store = store()
+        session(store).finish("s.q0", "s.q1")
+        assertEquals(1, session(store, nov9).finish().before)
+        store.update { it.copy(lastScores = mapOf(SceneId("s") to SceneScore(1, 2))) }
+        assertNull(session(store, nov9).finish().before)
+    }
+
+    @Test fun `reading the replies on a review is a hint but still understood`() {
+        val store = store()
+        session(store).finish()
+        val review = session(store, nov9).apply { noteMeaning() }.finish()
+        assertTrue(review.results.first().usedHint)
+        assertTrue(review.back().isEmpty())
+        assertEquals(1, store.book.value.progress(SceneQuestionId("s.q0")).passes)
+    }
+
+    @Test fun `a file from before scores still reads, and a score is kept`() {
+        val dir = Files.createTempDirectory("scenes").toFile()
+        java.io.File(dir, "acct.json").writeText("""{"questions":{},"cursors":{},"finishedScenes":["s"]}""")
+        val store = SceneProgressStore(dir).apply { use("acct") }
+        assertEquals(setOf(SceneId("s")), store.book.value.finishedScenes)
+        assertTrue(store.book.value.lastScores.isEmpty())
+        store.update { it.copy(lastScores = mapOf(SceneId("s") to SceneScore(2, 5))) }
+        assertEquals(SceneScore(2, 5), SceneProgressStore(dir).apply { use("acct") }.book.value.lastScores[SceneId("s")])
+    }
+
+    @Test fun `a reply does not say what was asked before the answer`() {
+        fun prompt(meaning: String, says: Boolean? = null) = LocalizedText(meaning, meaning, meaning)
+            .let { StageReply("r", "r", it, true, it, says = says) }.prompt(UiLanguage.ZhHant)
+        assertEquals("麻煩了", prompt("麻煩了（要加熱）"))
+        assertEquals("Yes, please", prompt("Yes, please (heat it)"))
+        assertEquals("請幫我加熱", prompt("請幫我加熱"))
+        assertEquals("（舉手）", prompt("（舉手）"))
+        assertEquals("放回去（輸送帶）", prompt("放回去（輸送帶）", says = false))
     }
 }

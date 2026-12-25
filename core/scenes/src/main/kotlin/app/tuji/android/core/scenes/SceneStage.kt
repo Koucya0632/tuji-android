@@ -1,5 +1,6 @@
 package app.tuji.android.core.scenes
 
+import app.tuji.android.core.model.UiLanguage
 import java.security.MessageDigest
 import kotlinx.serialization.Serializable
 
@@ -81,6 +82,16 @@ data class StageReply(
     val isSpoken: Boolean get() = says ?: true
 
     /**
+     * What it means, as shown before the answer: without the trailing
+     * 「（要加熱）」, which would say what the clerk is asking about. Something
+     * done rather than said has only this to go by and keeps it.
+     */
+    fun prompt(language: UiLanguage): String {
+        val full = meaning.resolved(language)
+        return if (isSpoken) full.replace(HINT, "").ifEmpty { full } else full
+    }
+
+    /**
      * Its clip's file name, named by what it says so every scene that uses the
      * same reply shares one (`generate-scene-audio.mjs` names it alike).
      */
@@ -89,6 +100,10 @@ data class StageReply(
             val digest = MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8))
             return "reply-" + digest.joinToString("") { "%02x".format(it) }.take(12) + ".mp3"
         }
+
+    private companion object {
+        val HINT = Regex("""\s*[（(][^（）()]*[）)]$""")
+    }
 }
 
 @Serializable

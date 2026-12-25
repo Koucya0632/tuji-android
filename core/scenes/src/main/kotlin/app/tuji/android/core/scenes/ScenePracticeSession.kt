@@ -16,6 +16,8 @@ class ScenePracticeSession(
     val scene: PracticeScene,
     private val store: SceneProgressStore,
     route: StageRoute? = null,
+    /** The pass whose missed 問句 this one goes over again. */
+    private val retrying: Summary? = null,
     private val today: () -> LocalDay = LocalDay::today,
 ) {
     sealed interface QuestionPhase {
@@ -35,20 +37,35 @@ class ScenePracticeSession(
         val usedHint: Boolean = false,
         /** A review not understood: it comes back tomorrow. */
         val comesBack: Boolean = false,
+        /** What was said, to hear again from the summary. */
+        val line: SpokenLine? = null,
     ) {
         /** Worth another look on the summary: missed, or got with help. */
         val needsAnotherLook: Boolean get() = wrongTries > 0 || usedHint
+
+        /** A listening 問句 to go over again now. A machine is not one: there is nothing to listen for. */
+        val canRetry: Boolean get() = question.kind == SceneQuestion.Kind.Listening && needsAnotherLook
     }
 
     data class Summary(
         /** Missed or helped first, then the rest, each group in the order asked. */
         val results: List<QuestionResult>,
         val status: SceneStatus,
+        /** Null when the pass had no listening 問句. */
+        val score: SceneScore? = null,
+        /** What was understood before this: on the last pass of the same length, or before going over the missed ones. */
+        val before: Int? = null,
+        /** This is after going over the missed ones. */
+        val isRetry: Boolean = false,
     )
 
     /** The trip this pass takes, on a staged scene. */
     val route: StageRoute? = route ?: ScenePractice.suggestedRoute(scene, store.book.value, today())
-    val steps: List<PracticeStep> = ScenePractice.plan(scene, store.book.value, today(), this.route)
+    val steps: List<PracticeStep> = if (retrying != null) {
+        ScenePractice.steps(scene, retrying.results.filter { it.canRetry }.map { it.question.id }, store.book.value, today())
+    } else {
+        ScenePractice.plan(scene, store.book.value, today(), this.route)
+    }
 
     private val _phase = MutableStateFlow<Phase>(
         Phase.Finished(Summary(emptyList(), ScenePractice.status(scene, store.book.value, today()))),
@@ -95,6 +112,9 @@ class ScenePracticeSession(
 
     /** Slow playback or the subtitle on the 問句 on screen. A review answered with either is not understood. */
     fun noteHint() = note { helped += it }
+
+    /** The meaning of the replies on a review. It says nothing about what the clerk asked, so it is a hint and the review still counts. */
+    fun noteMeaning() = note()
 
     /** Marks the 問句 on screen as hinted, unless it is already answered. */
     private fun note(also: (Int) -> Unit = {}) {
@@ -162,19 +182,36 @@ class ScenePracticeSession(
             return
         }
         store.update { it.copy(cursors = it.cursors - scene.id, finishedScenes = it.finishedScenes + scene.id) }
-        val all = steps.indices.map { index ->
+        _phase.value = Phase.Finished(summary())
+    }
+
+    private fun summary(): Summary {
+        val pass = steps.indices.map { index ->
             QuestionResult(
                 question = scene.questions[steps[index].questionIndex],
                 wrongTries = wrongTries[index] ?: 0,
                 usedHint = index in hinted,
                 comesBack = steps[index].mode == PracticeMode.Review && !understood(index),
+                line = steps[index].phrasing.spoken,
             )
         }
-        _phase.value = Phase.Finished(
-            Summary(
-                results = all.filter { it.needsAnotherLook } + all.filter { !it.needsAnotherLook },
-                status = ScenePractice.status(scene, store.book.value, today()),
-            ),
+        // Going over them now does not put off tomorrow's review.
+        val all = retrying?.results?.map { old ->
+            pass.firstOrNull { it.question.id == old.question.id }?.let { it.copy(comesBack = it.comesBack || old.comesBack) } ?: old
+        } ?: pass
+        val listening = all.filter { it.question.kind == SceneQuestion.Kind.Listening }
+        val score = if (listening.isEmpty()) null else SceneScore(listening.count { !it.needsAnotherLook }, listening.size)
+        var before = retrying?.score?.understood
+        if (retrying == null && score != null) {
+            before = store.book.value.lastScores[scene.id]?.takeIf { it.total == score.total }?.understood
+            store.update { it.copy(lastScores = it.lastScores + (scene.id to score)) }
+        }
+        return Summary(
+            results = all.filter { it.needsAnotherLook } + all.filter { !it.needsAnotherLook },
+            status = ScenePractice.status(scene, store.book.value, today()),
+            score = score,
+            before = before,
+            isRetry = retrying != null,
         )
     }
 
@@ -182,6 +219,8 @@ class ScenePracticeSession(
 
     private fun show(index: Int) {
         _phase.value = Phase.Practising(index, QuestionPhase.Presenting)
+        // Leaving halfway through the missed ones is not a pass left halfway.
+        if (retrying != null) return
         val question = scene.questions[steps[index].questionIndex].id
         store.update { it.copy(cursors = it.cursors + (scene.id to question)) }
     }
@@ -193,7 +232,7 @@ class ScenePracticeSession(
         store.update { book ->
             book.copy(
                 questions = book.questions + (question.id to ScenePractice.completing(book.progress(question.id), step, understood, day)),
-                cursors = if (following != null) book.cursors + (scene.id to following) else book.cursors - scene.id,
+                cursors = if (retrying != null) book.cursors else if (following != null) book.cursors + (scene.id to following) else book.cursors - scene.id,
                 lastSceneId = scene.id,
             )
         }

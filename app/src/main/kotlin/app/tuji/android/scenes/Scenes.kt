@@ -91,7 +91,8 @@ class Scenes(
         return hash == sha256
     }
 
-    fun play(line: SpokenLine, scene: PracticeScene, rate: Float = 1f) = playClip(line.audio, line.text, scene, rate)
+    /** `onEnd` is called once the line has been heard to its end, or could not be; not when something else cut it off. */
+    fun play(line: SpokenLine, scene: PracticeScene, rate: Float = 1f, onEnd: () -> Unit = {}) = playClip(line.audio, line.text, scene, rate, onEnd)
 
     fun play(response: SceneResponse, scene: PracticeScene) {
         val clip = response.clip ?: return
@@ -111,7 +112,7 @@ class Scenes(
     }
 
     /** A missing or unplayable clip is read by the device, in a voice from where the scene happens. */
-    private fun playClip(file: String, fallback: String, scene: PracticeScene, rate: Float = 1f) {
+    private fun playClip(file: String, fallback: String, scene: PracticeScene, rate: Float = 1f, onEnd: () -> Unit = {}) {
         stop()
         val destination = scene.destination
         // The 場面's own clip: downloaded with it, or else the one the app brought.
@@ -125,7 +126,11 @@ class Scenes(
                 }
                 prepare()
                 if (rate != 1f) playbackParams = PlaybackParams().setSpeed(rate)
-                setOnCompletionListener { mp -> mp.release(); if (player === mp) player = null }
+                setOnCompletionListener { mp ->
+                    mp.release()
+                    if (player === mp) player = null
+                    onEnd()
+                }
                 start()
             }
         }.onFailure { Log.w(TAG, "clip $file not played", it) }.getOrNull()
@@ -136,7 +141,10 @@ class Scenes(
                 Destination.JAPAN -> TargetLanguage.JA to "jp"
                 Destination.AUSTRALIA -> TargetLanguage.EN to "au"
             }
-            scope.launch { speech.speak(fallback, language, accent) }
+            scope.launch {
+                speech.speak(fallback, language, accent)
+                onEnd()
+            }
         }
     }
 

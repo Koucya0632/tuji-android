@@ -15,6 +15,12 @@ class SceneSessions(private val progress: SceneProgressStore) {
         return ScenePracticeSession(scene, progress, scene.stage?.route(routeId)).also { active = key to it }
     }
 
+    /** Go over the 問句 missed on the pass just finished. Null when there is no such pass. */
+    fun retry(summary: ScenePracticeSession.Summary): ScenePracticeSession? {
+        val (key, finished) = active ?: return null
+        return ScenePracticeSession(finished.scene, progress, finished.route, retrying = summary).also { active = key to it }
+    }
+
     /** Leaving the practice screen on purpose (✕ or 完成) ends the pass. */
     fun end() {
         active = null

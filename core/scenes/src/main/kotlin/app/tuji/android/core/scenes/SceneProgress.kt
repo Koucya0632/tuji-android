@@ -68,6 +68,10 @@ data class QuestionProgress(
     val passes: Int = 0,
 )
 
+/** How many of a pass's listening 問句 were understood the first time. */
+@Serializable
+data class SceneScore(val understood: Int, val total: Int)
+
 /** One account's whole 場面練習 record: the file `SceneProgressStore` keeps. */
 @Serializable
 data class SceneProgressBook(
@@ -91,6 +95,8 @@ data class SceneProgressBook(
      * A file from before this has none.
      */
     val finishedScenes: Set<SceneId> = emptySet(),
+    /** How the last full pass through each scene went, for 「上次」 on the next. A file from before this has none. */
+    val lastScores: Map<SceneId, SceneScore> = emptyMap(),
 ) {
     fun progress(id: SceneQuestionId): QuestionProgress = questions[id] ?: QuestionProgress()
 }
@@ -192,20 +198,22 @@ object ScenePractice {
         return reviews.firstOrNull { it.id !in progress.usedPhrasingIds } ?: reviews.firstOrNull() ?: first
     }
 
+    /** One step for each of `questions`, in that order. */
+    fun steps(scene: PracticeScene, questions: List<SceneQuestionId>, book: SceneProgressBook, today: LocalDay): List<PracticeStep> =
+        questions.mapNotNull { id ->
+            val index = scene.questions.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return@mapNotNull null
+            val progress = book.progress(id)
+            val mode = mode(progress, today)
+            phrasing(scene.questions[index], progress, mode)?.let { PracticeStep(index, mode, it) }
+        }
+
     /**
      * The questions to practise now, starting from the scene's cursor and
      * wrapping around. Only what is owed today (new or due) when anything is;
      * otherwise the whole scene as a rehearsal.
      */
     fun plan(scene: PracticeScene, book: SceneProgressBook, today: LocalDay, route: StageRoute? = null): List<PracticeStep> {
-        val indices = route?.questions?.mapNotNull { id -> scene.questions.indexOfFirst { it.id == id }.takeIf { it >= 0 } }
-            ?: scene.questions.indices.toList()
-        val all = indices.mapNotNull { index ->
-            val question = scene.questions[index]
-            val progress = book.progress(question.id)
-            val mode = mode(progress, today)
-            phrasing(question, progress, mode)?.let { PracticeStep(index, mode, it) }
-        }
+        val all = steps(scene, route?.questions ?: scene.questions.map { it.id }, book, today)
         val owed = all.filter { it.mode != PracticeMode.Rehearsal }
         val steps = owed.ifEmpty { all }
         // A 問句 the scene no longer has starts from the first one owed.
