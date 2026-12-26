@@ -540,6 +540,7 @@
     <string name="capture_job_ready">図鑑に追加しました</string>
     <string name="capture_job_retry">生成に失敗しました。タップで再試行</string>
     <string name="capture_job_at_capacity">自作図鑑が上限に達しました。いくつか削除してください。</string>
+    <string name="capture_job_name_refused">この名前は使えません。タップで変更</string>
     <string name="capture_mode_primary">通常認識</string>
     <string name="capture_retake">撮り直す</string>
     <string name="capture_publish">物見に公開する</string>
@@ -757,6 +758,7 @@
     <string name="credit_upgrade">高精度にする</string>
     <string name="credit_correction">手動補正</string>
     <string name="credit_image_name">画像の名前</string>
+    <string name="credit_name_only_dashes">ハイフンだけの名前は使えません。</string>
     <string name="credit_chinese_name">意味</string>
     <string name="credit_ai_suggested">AI の提案</string>
     <string name="credit_price_changed">料金が変更されました。確認してから開始してください。</string>

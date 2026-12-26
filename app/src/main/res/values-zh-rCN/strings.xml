@@ -540,6 +540,7 @@
     <string name="capture_job_ready">已加入图鉴</string>
     <string name="capture_job_retry">生成失败，点一下重试</string>
     <string name="capture_job_at_capacity">自制图鉴已达上限，删除一些后再试。</string>
+    <string name="capture_job_name_refused">名称不能用，点一下改名</string>
     <string name="capture_mode_primary">普通识别</string>
     <string name="capture_retake">重拍</string>
     <string name="capture_publish">发布到物见</string>
@@ -757,6 +758,7 @@
     <string name="credit_upgrade">升级高精度</string>
     <string name="credit_correction">人工校正</string>
     <string name="credit_image_name">图片名称</string>
+    <string name="credit_name_only_dashes">名称不能只有横线。</string>
     <string name="credit_chinese_name">中文名称</string>
     <string name="credit_ai_suggested">AI 建议</string>
     <string name="credit_price_changed">价格已更新，请确认后再开始。</string>

@@ -77,8 +77,8 @@ fun CaptureQueueTile(job: AtlasCaptureQueue.Item, modifier: Modifier = Modifier)
                     modifier = Modifier.padding(horizontal = TujiSpace.S4),
                 )
                 job.progress.canRetry -> TujiGlyph.Refresh(size = 26.dp, tint = TujiColor.Ink2)
-                // A capacity dead end. An arrow here would be an invitation to
-                // do the one thing that cannot work.
+                // Out of slots, or a name the server will not take. An arrow
+                // here would be an invitation to do the one thing that cannot work.
                 else -> TujiGlyph.Warning(size = 26.dp, tint = TujiColor.Ink2)
             }
         }
@@ -121,6 +121,7 @@ fun CaptureProgress.label(): String = when (this) {
     is CaptureProgress.Failed -> when (val reason = failure) {
         is CaptureFailure.AtCapacity ->
             reason.message ?: stringResource(R.string.capture_job_at_capacity)
+        CaptureFailure.NameRefused -> stringResource(R.string.capture_job_name_refused)
         CaptureFailure.Transient -> stringResource(R.string.capture_job_retry)
     }
 }

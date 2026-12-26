@@ -540,6 +540,7 @@
     <string name="capture_job_ready">已加入圖鑑</string>
     <string name="capture_job_retry">生成失敗，點一下重試</string>
     <string name="capture_job_at_capacity">自製圖鑑已達上限，刪除一些後再試。</string>
+    <string name="capture_job_name_refused">名稱不能用，點一下改名</string>
     <string name="capture_mode_primary">普通識別</string>
     <string name="capture_retake">重拍</string>
     <string name="capture_publish">發布到物見</string>
@@ -757,6 +758,7 @@
     <string name="credit_upgrade">升級高精度</string>
     <string name="credit_correction">人工校正</string>
     <string name="credit_image_name">圖片名稱</string>
+    <string name="credit_name_only_dashes">名稱不能只有橫線。</string>
     <string name="credit_chinese_name">中文名稱</string>
     <string name="credit_ai_suggested">AI 建議</string>
     <string name="credit_price_changed">價格已更新，請確認後再開始。</string>

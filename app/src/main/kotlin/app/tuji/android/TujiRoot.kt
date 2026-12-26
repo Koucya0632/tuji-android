@@ -539,6 +539,7 @@ private fun SignedInScreens(
             language = direction.targetLanguage,
             onMutation = app.invalidator::post,
             onNeedsMembership = { openMembership() },
+            onPhotoDeleted = app.captureQueue::photoDeleted,
         )
     }
     val myCollections = remember(direction) {
@@ -921,6 +922,7 @@ private fun SignedInScreens(
                     onBookmark = app.cardsSourceStore::toggle,
                     captureJobs = captureJobs,
                     onRetryCapture = { app.captureQueue.retry(it) },
+                    onRenameCapture = { shell.push(ManageRoute.Capture(resume = it)) },
                     studyable = studyable,
                 )
 

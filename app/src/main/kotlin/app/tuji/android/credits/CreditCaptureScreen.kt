@@ -601,6 +601,9 @@ private fun CorrectionForm(state: CreditCaptureModel.State, model: CreditCapture
         Field(stringResource(R.string.credit_image_name), state.lemma, state.isStillSuggested(CreditCaptureModel.SuggestedField.Lemma)) {
             model.edit(lemma = it)
         }
+        if (state.nameIsOnlyDashes) {
+            Text(stringResource(R.string.credit_name_only_dashes), style = TujiType.bodySm, color = TujiColor.Ink2)
+        }
         when (secondField) {
             CaptureSecondField.ChineseName ->
                 Field(stringResource(R.string.credit_chinese_name), state.displayZhHant, state.isStillSuggested(CreditCaptureModel.SuggestedField.ZhHant)) {

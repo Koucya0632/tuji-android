@@ -6,6 +6,7 @@ import app.tuji.android.core.community.CaptureCorrectionFields
 import app.tuji.android.core.community.CaptureSecondField
 import app.tuji.android.core.model.*
 import app.tuji.android.core.network.*
+import app.tuji.android.core.study.choiceKey
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -92,8 +93,14 @@ class CreditCaptureModel(
             get() = shownMode == Mode.Primary && operation?.state == "committed" && run(Mode.Precision) == null &&
                 operation.confirmedItemId == null
 
+        /**
+         * A name the server refuses, for a reason the form has to spell out: with
+         * only dashes there is nothing for 複習 to ask. An empty field explains itself.
+         */
+        val nameIsOnlyDashes: Boolean get() = lemma.isNotBlank() && choiceKey(lemma).isEmpty()
+
         val canConfirm: Boolean
-            get() = !busy && selectedCandidateId != null && lemma.isNotBlank() && displayZhHant.isNotBlank()
+            get() = !busy && selectedCandidateId != null && choiceKey(lemma).isNotEmpty() && displayZhHant.isNotBlank()
 
         /**
          * Upload → quote → accept under way, for a new photo or a 高精度 upgrade

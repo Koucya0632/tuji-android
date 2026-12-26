@@ -70,7 +70,10 @@ fun ManageHost(route: ManageRoute, shell: ShellContext, onCaptureQueued: () -> U
                     val other = LearningDirection.entries.first { it != shell.direction }
                     app.settingsStore.update { it.copy(learningDirection = other.wire) }
                 },
-                inFlight = remember(captureJobs) { captureJobs.associate { it.imageId to it.progress } },
+                inFlight = remember(captureJobs) {
+                    // A refused name is the user's move again: the row reads 待確認, and its page offers 繼續確認.
+                    captureJobs.filterNot { it.progress.needsNewName }.associate { it.imageId to it.progress }
+                },
             )
         }
 

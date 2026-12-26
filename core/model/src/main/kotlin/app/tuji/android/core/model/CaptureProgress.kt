@@ -5,13 +5,19 @@ import kotlinx.serialization.Serializable
 /**
  * Why a capture stopped.
  *
- * Two kinds, because only one of them is worth offering 重試 for. A capture that
- * died at capacity would die the same way every time, and a button that cannot
- * work is worse than no button.
+ * Three kinds, because each has a different way out and only one of them is
+ * 重試. A capture that died at capacity, or on its name, would die the same way
+ * every time, and a button that cannot work is worse than no button.
  */
 sealed interface CaptureFailure {
     /** 自製圖鑑 is full. [message] is the server's own wording when it sent one. */
     data class AtCapacity(val message: String?) : CaptureFailure
+
+    /**
+     * The server will not take this name. The 識別 it came from is paid for and
+     * still open, so the way out is another name — nothing is charged again.
+     */
+    data object NameRefused : CaptureFailure
 
     /** A timeout, a 500, a dropped connection. Worth another go. */
     data object Transient : CaptureFailure
@@ -50,6 +56,9 @@ sealed interface CaptureProgress {
 
     /** Only a transient failure offers 重試. */
     val canRetry: Boolean get() = (this as? Failed)?.failure?.isRetryable == true
+
+    /** Only another name moves this one on. */
+    val needsNewName: Boolean get() = (this as? Failed)?.failure == CaptureFailure.NameRefused
 
     companion object {
         /** Where a job's bar starts. */
