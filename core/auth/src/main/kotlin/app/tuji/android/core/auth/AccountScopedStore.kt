@@ -11,21 +11,19 @@ package app.tuji.android.core.auth
  * to learn that sign-out is what you must edit.
  *
  * Conform, add yourself to the roster the app hands to [AuthService], and
- * sign-out takes care of itself.
+ * [DeviceAccount] takes care of when: 登出, a session the server ends, and a
+ * different account signing in.
  *
- * Three stores are enrolled: the settings, the mastery map and the progress
- * snapshot. All three are application-lifetime — they have to be, because they
- * outlive the screens that read them — and all three hold one account's data,
- * which is the combination that makes a stale one visible: the previous
- * account's streak, their badges, their deck.
+ * What belongs on it is application-lifetime — it outlives the screens that
+ * read it — and holds one account's data, which is the combination that makes a
+ * stale one visible: the previous account's streak, their badges, their deck.
  *
- * The seam was written before any of them existed, which is why enrolling costs
- * one line each. The study outbox is deliberately **not** here: it tags each
+ * The study outbox is deliberately **not** here: it tags each
  * parked answer with the account that made it (`ActiveAccount`), so it survives
  * sign-out on purpose — dropping it would throw away ratings the user cannot
  * re-enter.
  */
-interface AccountScopedStore {
-    /** Drop everything belonging to the signed-out account. */
+fun interface AccountScopedStore {
+    /** Drop everything belonging to the account that left. */
     fun reset()
 }

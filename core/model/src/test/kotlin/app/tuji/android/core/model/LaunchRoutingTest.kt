@@ -1,6 +1,7 @@
 package app.tuji.android.core.model
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -99,7 +100,7 @@ class LaunchRoutingTest {
         // Landing on an empty 首頁 reads as broken rather than loading.
         val alice = LaunchAccountState.SignedIn("u1", setupDone = true)
         assertEquals(LaunchDestination.Splash, route(alice, catalogReady = false))
-        assertEquals(LaunchDestination.Main, route(alice, catalogReady = true))
+        assertEquals(LaunchDestination.Main("u1"), route(alice, catalogReady = true))
     }
 
     @Test
@@ -109,8 +110,17 @@ class LaunchRoutingTest {
             route(LaunchAccountState.SignedIn("u1", setupDone = false)),
         )
         assertEquals(
-            LaunchDestination.Main,
+            LaunchDestination.Main("u1"),
             route(LaunchAccountState.SignedIn("u1", setupDone = true)),
+        )
+    }
+
+    /** The shell keeps what it has loaded, so one built for an account cannot serve the next. */
+    @Test
+    fun `another account is another destination`() {
+        assertNotEquals(
+            route(LaunchAccountState.SignedIn("u1", setupDone = true)),
+            route(LaunchAccountState.SignedIn("u2", setupDone = true)),
         )
     }
 }

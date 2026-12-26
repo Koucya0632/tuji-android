@@ -56,12 +56,19 @@ class TujiApplication : Application(), SingletonImageLoader.Factory {
             supabase = supabase,
             google = GoogleCredentialBridge(BuildConfig.TUJI_GOOGLE_WEB_CLIENT_ID),
             scope = appScope,
+            owner = app.tuji.android.core.auth.StoredDeviceOwner(this),
+            // The screens write these stores from the main thread.
+            storesContext = Dispatchers.Main.immediate,
             // A lambda, not a list: these stores are built lazily and two of
-            // them reach `auth` to get there. Reading them at sign-out — the
-            // only moment this is called — is what keeps that from being a
-            // cycle at construction.
+            // them reach `auth` to get there. Reading them only once an account
+            // has gone is what keeps that from being a cycle at construction.
             accountScopedStores = {
-                listOf(settingsStore, masteryStore, progressStore, checkInStore, cardsSourceStore, captureQueue, wordInsightsStore, wordNotesStore, wordListsStore, studyReminders)
+                listOf(
+                    settingsStore, masteryStore, progressStore, checkInStore, cardsSourceStore, captureQueue,
+                    wordInsightsStore, wordNotesStore, wordListsStore, studyReminders, assistantCaches.storyOffer,
+                    // The pass on screen. What it has recorded is in a file per account and stays.
+                    app.tuji.android.core.auth.AccountScopedStore { scenes.sessions.end() },
+                )
             },
         )
     }

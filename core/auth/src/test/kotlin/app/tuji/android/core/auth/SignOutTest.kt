@@ -39,6 +39,9 @@ class SignOutTest {
 
     private val scope = CoroutineScope(Job() + Dispatchers.Default)
     private val stored = MemorySessionManager()
+    private val owner = object : DeviceOwner {
+        @Volatile override var id: String? = null
+    }
 
     @After fun tearDown() = scope.cancel()
 
@@ -64,7 +67,7 @@ class SignOutTest {
                 enableLifecycleCallbacks = false
             }
         }
-        val service = AuthService(client, GoogleCredentialBridge(""), scope, { stores })
+        val service = AuthService(client, GoogleCredentialBridge(""), scope, owner) { stores }
         // Start-up reports "no session" on its own time, and would overwrite this one.
         client.auth.awaitInitialization()
         client.auth.importSession(

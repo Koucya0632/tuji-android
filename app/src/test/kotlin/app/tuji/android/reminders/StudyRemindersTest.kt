@@ -88,7 +88,7 @@ class StudyRemindersTest {
 }
 
 /** Just enough `SharedPreferences` for a store that writes through `edit().apply()`. */
-private class MemoryPrefs : SharedPreferences {
+internal class MemoryPrefs : SharedPreferences {
     private val map = mutableMapOf<String, Any?>()
     override fun getAll(): MutableMap<String, *> = map.toMutableMap()
     override fun getString(key: String, defValue: String?) = map[key] as? String ?: defValue
