@@ -120,6 +120,8 @@ fun AtlasCardsScreen(
     /** Captures still being made. Drawn at the head of 我做的. */
     captureJobs: List<AtlasCaptureQueue.Item> = emptyList(),
     onRetryCapture: (String) -> Unit = {},
+    /** A photo whose name the server refused: open its result again, to name it. */
+    onRenameCapture: (imageId: String) -> Unit = {},
     /** Themes this account may study; null = all. The rest wear a lock. */
     studyable: List<String>? = null,
     /**
@@ -264,12 +266,13 @@ fun AtlasCardsScreen(
         // costs a permanent stripe of the tab for as long as any job is alive.
         if (source == CardsSource.Mine && !showsThemes) {
             items(captureJobs, key = { "job:" + it.id }) { job ->
-                // Three tiles, three taps, as iOS routes them: retry what can
-                // be retried, and send everything else to 圖鑑管理 — which is
-                // where the card landed, and where the one way out of 已達上限
-                // (delete something) lives.
+                // Four tiles, four taps, as iOS routes them: retry what can be
+                // retried, name again what was refused for its name, and send
+                // everything else to 圖鑑管理 — which is where the card landed,
+                // and where the one way out of 已達上限 (delete something) lives.
                 val tap: (() -> Unit)? = when {
                     job.progress.canRetry -> ({ onRetryCapture(job.id) })
+                    job.progress.needsNewName -> ({ onRenameCapture(job.imageId) })
                     job.progress.isFailed || job.progress == CaptureProgress.Ready -> onOpenManage
                     else -> null
                 }

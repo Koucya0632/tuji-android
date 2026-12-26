@@ -87,6 +87,68 @@ class AtlasCaptureQueueTest {
         assertEquals(CaptureProgress.Failed(CaptureFailure.AtCapacity("滿了")), q.jobs.value.single().progress)
     }
 
+    private val nameRefused = ApiError.Http(400, """{"error":"invalid_ai_request"}""")
+
+    @Test fun `a refused name asks for another one instead of offering a retry`() = runTest(dispatcher) {
+        val credits = Credits(fail = nameRefused)
+        val q = AtlasCaptureQueue(Authoring(), Journal(), this, credits = credits)
+        q.enqueue(request, imageId = "img1", thumbUrl = null)
+        advanceUntilIdle()
+
+        val job = q.jobs.value.single()
+        assertEquals(CaptureProgress.Failed(CaptureFailure.NameRefused), job.progress)
+        assertFalse(job.progress.canRetry)
+        assertTrue(job.progress.needsNewName)
+        // Resending the same name could only be refused again.
+        assertEquals(null, q.retry(job.id))
+        assertEquals(1, credits.confirms.size)
+    }
+
+    @Test fun `another 400 is still an ordinary failure`() = runTest(dispatcher) {
+        val q = AtlasCaptureQueue(Authoring(), Journal(), this, credits = Credits(fail = ApiError.Http(400, "<html>")))
+        q.enqueue(request, imageId = "img1", thumbUrl = null)
+        advanceUntilIdle()
+        assertTrue(q.jobs.value.single().progress.canRetry)
+    }
+
+    @Test fun `a refused name gives its result back to be named again`() = runTest(dispatcher) {
+        val q = AtlasCaptureQueue(Authoring(), Journal(), this, credits = Credits(fail = nameRefused))
+        q.enqueue(request, imageId = "img1", thumbUrl = null)
+        // Still being confirmed: 拍照新增 must not reopen it.
+        assertEquals(setOf("op1"), q.creditOperationIds)
+        advanceUntilIdle()
+        assertEquals(emptySet<String>(), q.creditOperationIds)
+    }
+
+    @Test fun `naming the photo again replaces the refused tile and leaves the others`() = runTest(dispatcher) {
+        val journal = Journal()
+        val credits = Credits(fail = nameRefused)
+        val q = AtlasCaptureQueue(Authoring(), journal, this, credits = credits, doneLingerMillis = 60_000)
+        q.enqueue(request.copy(lemma = "-"), imageId = "img1", thumbUrl = null)
+        q.enqueue(request.copy(operationId = "op2", lemma = "--"), imageId = "img2", thumbUrl = null)
+        advanceUntilIdle()
+
+        credits.fail = null
+        // The photo's other run counts too: one photo makes one card.
+        q.enqueue(request.copy(operationId = "op1b"), imageId = "img1", thumbUrl = null)
+        assertEquals(listOf("--", "kettle"), q.jobs.value.map { it.lemma })
+        assertEquals(setOf("--", "kettle"), journal.records.values.map { it.lemma }.toSet())
+        advanceUntilIdle()
+        assertEquals(listOf("--"), q.jobs.value.map { it.lemma })
+    }
+
+    @Test fun `deleting the photo takes its tile and its record with it`() = runTest(dispatcher) {
+        val journal = Journal()
+        val q = AtlasCaptureQueue(Authoring(), journal, this, credits = Credits(fail = nameRefused))
+        q.enqueue(request, imageId = "img1", thumbUrl = null)
+        q.enqueue(request.copy(operationId = "op2"), imageId = "img2", thumbUrl = null)
+        advanceUntilIdle()
+
+        q.photoDeleted("img1")
+        assertEquals(listOf("img2"), q.jobs.value.map { it.imageId })
+        assertEquals(listOf("img2"), journal.records.values.map { it.imageId })
+    }
+
     @Test fun `a job restored after an app kill runs again from the top`() = runTest(dispatcher) {
         // No checkpoint to consult: the server answers the resent confirm with the card it already bound.
         val journal = Journal().apply { save(CaptureJobRecord("j1", "img1", "kettle", null, request)) }

@@ -35,6 +35,8 @@ class AtlasManageViewModel(
     private val scope: CoroutineScope? = null,
     /** 發佈到物見 refused by plan (402). */
     private val onNeedsMembership: () -> Unit = {},
+    /** One photo is gone from the server, and with it anything 生成佇列 was making from it. */
+    private val onPhotoDeleted: (imageId: String) -> Unit = {},
 ) : ViewModel() {
 
     data class State(
@@ -113,6 +115,7 @@ class AtlasManageViewModel(
             for (id in imageIds) {
                 try {
                     shelf.deleteImage(id)
+                    onPhotoDeleted(id)
                     _state.value = _state.value.let { s ->
                         s.copy(images = s.images.filterNot { it.id == id }, items = s.items.filterNot { it.imageId == id })
                     }

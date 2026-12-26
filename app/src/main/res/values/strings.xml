@@ -540,6 +540,7 @@
     <string name="capture_job_ready">Added to your atlas</string>
     <string name="capture_job_retry">Couldn’t finish — tap to retry</string>
     <string name="capture_job_at_capacity">Your atlas is full. Delete something and try again.</string>
+    <string name="capture_job_name_refused">Can’t use this name — tap to rename</string>
     <string name="capture_mode_primary">Standard recognition</string>
     <string name="capture_retake">Retake</string>
     <string name="capture_publish">Publish to Sightings</string>
@@ -757,6 +758,7 @@
     <string name="credit_upgrade">Upgrade</string>
     <string name="credit_correction">Manual correction</string>
     <string name="credit_image_name">Image name</string>
+    <string name="credit_name_only_dashes">A name can’t be only dashes.</string>
     <string name="credit_chinese_name">Meaning</string>
     <string name="credit_ai_suggested">AI suggestion</string>
     <string name="credit_price_changed">The price has changed. Please confirm before starting.</string>

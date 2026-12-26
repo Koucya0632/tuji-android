@@ -102,9 +102,13 @@ class AtlasCaptureQueue(
     private val _celebrations = MutableSharedFlow<String>(extraBufferCapacity = 4)
     val celebrations: SharedFlow<String> = _celebrations.asSharedFlow()
 
-    /** Operations whose confirm this queue owns. 拍照新增 must not reopen one as a result still waiting to be picked. */
+    /**
+     * Operations whose confirm this queue owns. 拍照新增 must not reopen one as a
+     * result still waiting to be picked. A refused name is not one of them: that
+     * result *is* waiting again, and naming it is the only way on.
+     */
     val creditOperationIds: Set<String>
-        get() = _jobs.value.mapTo(mutableSetOf()) { it.credit.operationId }
+        get() = _jobs.value.filterNot { it.progress.needsNewName }.mapTo(mutableSetOf()) { it.credit.operationId }
 
     private val running = mutableMapOf<String, Job>()
 
@@ -118,15 +122,19 @@ class AtlasCaptureQueue(
      * deliberately does not.
      */
     /** A 罐頭點數 result the user confirmed. Same tiles, same journal; only the confirm and the fill-in differ. */
-    fun enqueue(credit: CreditConfirmRequest, imageId: String, thumbUrl: String?): Job = add(
-        CaptureJobRecord(
-            id = UUID.randomUUID().toString(),
-            imageId = imageId,
-            lemma = credit.lemma,
-            thumbUrl = thumbUrl,
-            credit = credit,
-        ),
-    )
+    fun enqueue(credit: CreditConfirmRequest, imageId: String, thumbUrl: String?): Job {
+        // One photo makes one card, so this is the new name a refused tile was asking for.
+        _jobs.value.filter { it.imageId == imageId && it.progress.needsNewName }.forEach { remove(it.id) }
+        return add(
+            CaptureJobRecord(
+                id = UUID.randomUUID().toString(),
+                imageId = imageId,
+                lemma = credit.lemma,
+                thumbUrl = thumbUrl,
+                credit = credit,
+            ),
+        )
+    }
 
     private fun add(record: CaptureJobRecord): Job {
         _jobs.value = _jobs.value + item(record)
@@ -136,7 +144,8 @@ class AtlasCaptureQueue(
 
     /**
      * Only a transient failure can be retried — see [CaptureProgress.canRetry].
-     * A capture that died at capacity would die the same way every time.
+     * A capture that died at capacity, or on its name, would die the same way
+     * every time.
      */
     fun retry(id: String): Job? {
         val job = _jobs.value.firstOrNull { it.id == id } ?: return null
@@ -148,6 +157,11 @@ class AtlasCaptureQueue(
     fun remove(id: String) {
         _jobs.value = _jobs.value.filterNot { it.id == id }
         journal.remove(id)
+    }
+
+    /** The photo is gone, so nothing made from it can finish. */
+    fun photoDeleted(imageId: String) {
+        _jobs.value.filter { it.imageId == imageId }.forEach { remove(it.id) }
     }
 
     /**
@@ -286,6 +300,9 @@ internal fun captureFailure(error: Throwable): CaptureFailure {
         // The 罐頭點數 confirm's spelling of the same dead end.
         http.status == 409 && serverField(http.body, "error") == "capacity_full" ->
             CaptureFailure.AtCapacity(serverMessage(http.body))
+        // What the confirm says to a name it will not store. Sent again, it is refused again.
+        http.status == 400 && serverField(http.body, "error") == "invalid_ai_request" ->
+            CaptureFailure.NameRefused
         else -> CaptureFailure.Transient
     }
 }

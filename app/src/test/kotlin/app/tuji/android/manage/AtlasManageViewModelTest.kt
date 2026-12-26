@@ -109,6 +109,17 @@ class AtlasManageViewModelTest {
         assertEquals(listOf(AppMutation.ItemsDeleted), told)
     }
 
+    @Test fun `only photos that are really gone are reported`() = runTest(dispatcher) {
+        val gone = mutableListOf<String>()
+        val shelf = Shelf(images = listOf(AtlasImageSummary(id = "a"), AtlasImageSummary(id = "b")), items = emptyList(), failDelete = setOf("b"))
+        val vm = AtlasManageViewModel(shelf, TargetLanguage.EN, scope = this, onPhotoDeleted = { gone += it })
+        vm.load()
+        advanceUntilIdle()
+        vm.delete(listOf("a", "b"))
+        advanceUntilIdle()
+        assertEquals(listOf("a"), gone)
+    }
+
     @Test fun `a clean delete ends selection`() = runTest(dispatcher) {
         var done = false
         val vm = vm(Shelf(listOf(image("a")), listOf(item("a"))))
