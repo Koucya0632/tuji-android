@@ -27,6 +27,10 @@ class AppAnalytics(private val api: TujiApiClient, private val scope: CoroutineS
      */
     fun sceneWalk(type: String, sceneId: String) = send(type, category = sceneId)
 
+    /** 場面練習: a pass began, or reached its 完成頁; the category is the 場面's id. */
+    fun scenePractice(sceneId: String, completed: Boolean) =
+        send(if (completed) "scene_practice_complete" else "scene_practice_start", category = sceneId)
+
     private fun send(type: String, category: String? = null) {
         scope.launch {
             try {

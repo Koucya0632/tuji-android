@@ -320,6 +320,14 @@ class TujiApplication : Application(), SingletonImageLoader.Factory {
                 override val online: Boolean get() = connectivity.online.value != false
                 override val allowsAutoDownload: Boolean get() = connectivity.unmetered.value
             },
+            // A debug build talks to the production server, and practising on it is not somebody using the app.
+            report = { id, milestone ->
+                if (BuildConfig.DEBUG) {
+                    android.util.Log.d("analytics", "suppressed scene practice $milestone ${id.raw}")
+                } else {
+                    analytics.scenePractice(id.raw, completed = milestone == app.tuji.android.core.scenes.ScenePracticeSession.Milestone.Completed)
+                }
+            },
         )
     }
 
