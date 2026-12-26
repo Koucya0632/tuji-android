@@ -18,8 +18,12 @@ class ScenePracticeSession(
     route: StageRoute? = null,
     /** The pass whose missed 問句 this one goes over again. */
     private val retrying: Summary? = null,
+    private val report: (Milestone) -> Unit = {},
     private val today: () -> LocalDay = LocalDay::today,
 ) {
+    /** What a pass tells the outside: it began, and it reached the 完成頁. */
+    enum class Milestone { Started, Completed }
+
     sealed interface QuestionPhase {
         data object Presenting : QuestionPhase
         data class AnsweredWrong(val tried: Set<String>) : QuestionPhase
@@ -84,7 +88,12 @@ class ScenePracticeSession(
 
     init {
         // Nothing to practise: the session opens on the done page, which counts as reaching it.
-        if (steps.isEmpty()) markFinished() else show(0)
+        if (steps.isEmpty()) {
+            markFinished()
+        } else {
+            show(0)
+            tell(Milestone.Started)
+        }
     }
 
     val currentStep: PracticeStep? get() = (_phase.value as? Phase.Practising)?.let { steps[it.step] }
@@ -199,6 +208,12 @@ class ScenePracticeSession(
         }
         store.update { it.copy(cursors = it.cursors - scene.id, finishedScenes = it.finishedScenes + scene.id) }
         _phase.value = Phase.Finished(summary())
+        tell(Milestone.Completed)
+    }
+
+    /** Going over the missed ones is the end of the same pass, not another one. */
+    private fun tell(milestone: Milestone) {
+        if (retrying == null) report(milestone)
     }
 
     private fun summary(): Summary {
