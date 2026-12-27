@@ -1,6 +1,7 @@
 package app.tuji.android.assistant
 
 import android.content.SharedPreferences
+import app.tuji.android.core.auth.AccountScopedStore
 import app.tuji.android.core.model.GrammarInput
 import app.tuji.android.core.model.GrammarOffer
 import app.tuji.android.core.model.GrammarPracticeProgress
@@ -192,14 +193,14 @@ class PreferencesGrammarProgress(private val preferences: SharedPreferences) : G
  * brings its new balance with it ([store]); a failure or a purchase makes the
  * kept one untrusted ([balanceChanged]).
  */
-class StoryOfferCache(private val preferences: SharedPreferences?) {
+class StoryOfferCache(private val preferences: SharedPreferences?) : AccountScopedStore {
     private var read: Map<String, StoryOffer> = emptyMap()
     private var stale = false
     private val inFlight = mutableMapOf<String, CompletableDeferred<StoryOffer>>()
     private val revisions = MutableStateFlow(0)
     val revision: StateFlow<Int> = revisions.asStateFlow()
 
-    private fun key(uiLanguage: String) = "tuji.story.offer.v1.$uiLanguage"
+    private fun key(uiLanguage: String) = "$PREFIX$uiLanguage"
 
     @Synchronized
     fun entry(uiLanguage: String): AssistantOfferCache.Entry<StoryOffer>? {
@@ -218,7 +219,8 @@ class StoryOfferCache(private val preferences: SharedPreferences?) {
         if (!mine) return ask.await()
         try {
             val offer = fetch()
-            store(offer, uiLanguage)
+            // Not after a [reset]: the balance is the account's that asked.
+            synchronized(this) { if (inFlight[uiLanguage] === ask) store(offer, uiLanguage) }
             ask.complete(offer)
             return offer
         } catch (e: Throwable) {
@@ -247,6 +249,19 @@ class StoryOfferCache(private val preferences: SharedPreferences?) {
         stale = false
         read = mapOf(uiLanguage to offer)
         preferences?.edit()?.putString(key(uiLanguage), TujiJson.encodeToString(StoryOffer.serializer(), offer))?.apply()
+    }
+
+    /** The account changed: the balance in every kept offer was the last one's. */
+    @Synchronized
+    override fun reset() {
+        read = emptyMap()
+        stale = false
+        inFlight.clear()
+        preferences?.edit()?.apply { preferences.all.keys.filter { it.startsWith(PREFIX) }.forEach(::remove) }?.apply()
+    }
+
+    private companion object {
+        const val PREFIX = "tuji.story.offer.v1."
     }
 }
 

@@ -31,6 +31,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.time.ExperimentalTime
 
 /**
@@ -47,9 +49,15 @@ class AuthService(
     private val supabase: SupabaseClient,
     private val google: GoogleCredentialBridge,
     scope: CoroutineScope,
+    owner: DeviceOwner,
+    /** Where [accountScopedStores] are cleared; see [DeviceAccount]. */
+    storesContext: CoroutineContext = EmptyCoroutineContext,
     /** Everything that must be forgotten when the account changes. */
-    private val accountScopedStores: () -> List<AccountScopedStore> = { emptyList() },
+    accountScopedStores: () -> List<AccountScopedStore> = { emptyList() },
 ) : AccessTokenProvider {
+
+    /** Whose data those stores hold — it outlives the session. */
+    private val deviceAccount = DeviceAccount(owner, storesContext, accountScopedStores)
 
     private val _session = MutableStateFlow(AuthSession())
     val session: StateFlow<AuthSession> = _session.asStateFlow()
@@ -80,7 +88,8 @@ class AuthService(
             // already on screen and merely offline; only a waiting launch
             // needs the stored session decrypted.
             if (event is AuthEvent.RefreshFailure && state is AuthState.Checking) {
-                val cached = storedUser()
+                val cached = storedUser() ?: return@collect
+                deviceAccount.claim(cached.id)
                 _session.update { it.refreshRetrying(cached) }
             }
         }
@@ -107,13 +116,21 @@ class AuthService(
                 // rather than signed in as a blank account.
                 val user = status.session.user?.toSessionUser()
                 if (user != null) {
+                    deviceAccount.claim(user.id)
                     _session.value.signedIn(user)
                 } else {
                     Log.e(TAG, "authenticated session carried no user")
                     _session.value.observedNoSession()
                 }
             }
-            is SessionStatus.NotAuthenticated -> _session.value.observedNoSession()
+            is SessionStatus.NotAuthenticated -> {
+                // Set when a session was dropped: refused by the server, or by
+                // 登出. A launch that finds none is not that — nobody has been
+                // here, or the stored one was lost, and [DeviceAccount.claim]
+                // compares when somebody signs in.
+                if (status.isSignOut) deviceAccount.forget()
+                _session.value.observedNoSession()
+            }
             is SessionStatus.RefreshFailure -> {
                 // A refresh that failed is not a sign-out. If a session is
                 // still cached, the likely cause is a flat network, and
@@ -126,6 +143,7 @@ class AuthService(
                     else -> SessionRefreshFailure.Unreachable
                 }
                 val cached = storedUser()
+                cached?.let { deviceAccount.claim(it.id) }
                 _session.value.failedRefresh(cause, cached)
             }
         }
@@ -235,11 +253,8 @@ class AuthService(
             }
         // Cleared even when the server call failed: a sign-out the user asked
         // for must not leave the previous account's data on the device because
-        // the network was down. One store that throws must not keep the rest.
-        accountScopedStores().forEach { store ->
-            runCatching { store.reset() }
-                .onFailure { Log.e(TAG, "${store::class.simpleName} did not reset", it) }
-        }
+        // the network was down.
+        deviceAccount.forget()
         _session.value = _session.value.signedOut()
     }
 

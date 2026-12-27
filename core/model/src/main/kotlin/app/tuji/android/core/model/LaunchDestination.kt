@@ -24,7 +24,8 @@ sealed interface LaunchDestination {
     data object LearningDirection : LaunchDestination
     data object Welcome : LaunchDestination
     data class Setup(val userId: String) : LaunchDestination
-    data object Main : LaunchDestination
+    /** Names the account: the shell holds what it loaded, so the next account needs its own. */
+    data class Main(val userId: String) : LaunchDestination
 }
 
 data class LaunchContext(
@@ -75,7 +76,7 @@ object LaunchRouting {
             is LaunchAccountState.SignedIn -> when {
                 !context.learningDirectionSelected -> LaunchDestination.LearningDirection
                 !account.setupDone -> LaunchDestination.Setup(account.userId)
-                catalogReady -> LaunchDestination.Main
+                catalogReady -> LaunchDestination.Main(account.userId)
                 else -> LaunchDestination.Splash
             }
         }
