@@ -147,6 +147,18 @@ class SceneContentTest {
         }
     }
 
+    /** 進店前看一眼 shows each way to answer on its own line. */
+    @Test fun `a response splits into its ways with nothing lost`() {
+        catalog.scenes.forEach { scene ->
+            scene.questions.forEach { question ->
+                val ways = scene.ways(question.response)
+                assertEquals(question.id.raw, question.response.text, ways.joinToString("／") { it.text })
+                assertTrue(question.id.raw, ways.none { it.text.isEmpty() })
+                ways.forEach { way -> way.tokens?.let { tokens -> assertEquals(question.id.raw, way.text, tokens.joinToString("") { it.t }) } }
+            }
+        }
+    }
+
     @Test fun `a screen's buttons answer its question's choices`() {
         catalog.scenes.flatMap { it.questions }.forEach { q ->
             q.phrasings.mapNotNull { it.screen }.forEach { screen ->

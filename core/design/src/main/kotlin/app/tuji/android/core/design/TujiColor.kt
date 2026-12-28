@@ -89,6 +89,9 @@ object TujiColor {
     /** Errors, deletion, destructive actions, review rejection. */
     val Alert = Color(0xFFD8452B)
 
+    /** [Alert] as small text on paper, where the lighter one is hard to read. */
+    val AlertDeep = Color(0xFFB5341D)
+
     // 遮罩
 
     /** Behind sheets and dialogs. */

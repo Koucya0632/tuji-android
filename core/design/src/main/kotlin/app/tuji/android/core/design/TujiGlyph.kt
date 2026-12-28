@@ -905,6 +905,113 @@ object TujiGlyph {
         }
     }
 
+    /** 請再說一次. One empty speech bubble — iOS's `bubble.left`. */
+    @Composable
+    fun SpeechBubble(size: Dp = 20.dp, tint: Color = TujiColor.Ink, modifier: Modifier = Modifier) {
+        Canvas(modifier.then(Modifier.size(size))) {
+            drawPath(bubble(this.size.width), tint, style = Stroke(this.size.width * 0.1f, join = StrokeJoin.Round))
+        }
+    }
+
+    /** 字幕. The same bubble with two rows of words in it — iOS's `captions.bubble`. */
+    @Composable
+    fun Captions(size: Dp = 20.dp, tint: Color = TujiColor.Ink, modifier: Modifier = Modifier) {
+        Canvas(modifier.then(Modifier.size(size))) {
+            val w = this.size.width
+            val stroke = w * 0.1f
+            drawPath(bubble(w), tint, style = Stroke(stroke, join = StrokeJoin.Round))
+            fun word(from: Float, to: Float, y: Float) = drawLine(tint, Offset(w * from, w * y), Offset(w * to, w * y), stroke, StrokeCap.Round)
+            word(0.26f, 0.40f, 0.36f)
+            word(0.56f, 0.74f, 0.36f)
+            word(0.26f, 0.50f, 0.56f)
+            word(0.66f, 0.74f, 0.56f)
+        }
+    }
+
+    /** A bubble in a square of side `w`, its tail at the lower left. */
+    private fun bubble(w: Float) = Path().apply {
+        moveTo(w * 0.07f, w * 0.14f)
+        lineTo(w * 0.93f, w * 0.14f)
+        lineTo(w * 0.93f, w * 0.76f)
+        lineTo(w * 0.46f, w * 0.76f)
+        lineTo(w * 0.24f, w * 0.94f)
+        lineTo(w * 0.24f, w * 0.76f)
+        lineTo(w * 0.07f, w * 0.76f)
+        close()
+    }
+
+    /** 慢速. A tortoise: its shell, its head and two feet. */
+    @Composable
+    fun Tortoise(size: Dp = 20.dp, tint: Color = TujiColor.Ink, modifier: Modifier = Modifier) {
+        Canvas(modifier.then(Modifier.size(size))) {
+            val w = this.size.width
+            val line = Stroke(w * 0.1f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            val shell = Path().apply {
+                moveTo(w * 0.06f, w * 0.64f)
+                cubicTo(w * 0.10f, w * 0.12f, w * 0.64f, w * 0.12f, w * 0.68f, w * 0.64f)
+                close()
+            }
+            drawPath(shell, tint, style = line)
+            val head = Path().apply {
+                moveTo(w * 0.68f, w * 0.64f)
+                cubicTo(w * 0.90f, w * 0.66f, w * 0.98f, w * 0.50f, w * 0.92f, w * 0.40f)
+                cubicTo(w * 0.86f, w * 0.32f, w * 0.72f, w * 0.36f, w * 0.70f, w * 0.48f)
+            }
+            drawPath(head, tint, style = line)
+            listOf(0.20f, 0.52f).forEach { x ->
+                drawLine(tint, Offset(w * x, w * 0.66f), Offset(w * x, w * 0.80f), w * 0.13f, StrokeCap.Round)
+            }
+        }
+    }
+
+    /** 不用網路. An airliner seen from above, flying to the right. */
+    @Composable
+    fun Airplane(size: Dp = 20.dp, tint: Color = TujiColor.Ink, modifier: Modifier = Modifier) {
+        Canvas(modifier.then(Modifier.size(size))) {
+            val w = this.size.width
+            drawLine(tint, Offset(w * 0.12f, w * 0.5f), Offset(w * 0.90f, w * 0.5f), w * 0.15f, StrokeCap.Round)
+            fun half(side: Float) = Path().apply {
+                fun at(x: Float, out: Float) = Offset(w * x, w * (0.5f + side * out))
+                listOf(at(0.64f, 0.02f), at(0.38f, 0.44f), at(0.27f, 0.44f), at(0.40f, 0.02f)).forEachIndexed { index, it ->
+                    if (index == 0) moveTo(it.x, it.y) else lineTo(it.x, it.y)
+                }
+                close()
+                listOf(at(0.20f, 0.02f), at(0.09f, 0.20f), at(0.02f, 0.20f), at(0.07f, 0.02f)).forEachIndexed { index, it ->
+                    if (index == 0) moveTo(it.x, it.y) else lineTo(it.x, it.y)
+                }
+                close()
+            }
+            drawPath(half(-1f), tint)
+            drawPath(half(1f), tint)
+        }
+    }
+
+    /** 還沒下載. An arrow down to a line — iOS's `arrow.down.to.line`. */
+    @Composable
+    fun DownloadLine(size: Dp = 20.dp, tint: Color = TujiColor.Ink, modifier: Modifier = Modifier) {
+        Canvas(modifier.then(Modifier.size(size))) {
+            val w = this.size.width
+            val stroke = w * 0.11f
+            drawLine(tint, Offset(w * 0.5f, w * 0.08f), Offset(w * 0.5f, w * 0.70f), stroke, StrokeCap.Round)
+            val head = Path().apply {
+                moveTo(w * 0.24f, w * 0.46f)
+                lineTo(w * 0.5f, w * 0.71f)
+                lineTo(w * 0.76f, w * 0.46f)
+            }
+            drawPath(head, tint, style = Stroke(stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawLine(tint, Offset(w * 0.14f, w * 0.92f), Offset(w * 0.86f, w * 0.92f), stroke, StrokeCap.Round)
+        }
+    }
+
+    /** A screen standing on its end: a machine's, with nothing said over it. */
+    @Composable
+    fun Portrait(size: Dp = 20.dp, tint: Color = TujiColor.Ink, modifier: Modifier = Modifier) {
+        Canvas(modifier.then(Modifier.size(size))) {
+            val w = this.size.width
+            drawRect(tint, Offset(w * 0.22f, w * 0.07f), Size(w * 0.56f, w * 0.86f), style = Stroke(w * 0.11f, join = StrokeJoin.Round))
+        }
+    }
+
     /** 跟讀 / 語音輸入. A capsule microphone on its stand. */
     @Composable
     fun Mic(size: Dp = 20.dp, tint: Color = TujiColor.Ink, modifier: Modifier = Modifier) {

@@ -846,6 +846,11 @@ private fun SignedInScreens(
         if (may) tourStep = 0
     }
 
+    LightSystemMarks(
+        clock = TabShell.runsUnderClock(nav.current),
+        handle = TabShell.tabBarVisible(nav) || nav.current is SceneRoute.Practice,
+    )
+
     Box(Modifier.fillMaxSize()) {
     ProvideTourAnchors(anchors) {
     Column(
@@ -853,8 +858,6 @@ private fun SignedInScreens(
             .fillMaxSize()
             .background(TujiColor.Paper),
     ) {
-        Spacer(Modifier.height(insets.calculateTopPadding()))
-
         // The four tab roots live in the pager, not in the page hosts below.
         // A page that only exists while it is the current route cannot be
         // swiped to — the neighbour has to be composable before the finger
@@ -1005,7 +1008,9 @@ private fun SignedInScreens(
                         // an animated size lagged behind the box it sits in —
                         // taller than its room, the pages were centred in it
                         // and the whole page rode up and down during the slide.
-                        SizeTransform { _, _ -> snap() },
+                        // Not clipped: 場面's practice is as tall as the window,
+                        // and stays under the bar while the bar comes and goes.
+                        SizeTransform(clip = false) { _, _ -> snap() },
                     ).apply {
                         // The page on top is always the deeper one: the one
                         // arriving on a push, the one leaving on a pop. The
@@ -1020,6 +1025,9 @@ private fun SignedInScreens(
             // behind their content, and while two slide past each other the
             // one underneath showed through the one on top — the 殘影.
             Column(Modifier.fillMaxSize().background(TujiColor.Paper)) {
+            if (shown !is ShellLayer.Pushed || !TabShell.runsUnderClock(shown.page)) {
+                Spacer(Modifier.height(insets.calculateTopPadding()))
+            }
             // A pushed screen's way back is an arrow on the page margin, and its
             // name — where it has one — is the page's own large title below it.
             // The 「← 標題」 text link this replaces said the name twice, once in

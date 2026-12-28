@@ -20,6 +20,9 @@ data class SceneStage(
     val defaultRoute: StageRoute? get() = routes.firstOrNull { !it.isOptional } ?: routes.firstOrNull()
 
     fun route(id: String?): StageRoute? = id?.let { wanted -> routes.firstOrNull { it.id == wanted } }
+
+    /** The photo a visit opens with, by its drawable name. */
+    val doorPhoto: String? get() = defaultRoute?.questions?.firstOrNull()?.let { steps[it.raw]?.background }
 }
 
 /**

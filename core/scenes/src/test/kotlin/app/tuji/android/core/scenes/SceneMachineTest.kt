@@ -74,6 +74,14 @@ class SceneMachineTest {
         assertNull(empty.outcome)
     }
 
+    @Test fun `only the open category is lit, and no key gives the answer away`() {
+        val tablet = OrderTablet().send(MachineAction.PickCategory(TabletCategory.Drinks))
+        assertEquals(listOf(MachineAction.PickCategory(TabletCategory.Drinks)), tablet.screen.buttons.filter { it.isSelected }.map { it.action })
+        listOf(MachineKind.Payment, MachineKind.AgeConfirm, MachineKind.FoodTicket).forEach { kind ->
+            assertTrue("$kind", SceneMachine.make(kind, total = 598, item = null).screen.buttons.none { it.isSelected })
+        }
+    }
+
     @Test fun `the kiosk shows the price difference and a number`() {
         val m = SceneMachine.make(MachineKind.Kiosk, total = 400, item = "ハンバーガー")
         assertEquals("ハンバーガー（セットにする）\n合計 ¥700", m.sendAll(MachineAction.PickOption(0)).screen.info)

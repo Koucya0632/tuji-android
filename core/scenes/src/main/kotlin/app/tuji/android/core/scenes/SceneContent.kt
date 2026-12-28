@@ -92,7 +92,18 @@ data class PracticeScene(
     /** The words of `line`, when they are written and add up to it exactly. */
     fun gloss(line: String): List<GlossToken>? =
         glossTable?.get(line)?.takeIf { tokens -> tokens.joinToString("") { it.t } == line }
+
+    /** The ways to say a 回應, which the file writes as one line split by ／, each with its words. */
+    fun ways(response: SceneResponse): List<SceneWay> {
+        val tokens = gloss(response.text) ?: return response.text.split('／').filter { it.isNotEmpty() }.map { SceneWay(it, null) }
+        val ways = mutableListOf(mutableListOf<GlossToken>())
+        tokens.forEach { if (it.t == "／") ways += mutableListOf<GlossToken>() else ways.last() += it }
+        return ways.filter { it.isNotEmpty() }.map { way -> SceneWay(way.joinToString("") { it.t }, way) }
+    }
 }
+
+/** One way to answer, and its words when they are written. */
+data class SceneWay(val text: String, val tokens: List<GlossToken>?)
 
 /**
  * One piece of a glossed line. A piece with no meaning (a particle,

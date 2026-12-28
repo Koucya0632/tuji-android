@@ -168,6 +168,13 @@ class NavStackTest {
         AccountRoute.ProgressStats to false,
     )
 
+    @Test fun `only a 場面's page and its practice start under the clock`() {
+        assertEquals(
+            setOf<AppRoute>(SceneRoute.Detail("konbini-checkout"), SceneRoute.Practice("konbini-checkout")),
+            (TabShell.tabs + everyPage.keys).filter(TabShell::runsUnderClock).toSet(),
+        )
+    }
+
     @Test fun `a page that owns the window hides the bar whichever tab it was opened from`() {
         everyPage.filterValues { it }.keys.forEach { page ->
             TabShell.tabs.forEach { tab ->
