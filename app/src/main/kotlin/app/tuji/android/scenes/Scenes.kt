@@ -162,6 +162,9 @@ class Scenes(
         return "file:///android_asset/scenes/images/$file"
     }
 
+    /** Whether [imageUri] has something to show: not before a published 場面 has been downloaded. */
+    fun hasImage(name: String, media: SceneMedia): Boolean = name in media.files || name in imageFiles
+
     private val imageFiles: Map<String, String> by lazy {
         context.assets.list("scenes/images").orEmpty().associateBy { it.substringBeforeLast('.') }
     }

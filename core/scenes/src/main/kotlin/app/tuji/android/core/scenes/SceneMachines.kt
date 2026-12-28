@@ -75,7 +75,8 @@ sealed interface MachineOutcome {
 data class MachineControl(
     val action: MachineAction,
     val role: Role,
-    val isPrimary: Boolean = false,
+    /** The one of a set that is open now. */
+    val isSelected: Boolean = false,
     val isEnabled: Boolean = true,
 ) {
     sealed interface Role {
@@ -103,8 +104,8 @@ data class MachineScreen(
 
 fun yen(amount: Int): String = "¥" + NumberFormat.getIntegerInstance(Locale.JAPAN).format(amount)
 
-private fun onScreen(action: MachineAction, label: String, primary: Boolean = false, enabled: Boolean = true) =
-    MachineControl(action, MachineControl.Role.OnScreen(label), primary, enabled)
+private fun onScreen(action: MachineAction, label: String, selected: Boolean = false, enabled: Boolean = true) =
+    MachineControl(action, MachineControl.Role.OnScreen(label), selected, enabled)
 
 private fun hardware(action: MachineAction, kind: MachineControl.HardwareKind) =
     MachineControl(action, MachineControl.Role.Hardware(kind))
@@ -172,7 +173,7 @@ data class Payment(
                     headline = "お支払い方法を選択してください",
                     info = "お買上げ 1 点　合計 ${yen(total)}",
                     buttons = listOf(
-                        onScreen(MachineAction.Choose(PaymentMethod.Card), "クレジットカード", primary = true),
+                        onScreen(MachineAction.Choose(PaymentMethod.Card), "クレジットカード"),
                         onScreen(MachineAction.Choose(PaymentMethod.Cash), "現金"),
                     ),
                 )
@@ -188,7 +189,7 @@ data class Payment(
                     MachineScreen(
                         headline = "現金を入れてください",
                         info = "合計 ${yen(total)}　お預り ${yen(inserted)}\n$balance",
-                        buttons = (if (short <= 0) listOf(onScreen(MachineAction.Settle, "精算する", primary = true)) else emptyList()) + back,
+                        buttons = (if (short <= 0) listOf(onScreen(MachineAction.Settle, "精算する")) else emptyList()) + back,
                         hardware = listOf(100, 500, 1000).map {
                             hardware(MachineAction.Insert(it), MachineControl.HardwareKind.CoinSlot(it))
                         },
@@ -199,7 +200,7 @@ data class Payment(
                     MachineScreen(
                         headline = if (cash) "おつりとレシートをお取りください" else "レシートをお取りください",
                         paper = "お買上げ明細\n$item　${yen(total)}\n" +
-                            if (cash) "お預り　${yen(inserted)}\nおつり　${yen(change)}" else "クレジット",
+                            if (cash) "お預り　${yen(inserted)}\nおつり　${yen(change)}" else "クレジット　${yen(total)}",
                         hardware = listOf(hardware(MachineAction.Take, MachineControl.HardwareKind.Tray(withChange = cash))),
                     )
                 }
@@ -221,7 +222,7 @@ data class AgeConfirm(val answer: AgeAnswer? = null) : SceneMachine {
                 headline = "年齢確認",
                 info = "お酒をご購入のお客様へ\n20歳以上ですか？",
                 buttons = listOf(
-                    onScreen(MachineAction.AnswerAge(AgeAnswer.Yes), "はい", primary = true),
+                    onScreen(MachineAction.AnswerAge(AgeAnswer.Yes), "はい"),
                     onScreen(MachineAction.AnswerAge(AgeAnswer.No), "いいえ"),
                     onScreen(MachineAction.AnswerAge(AgeAnswer.Cancel), "取消"),
                 ),
@@ -291,7 +292,7 @@ data class FoodTicket(
                     headline = "ご購入内容の確認",
                     info = "${item.name} × 1　${yen(item.price)}",
                     buttons = listOf(
-                        onScreen(MachineAction.PayDishInCash, "現金で支払う", primary = true),
+                        onScreen(MachineAction.PayDishInCash, "現金で支払う"),
                         onScreen(MachineAction.Back, "戻る"),
                     ),
                 )
@@ -303,7 +304,7 @@ data class FoodTicket(
                     headline = "現金を入れてください",
                     info = "合計 ${yen(price)}　お預り ${yen(inserted)}" +
                         if (enough) "\nおつり ${yen(inserted - price)}" else "\n不足 ${yen(price - inserted)}",
-                    buttons = if (enough) listOf(onScreen(MachineAction.IssueTicket, "発券する", primary = true)) else emptyList(),
+                    buttons = if (enough) listOf(onScreen(MachineAction.IssueTicket, "発券する")) else emptyList(),
                     hardware = if (enough) emptyList() else listOf(
                         hardware(MachineAction.Insert(1000), MachineControl.HardwareKind.CoinSlot(1000)),
                     ),
@@ -377,7 +378,7 @@ data class Kiosk(
                     headline = "ご注文内容の確認",
                     info = "$line\n合計 ${yen(total(step.index))}",
                     buttons = listOf(
-                        onScreen(MachineAction.ConfirmOrder, "注文する", primary = true),
+                        onScreen(MachineAction.ConfirmOrder, "注文する"),
                         onScreen(MachineAction.Back, "戻る"),
                     ),
                 )
@@ -438,9 +439,9 @@ data class OrderTablet(
                 val (name, price) = items[category] ?: ("" to 0)
                 MachineScreen(
                     headline = "メニュー",
-                    info = "${category.label}　／　注文かご $quantity 点",
+                    info = "${category.label}　注文かご $quantity 点",
                     buttons = TabletCategory.entries.map {
-                        onScreen(MachineAction.PickCategory(it), it.label, primary = it == category)
+                        onScreen(MachineAction.PickCategory(it), it.label, selected = it == category)
                     } + onScreen(MachineAction.AddToCart, "$name　${yen(price)}"),
                 )
             }
@@ -452,7 +453,7 @@ data class OrderTablet(
                     buttons = listOf(
                         onScreen(MachineAction.Fewer, "数量を減らす"),
                         onScreen(MachineAction.More, "数量を増やす", enabled = quantity < MAX_COUNT),
-                        onScreen(MachineAction.Review, "注文内容を確認", primary = true),
+                        onScreen(MachineAction.Review, "注文内容を確認"),
                     ),
                 )
             }
@@ -462,7 +463,7 @@ data class OrderTablet(
                     headline = "この内容で注文しますか？",
                     info = "$name × $quantity　${yen(price * quantity)}",
                     buttons = listOf(
-                        onScreen(MachineAction.PlaceOrder, "注文する", primary = true),
+                        onScreen(MachineAction.PlaceOrder, "注文する"),
                         onScreen(MachineAction.Back, "戻る"),
                     ),
                 )

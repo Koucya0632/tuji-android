@@ -3,6 +3,7 @@ package app.tuji.android.core.scenes
 import app.tuji.android.core.model.UiLanguage
 import java.nio.file.Files
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import kotlinx.serialization.Serializable
@@ -14,21 +15,29 @@ class ScenePracticeTest {
     private fun phrasing(id: String, role: String, speed: String = "normal", ambience: Boolean = false) =
         """{"id":"$id","role":"$role","speaker":"clerk","text":"温めますか？","voice":"Aoede","speed":"$speed","ambience":$ambience,"screen":null,"audio":"$id.mp3"}"""
 
-    private fun question(id: String) = """
+    /** `extra`: with the two plain review phrasings beside the hardest. */
+    private fun question(id: String, extra: Boolean = true) = """
         {"id":"$id","kind":"listening","goal":{"zh-Hant":"g","zh-Hans":"g","en":"g"},
-         "phrasings":[${phrasing("$id.p1", "first")},${phrasing("$id.p2", "review")},${phrasing("$id.p3", "review", "fast", true)},${phrasing("$id.p4", "review")}],
+         "phrasings":[${listOfNotNull(
+        phrasing("$id.p1", "first"),
+        phrasing("$id.p2", "review").takeIf { extra },
+        phrasing("$id.p3", "review", "fast", true),
+        phrasing("$id.p4", "review").takeIf { extra },
+    ).joinToString(",")}],
          "choices":[{"id":"a","text":{"zh-Hant":"a","zh-Hans":"a","en":"a"},"correct":true},
                     {"id":"b","text":{"zh-Hant":"b","zh-Hans":"b","en":"b"},"correct":false}],
          "response":{"text":"お願いします","audio":null,"voice":null},
          "explanation":{"zh-Hant":"e","zh-Hans":"e","en":"e"},"wordIds":[]}
     """.trimIndent()
 
-    private val scene: PracticeScene = SceneCatalog.json.decodeFromString(
+    private fun sceneOf(questions: List<String>, extra: Boolean = true): PracticeScene = SceneCatalog.json.decodeFromString(
         PracticeScene.serializer(),
         """{"schemaVersion":3,"id":"s","revision":1,"destination":"japan","audience":{"primary":"travel"},"access":"free",
             "title":{"zh-Hant":"t","zh-Hans":"t","en":"t"},"summary":{"zh-Hant":"s","zh-Hans":"s","en":"s"},
-            "questions":[${listOf("s.q0", "s.q1", "s.q2").joinToString(",") { question(it) }}]}""",
+            "questions":[${questions.joinToString(",") { question(it, extra) }}]}""",
     )
+
+    private val scene = sceneOf(listOf("s.q0", "s.q1", "s.q2"))
 
     private val nov8 = LocalDay.of(2026, 11, 8)
     private val nov9 = LocalDay.of(2026, 11, 9)
@@ -100,6 +109,7 @@ class ScenePracticeTest {
         val finished = session.phase.value as ScenePracticeSession.Phase.Finished
         assertEquals(SceneStatus.ReviewLater(nov9), finished.summary.status)
         assertEquals(listOf(1, 1, 1), finished.summary.results.map { it.wrongTries })
+        assertEquals(3, finished.summary.dueTomorrow)
         assertTrue(store.book.value.cursors.isEmpty())
         assertEquals(SceneId("s"), store.book.value.lastSceneId)
     }
@@ -182,6 +192,27 @@ class ScenePracticeTest {
         assertEquals(QuestionStage.Reviewed, store.book.value.progress(q0).stage)
     }
 
+    @Test fun `there is nothing to ask for when the only other way is kept for the review`() {
+        val session = ScenePracticeSession(sceneOf(listOf("s.q0"), extra = false), store(), today = { nov8 })
+        assertFalse(session.canAskAgain)
+        assertNull(session.askAgain())
+        assertFalse(session.neededHelp)
+        assertTrue(ScenePracticeSession(scene, store(), today = { nov8 }).canAskAgain)
+    }
+
+    @Test fun `a miss or a hint is help, and the next 問句 starts without it`() {
+        val session = ScenePracticeSession(scene, store(), today = { nov8 })
+        assertFalse(session.neededHelp)
+        session.noteHint()
+        assertTrue(session.neededHelp)
+        session.answer("a")
+        assertTrue(session.neededHelp)
+        session.next()
+        assertFalse(session.neededHelp)
+        session.answer("b")
+        assertTrue(session.neededHelp)
+    }
+
     @Test fun `the last review may ask for every phrasing left`() {
         val store = store()
         ScenePracticeSession(scene, store, today = { nov8 }).answer("a")
@@ -205,7 +236,8 @@ class ScenePracticeTest {
                 review.answer("a")
             }
             val summary = (review.phase.value as ScenePracticeSession.Phase.Finished).summary
-            assertEquals(listOf(q0), summary.results.filter { it.comesBack }.map { it.question.id })
+            // That one, and the two met for the first time on this pass.
+            assertEquals(3, summary.dueTomorrow)
         }
     }
 
@@ -450,13 +482,13 @@ class ScenePracticeTest {
         return (phase.value as ScenePracticeSession.Phase.Finished).summary
     }
 
-    private fun ScenePracticeSession.Summary.back() = results.filter { it.comesBack }.map { it.question.id.raw }
-
     @Test fun `only the missed are gone over, and the score counts them in`() {
         val store = store()
         val first = session(store).finish("s.q0", "s.q2")
         assertEquals(SceneScore(1, 3), first.score)
         assertNull(first.before)
+        // Understood or not, each comes back the next day.
+        assertEquals(3, first.dueTomorrow)
 
         val retry = session(store, retrying = first)
         assertEquals(listOf(0, 2), retry.steps.map { it.questionIndex })
@@ -486,8 +518,23 @@ class ScenePracticeTest {
         val store = store()
         session(store).finish()
         val review = session(store, nov9).finish("s.q1")
-        assertEquals(listOf("s.q1"), review.back())
-        assertEquals(listOf("s.q1"), session(store, nov9, review).finish().back())
+        assertEquals(1, review.dueTomorrow)
+        assertEquals(1, session(store, nov9, review).finish().dueTomorrow)
+    }
+
+    @Test fun `the score is out of every 問句, machines too`() {
+        val konbini = SceneCatalog.loadAll { java.io.File("../../app/src/main/assets/scenes", it).readText() }.scene(SceneId("konbini-checkout"))!!
+        val session = ScenePracticeSession(konbini, store(), today = { nov8 })
+        val total = session.position!!.second
+        while (true) {
+            val question = session.currentQuestion ?: break
+            if (question.kind == SceneQuestion.Kind.Screen) session.finish(MachineOutcome.Paid(PaymentMethod.Cash, 0), fits = false)
+            session.answer(question.correctChoice!!.id)
+            session.next()
+        }
+        val summary = (session.phase.value as ScenePracticeSession.Phase.Finished).summary
+        assertEquals(SceneScore(total - 1, total), summary.score)
+        assertEquals(SceneQuestion.Kind.Screen, summary.results.first().question.kind)
     }
 
     @Test fun `the next pass of the same length says how the last one went`() {
@@ -503,7 +550,7 @@ class ScenePracticeTest {
         session(store).finish()
         val review = session(store, nov9).apply { noteMeaning() }.finish()
         assertTrue(review.results.first().usedHint)
-        assertTrue(review.back().isEmpty())
+        assertEquals(0, review.dueTomorrow)
         assertEquals(1, store.book.value.progress(SceneQuestionId("s.q0")).passes)
     }
 

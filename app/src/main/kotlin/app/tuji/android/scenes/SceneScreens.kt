@@ -7,19 +7,18 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -29,51 +28,45 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.tuji.android.BuildConfig
 import app.tuji.android.R
 import app.tuji.android.core.design.TujiColor
+import app.tuji.android.core.design.TujiGlyph
 import app.tuji.android.core.design.TujiNavBar
 import app.tuji.android.core.design.TujiSpace
 import app.tuji.android.core.design.TujiType
 import app.tuji.android.core.design.tujiClickable
 import app.tuji.android.core.model.Destination
 import app.tuji.android.core.model.UiLanguage
-import app.tuji.android.core.scenes.GlossToken
 import app.tuji.android.core.scenes.LocalDay
 import app.tuji.android.core.scenes.PracticeScene
-import app.tuji.android.core.scenes.SceneDownload
 import app.tuji.android.core.scenes.SceneDownloadLook
 import app.tuji.android.core.scenes.SceneId
-import app.tuji.android.core.scenes.SceneProgressBook
-import app.tuji.android.core.scenes.SceneQuestion
 import app.tuji.android.core.scenes.ScenePractice
+import app.tuji.android.core.scenes.SceneProgressBook
+import app.tuji.android.core.scenes.SceneRowMark
 import app.tuji.android.core.scenes.SceneStatus
 import app.tuji.android.core.scenes.canPractise
+import app.tuji.android.core.scenes.download
 import app.tuji.android.core.scenes.minutes
 import app.tuji.android.core.scenes.practiceCount
-import app.tuji.android.core.scenes.practised
-import app.tuji.android.core.scenes.download
 import app.tuji.android.core.scenes.resumeNumber
 
-/** What the list and the scene page say about where a scene stands. */
-@Composable
-internal fun sceneStatusText(scene: PracticeScene, status: SceneStatus, book: SceneProgressBook): String = when (status) {
-    SceneStatus.NotStarted -> stringResource(R.string.scene_count_minutes, scene.practiceCount, scene.minutes)
-    is SceneStatus.InProgress -> stringResource(R.string.scene_at_question, scene.resumeNumber(book))
-    is SceneStatus.ReviewDue -> stringResource(R.string.scene_review_today)
-    is SceneStatus.ReviewLater -> {
-        val days = LocalDay.today().daysUntil(status.due)
-        if (days <= 1) stringResource(R.string.scene_review_tomorrow) else stringResource(R.string.scene_review_in_days, days)
-    }
-    SceneStatus.Complete -> stringResource(R.string.scene_reviewed_all)
-}
-
-// MARK: - 場面練習 list
+// 場面練習 (tuji-ios `SceneListView`): every 場面, by name. Its photo waits
+// until you are at the door. Up to six it is one plain list; past that it
+// groups by where on the trip they happen, with tags that filter to one group.
 
 @Composable
 fun SceneListScreen(scenes: Scenes, destination: Destination, language: UiLanguage, isMember: Boolean, onBack: () -> Unit, onOpen: (SceneId) -> Unit) {
@@ -81,272 +74,175 @@ fun SceneListScreen(scenes: Scenes, destination: Destination, language: UiLangua
     val all by scenes.catalog.collectAsState()
     val downloads by scenes.downloads.collectAsState()
     val catalog = all.scenesIn(destination)
-    var filter by rememberSaveable { mutableStateOf<String?>(null) }
     val today = LocalDay.today()
+    /** The group the tags filter to; null is 全部. */
+    var filter by rememberSaveable { mutableStateOf<String?>(null) }
+
+    @Composable
+    fun rows(shown: List<PracticeScene>) = shown.forEach { scene ->
+        val mark = SceneRowMark.of(
+            ScenePractice.status(scene, book, today),
+            resumesAt = scene.resumeNumber(book),
+            isLocked = !scene.canPractise(isMember),
+            download = scenes.library.download(scene, downloads),
+        )
+        SceneRow(scene, mark, language) { onOpen(scene.id) }
+    }
+
     Column(Modifier.fillMaxSize().background(TujiColor.Paper)) {
         TujiNavBar(onLeading = onBack, leadingLabel = stringResource(R.string.scene_back))
         Column(Modifier.verticalScroll(rememberScrollState())) {
-            Column(Modifier.padding(horizontal = TujiSpace.S4).padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(TujiSpace.S1)) {
+            Column(Modifier.padding(start = TujiSpace.S4, end = TujiSpace.S4, bottom = 12.dp)) {
                 // What is approved before `npm run scenes -- publish` (tuji-web docs/SCENES_RELEASE.md).
                 if (BuildConfig.DEBUG) scenes.library.catalogLabel(destination)?.let { Text(it, style = TujiType.label, color = TujiColor.Current) }
-                Text(stringResource(R.string.scene_practice), style = TujiType.h2, color = TujiColor.Ink)
+                Text(stringResource(R.string.scene_practice), style = TujiType.h2, color = TujiColor.Ink, modifier = Modifier.semantics { heading() })
                 Text(stringResource(R.string.scene_list_lede), style = TujiType.bodySm, color = TujiColor.Ink2)
             }
-            Row(
-                Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = TujiSpace.S4).padding(top = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(TujiSpace.S2),
-            ) {
-                Chip(stringResource(R.string.scene_all), filter == null) { filter = null }
-                catalog.groups.forEach { group -> Chip(group.title.resolved(language), filter == group.id) { filter = group.id } }
-            }
-            catalog.groups.filter { filter == null || it.id == filter }.forEach { group ->
-                Text(
-                    group.title.resolved(language),
-                    style = TujiType.label,
-                    color = TujiColor.Ink2,
-                    modifier = Modifier.padding(horizontal = TujiSpace.S4).padding(top = 28.dp, bottom = TujiSpace.S2),
-                )
-                SceneRule()
-                group.scenes.forEach { scene ->
-                    val status = ScenePractice.status(scene, book, today)
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .defaultMinSize(minHeight = 56.dp)
-                            .tujiClickable { onOpen(scene.id) }
-                            .padding(start = TujiSpace.S4, end = TujiSpace.S3, top = TujiSpace.S2, bottom = TujiSpace.S2),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(scene.title.resolved(language), style = TujiType.bodyStrong, color = TujiColor.Ink)
-                            val tag = downloadTag(scene, isMember, downloads)
-                            if (status == SceneStatus.NotStarted) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(TujiSpace.S2)) {
-                                    Text(stringResource(R.string.scene_count, scene.practiceCount), style = TujiType.bodySm, color = TujiColor.Ink3)
-                                    tag?.let { Text(stringResource(it), style = TujiType.bodySm, color = TujiColor.Ink3) }
-                                }
-                            } else {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    SceneSegments(practisedSegments(scene.practised(book)), Modifier.width(64.dp), height = 3.dp, spacing = 2.dp)
-                                    Text(sceneStatusText(scene, status, book), style = TujiType.bodySm, color = TujiColor.Ink2)
-                                    tag?.let { Text(stringResource(it), style = TujiType.bodySm, color = TujiColor.Ink3) }
-                                }
-                            }
-                        }
-                        if (!scene.canPractise(isMember)) {
-                            Text(stringResource(R.string.scene_lifetime), style = TujiType.label, color = TujiColor.Ink3)
-                        } else {
-                            Text("›", style = TujiType.h3, color = TujiColor.Ink3)
-                        }
-                    }
-                    SceneRule()
+            if (catalog.scenes.size > 6) {
+                Tags(catalog.groups.map { it.id to it.title.resolved(language) }, filter) { filter = it }
+                catalog.groups.filter { filter == null || it.id == filter }.forEachIndexed { index, group ->
+                    Text(
+                        group.title.resolved(language),
+                        style = TujiType.label.copy(letterSpacing = 1.sp),
+                        color = TujiColor.Ink2,
+                        modifier = Modifier
+                            // The tags already keep 12 of it clear under them.
+                            .padding(start = TujiSpace.S4, top = if (index == 0) 20.dp else 32.dp, end = TujiSpace.S4, bottom = TujiSpace.S2)
+                            .semantics { heading() },
+                    )
+                    rows(group.scenes)
                 }
+            } else {
+                Column(Modifier.padding(top = 12.dp)) { rows(catalog.scenes) }
             }
-            Text(
+            SceneOfflineNote(
                 // 「不用網路」 holds only for what is on the phone.
                 stringResource(if (SceneDownloadLook.everythingIsHere(catalog.scenes, isMember)) R.string.scene_offline else R.string.scene_offline_downloaded),
-                style = TujiType.label,
-                color = TujiColor.Ink2,
-                modifier = Modifier.padding(TujiSpace.S4),
+                Modifier.padding(TujiSpace.S4),
             )
         }
     }
 }
 
-/** 「還沒下載」 or 「下載中」 beside a list row's count. Nothing for a 場面 that is here, or behind a lock. */
-private fun downloadTag(scene: PracticeScene, isMember: Boolean, downloads: Map<SceneId, SceneDownload>): Int? {
-    if (!scene.canPractise(isMember) || scene.media.isReady) return null
-    return if (downloads[scene.id] is SceneDownload.Downloading) R.string.scene_downloading else R.string.scene_not_downloaded
+/** 全部 and one tag per group: 36 high to look at, 44 to touch. The chosen one is filled. */
+@Composable
+private fun Tags(groups: List<Pair<String, String>>, chosen: String?, choose: (String?) -> Unit) {
+    Row(
+        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = TujiSpace.S4),
+        horizontalArrangement = Arrangement.spacedBy(TujiSpace.S2),
+    ) {
+        Tag(stringResource(R.string.scene_all), chosen == null) { choose(null) }
+        groups.forEach { (id, title) -> Tag(title, chosen == id) { choose(id) } }
+    }
 }
 
 @Composable
-private fun Chip(title: String, selected: Boolean, onClick: () -> Unit) {
+private fun Tag(title: String, isChosen: Boolean, onClick: () -> Unit) {
+    val view = remember { BringIntoViewRequester() }
+    LaunchedEffect(isChosen) { if (isChosen) view.bringIntoView() }
     Box(
-        Modifier
-            .height(36.dp)
-            .background(if (selected) TujiColor.Ink else Color.Transparent, CircleShape)
-            .border(1.dp, if (selected) Color.Transparent else TujiColor.Rule, CircleShape)
-            .tujiClickable(onClick = onClick)
-            .padding(horizontal = TujiSpace.S3),
+        Modifier.bringIntoViewRequester(view).height(44.dp).tujiClickable(onClick = onClick).semantics { if (isChosen) selected = true },
         contentAlignment = Alignment.Center,
     ) {
-        Text(title, style = TujiType.label, color = if (selected) TujiColor.Paper else TujiColor.Ink2)
-    }
-}
-
-// MARK: - One 場面's page, which is also 進店前看一眼
-
-@Composable
-fun SceneDetailScreen(
-    scenes: Scenes,
-    sceneId: SceneId,
-    language: UiLanguage,
-    isMember: Boolean,
-    onBack: () -> Unit,
-    onPractise: (routeId: String?) -> Unit,
-    onUnlock: () -> Unit,
-    relatedWords: (List<String>) -> List<SceneWord> = { emptyList() },
-    onOpenWord: (String) -> Unit = {},
-    /** 走一遍's row under the start button, or nothing; the host decides whether it is there. */
-    walkRow: @Composable (PracticeScene, Modifier) -> Unit = { _, _ -> },
-    online: Boolean = true,
-) {
-    val catalog by scenes.catalog.collectAsState()
-    val downloads by scenes.downloads.collectAsState()
-    val scene = catalog.scene(sceneId) ?: return
-    val canPractise = scene.canPractise(isMember)
-    // Asked again when the network comes back.
-    LaunchedEffect(sceneId, online, canPractise) { if (canPractise) scenes.library.open(sceneId, isMember) }
-    val call = SceneDownloadLook.call(scenes.library.download(scene, downloads))
-    val here = call == SceneDownloadLook.Call.Practise
-    val book by scenes.progress.book.collectAsState()
-    var glossed by remember { mutableStateOf<GlossToken?>(null) }
-    DisposableEffect(Unit) { onDispose { scenes.stop() } }
-    val status = ScenePractice.status(scene, book, LocalDay.today())
-    Column(Modifier.fillMaxSize().background(TujiColor.Paper)) {
-        TujiNavBar(onLeading = onBack, leadingLabel = stringResource(R.string.scene_back))
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = TujiSpace.S5)) {
-            Column(
-                Modifier.fillMaxWidth().padding(top = TujiSpace.S2).background(TujiColor.Ink).padding(TujiSpace.S4),
-                verticalArrangement = Arrangement.spacedBy(TujiSpace.S3),
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(stringResource(R.string.scene_practice), style = TujiType.label, color = TujiColor.Paper.copy(alpha = 0.7f))
-                    Text(scene.title.resolved(language), style = TujiType.h2, color = TujiColor.Paper)
-                    Text(scene.summary.resolved(language), style = TujiType.bodySm, color = TujiColor.Paper.copy(alpha = 0.85f))
-                }
-                if (status != SceneStatus.NotStarted) {
-                    val practised = scene.practised(book)
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TujiSpace.S3)) {
-                        SceneSegments(practisedSegments(practised), Modifier.weight(1f), onInk = true)
-                        Text("${practised.count { it }} / ${practised.size}", style = TujiType.bodySmStrong, color = TujiColor.AccumulationSoft)
-                    }
-                }
-                if (canPractise && !here) {
-                    when (call) {
-                        is SceneDownloadLook.Call.Busy -> StartCall(
-                            stringResource(if (call.percent > 0) R.string.scene_downloading_percent else R.string.scene_downloading, call.percent),
-                            null,
-                            enabled = false,
-                        ) {}
-                        SceneDownloadLook.Call.Retry -> StartCall(stringResource(R.string.scene_download_retry), null) { scenes.library.open(sceneId, isMember) }
-                        else -> StartCall(stringResource(R.string.scene_download_offline), null, enabled = false) {}
-                    }
-                } else if (canPractise) {
-                    val trailing = when (status) {
-                        is SceneStatus.InProgress -> stringResource(R.string.scene_question_n, scene.resumeNumber(book))
-                        is SceneStatus.ReviewDue -> stringResource(R.string.scene_count, status.count)
-                        SceneStatus.NotStarted -> stringResource(R.string.scene_about_minutes, scene.minutes)
-                        else -> null
-                    }
-                    StartCall(stringResource(startTitle(status)), trailing) { onPractise(null) }
-                    scene.stage?.routes?.filter { it.isOptional }?.forEach { route ->
-                        Row(
-                            Modifier.fillMaxWidth().defaultMinSize(minHeight = 44.dp).tujiClickable { onPractise(route.id) },
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                stringResource(R.string.scene_other_trip, route.title.resolved(language)),
-                                style = TujiType.bodySmStrong,
-                                color = TujiColor.Paper,
-                                modifier = Modifier.weight(1f),
-                            )
-                            Text("›", style = TujiType.h3, color = TujiColor.Paper)
-                        }
-                    }
-                } else {
-                    StartCall(stringResource(R.string.scene_see_lifetime), null, onClick = onUnlock)
-                    Text(stringResource(R.string.scene_needs_lifetime), style = TujiType.label, color = TujiColor.Paper.copy(alpha = 0.7f))
-                }
-            }
-            if (here) walkRow(scene, Modifier)
-            Column(Modifier.padding(horizontal = TujiSpace.S4).padding(top = 32.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(TujiSpace.S1)) {
-                Text(stringResource(R.string.scene_look), style = TujiType.h3, color = TujiColor.Ink)
-                if (here) Text(stringResource(R.string.scene_offline), style = TujiType.label, color = TujiColor.Ink2)
-            }
-            SceneRule()
-            scene.questions.forEachIndexed { index, question ->
-                LookRow(scenes, scene, question, index + 1, language, relatedWords(question.wordIds), onOpenWord, playable = here) { glossed = it }
-                SceneRule()
-            }
+        Box(
+            Modifier
+                .height(36.dp)
+                .background(if (isChosen) TujiColor.Ink else Color.Transparent, CircleShape)
+                .border(1.dp, if (isChosen) Color.Transparent else TujiColor.Rule, CircleShape)
+                .padding(horizontal = TujiSpace.S3),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(title, style = TujiType.label, color = if (isChosen) TujiColor.Paper else TujiColor.Ink2)
         }
     }
-    GlossSheet(glossed, language) { glossed = null }
-}
-
-private fun startTitle(status: SceneStatus) = when (status) {
-    SceneStatus.NotStarted -> R.string.scene_start
-    is SceneStatus.InProgress -> R.string.scene_continue
-    is SceneStatus.ReviewDue -> R.string.scene_start_review
-    else -> R.string.scene_again
 }
 
 @Composable
-private fun StartCall(title: String, trailing: String?, enabled: Boolean = true, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .alpha(if (enabled) 1f else 0.6f)
-            .background(TujiColor.Current)
-            .then(if (enabled) Modifier.tujiClickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 20.dp, vertical = TujiSpace.S3),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(title, style = TujiType.h3, color = TujiColor.Ink, modifier = Modifier.weight(1f))
-        trailing?.let { Text(it, style = TujiType.bodySmStrong, color = TujiColor.Ink.copy(alpha = 0.75f)) }
-    }
-}
-
-@Composable
-private fun LookRow(
-    scenes: Scenes,
-    scene: PracticeScene,
-    question: SceneQuestion,
-    number: Int,
-    language: UiLanguage,
-    related: List<SceneWord>,
-    onOpenWord: (String) -> Unit,
-    /** False until every clip is on the phone: the lines show, without play buttons. */
-    playable: Boolean,
-    onPick: (GlossToken) -> Unit,
-) {
-    Row(Modifier.padding(start = TujiSpace.S4, end = 12.dp, top = 18.dp, bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("$number", style = TujiType.label, color = TujiColor.Ink3, modifier = Modifier.width(16.dp).padding(top = 2.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TujiSpace.S2)) {
-                SceneSpeakerTag(question.lookSpeaker)
-                question.meaning?.let { Text(it.resolved(language), style = TujiType.bodySmStrong, color = TujiColor.Ink2) }
-            }
-            val line = question.lookLine
-            if (line != null) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TujiSpace.S2)) {
-                    Box(Modifier.weight(1f)) { GlossedLine(line.text, scene.gloss(line.text), TujiType.h3, onPick) }
-                    if (playable) ScenePlayButton(stringResource(R.string.scene_play), { scenes.play(line, scene) })
+private fun SceneRow(scene: PracticeScene, mark: SceneRowMark, language: UiLanguage, onClick: () -> Unit) {
+    val title = scene.title.resolved(language)
+    val standing = markWords(mark) ?: stringResource(R.string.scene_count, scene.practiceCount)
+    Column(Modifier.fillMaxWidth().tujiClickable(onClick = onClick).padding(horizontal = TujiSpace.S4)) {
+        SceneRule()
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clearAndSetSemantics {
+                    contentDescription = title
+                    stateDescription = standing
                 }
-            } else {
-                question.firstPhrasing?.screen?.let { ScreenMockView(it, emptySet(), question.correctChoice?.id, null) }
-            }
-            Row(Modifier.defaultMinSize(minHeight = 44.dp).padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TujiSpace.S2)) {
-                Text(stringResource(R.string.scene_response), style = TujiType.label, color = TujiColor.Ink3, modifier = Modifier.width(28.dp))
-                Box(Modifier.weight(1f)) { GlossedLine(question.response.text, scene.gloss(question.response.text), TujiType.bodyStrong, onPick) }
-                if (playable && question.response.clip != null) {
-                    ScenePlayButton(stringResource(R.string.scene_play_response), { scenes.play(question.response, scene) }, filled = false)
-                }
-            }
-            if (question.kind == SceneQuestion.Kind.Screen) {
-                Text(stringResource(R.string.scene_screens_vary), style = TujiType.label, color = TujiColor.Ink3)
-            }
-            if (related.isNotEmpty()) {
-                Box(Modifier.padding(top = TujiSpace.S2)) { SceneWordList(related, onOpenWord) }
-            }
+                .defaultMinSize(minHeight = 51.dp)
+                .padding(vertical = TujiSpace.S2),
+            horizontalArrangement = Arrangement.spacedBy(TujiSpace.S3),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(title, style = TujiType.bodyStrong.leading(22), color = TujiColor.Ink, modifier = Modifier.weight(1f))
+            RowMark(mark)
         }
     }
+}
+
+/** In words, which TalkBack reads for the symbols too. */
+@Composable
+private fun markWords(mark: SceneRowMark): String? = when (mark) {
+    SceneRowMark.Today -> stringResource(R.string.scene_review_today)
+    is SceneRowMark.Resume -> stringResource(R.string.scene_at_question, mark.question)
+    is SceneRowMark.Later -> reviewLabel(mark.due)
+    SceneRowMark.Complete -> stringResource(R.string.scene_reviewed_all)
+    SceneRowMark.Locked -> stringResource(R.string.scene_lifetime)
+    SceneRowMark.Downloading -> stringResource(R.string.scene_downloading)
+    SceneRowMark.NotHere -> stringResource(R.string.scene_not_downloaded)
+    SceneRowMark.None -> null
+}
+
+@Composable
+private fun RowMark(mark: SceneRowMark) {
+    when (mark) {
+        SceneRowMark.None -> Unit
+        SceneRowMark.Locked -> TujiGlyph.Lock(size = 16.dp, tint = TujiColor.Ink2)
+        SceneRowMark.NotHere -> TujiGlyph.DownloadLine(size = 16.dp, tint = TujiColor.Ink2)
+        else -> {
+            val isStanding = mark == SceneRowMark.Today || mark is SceneRowMark.Resume
+            Text(
+                markWords(mark).orEmpty(),
+                style = (if (isStanding) TujiType.label else TujiType.headwordRuby(13.sp)).leading(18),
+                color = if (isStanding) TujiColor.Ink else TujiColor.Ink2,
+                maxLines = 1,
+                softWrap = false,
+                modifier = if (mark == SceneRowMark.Today) Modifier.background(TujiColor.Current).padding(horizontal = TujiSpace.S2, vertical = 2.dp) else Modifier,
+            )
+        }
+    }
+}
+
+/** ✈ and what holds without a network, under the list and under a page. */
+@Composable
+internal fun SceneOfflineNote(words: String, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TujiSpace.S2)) {
+        TujiGlyph.Airplane(size = 16.dp, tint = TujiColor.Ink2, modifier = Modifier.padding(top = 1.dp))
+        Text(words, style = TujiType.headwordRuby(13.sp).leading(18), color = TujiColor.Ink2)
+    }
+}
+
+// MARK: - Where a 場面 stands, in words
+
+/** 今天's card says it in one line. */
+@Composable
+internal fun sceneStatusText(scene: PracticeScene, status: SceneStatus, book: SceneProgressBook): String = when (status) {
+    SceneStatus.NotStarted -> stringResource(R.string.scene_count_minutes, scene.practiceCount, scene.minutes)
+    is SceneStatus.InProgress -> stringResource(R.string.scene_at_question, scene.resumeNumber(book))
+    is SceneStatus.ReviewDue -> stringResource(R.string.scene_review_today)
+    is SceneStatus.ReviewLater -> reviewLabel(status.due)
+    SceneStatus.Complete -> stringResource(R.string.scene_reviewed_all)
+}
+
+/** 明天複習, or in how many days. */
+@Composable
+internal fun reviewLabel(due: LocalDay): String {
+    val days = LocalDay.today().daysUntil(due)
+    return if (days <= 1) stringResource(R.string.scene_review_tomorrow) else stringResource(R.string.scene_review_in_days, days)
 }
 
 /** Truncating single-line text, for the cards. */
 @Composable
-internal fun OneLine(text: String, style: androidx.compose.ui.text.TextStyle, color: Color, modifier: Modifier = Modifier) =
+internal fun OneLine(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) =
     Text(text, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = modifier)
-
-@Composable
-internal fun Gap(height: androidx.compose.ui.unit.Dp) = Spacer(Modifier.height(height))

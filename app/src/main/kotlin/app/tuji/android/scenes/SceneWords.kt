@@ -7,17 +7,21 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.tuji.android.R
 import app.tuji.android.core.design.TujiColor
 import app.tuji.android.core.design.TujiGlyph
@@ -53,6 +57,44 @@ object SceneWords {
     }
 }
 
+/**
+ * A 圖鑑 word beside a 問句: the word, how it reads and what it means, and its
+ * picture. It `opens` with a › where nothing else says it can be opened.
+ */
+@Composable
+internal fun SceneWordRow(item: SceneWord, modifier: Modifier = Modifier, opens: Boolean = false) {
+    val word = item.word
+    Row(modifier.semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TujiSpace.S1)) {
+                Text(word.word, style = TujiType.bodyStrong.leading(22), color = TujiColor.Ink, modifier = Modifier.weight(1f, fill = false))
+                if (item.isLocked) LockedMark()
+            }
+            Text(
+                listOfNotNull(word.reading?.takeIf { it != word.word }, word.chinese).joinToString(" · "),
+                style = TujiType.headwordRuby(13.sp).leading(20),
+                color = TujiColor.Ink2,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (opens) TujiGlyph.ChevronUp(size = 14.dp, tint = TujiColor.Ink, modifier = Modifier.padding(top = 4.dp).rotate(90f))
+        WordThumbnail(word)
+    }
+}
+
+@Composable
+private fun LockedMark() {
+    val label = stringResource(R.string.scene_word_locked)
+    TujiGlyph.Lock(size = 11.dp, tint = TujiColor.Ink3, modifier = Modifier.semantics { contentDescription = label })
+}
+
+@Composable
+private fun WordThumbnail(word: Word) = Box(Modifier.size(44.dp).background(TujiColor.Paper2).clipToBounds()) {
+    AsyncImage(word.imageUrl, null, Modifier.size(44.dp), contentScale = ContentScale.Crop)
+}
+
+/** 相關詞條 under a 問句 with no stage. */
 @Composable
 internal fun SceneWordList(words: List<SceneWord>, onOpen: (String) -> Unit) {
     if (words.isEmpty()) return
@@ -66,16 +108,11 @@ internal fun SceneWordList(words: List<SceneWord>, onOpen: (String) -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(TujiSpace.S3),
             ) {
-                Box(Modifier.size(44.dp).background(TujiColor.Paper2).clipToBounds()) {
-                    AsyncImage(word.imageUrl, null, Modifier.size(44.dp), contentScale = ContentScale.Crop)
-                }
+                WordThumbnail(word)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TujiSpace.S1)) {
                         Text(word.word, style = TujiType.bodyStrong, color = TujiColor.Ink)
-                        if (item.isLocked) {
-                            val label = stringResource(R.string.scene_word_locked)
-                            TujiGlyph.Lock(size = 11.dp, tint = TujiColor.Ink3, modifier = Modifier.semantics { contentDescription = label })
-                        }
+                        if (item.isLocked) LockedMark()
                     }
                     OneLine(listOfNotNull(reading, word.chinese).joinToString(" · "), TujiType.label, TujiColor.Ink3)
                 }

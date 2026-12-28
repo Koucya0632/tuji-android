@@ -321,6 +321,13 @@ object TabShell {
     }
 
     /**
+     * Whether a page starts at the very top of the window and is dark there:
+     * a 場面's photo, or the ink over it. Under every other page the clock's
+     * strip is paper, and the shell keeps it clear.
+     */
+    fun runsUnderClock(page: AppRoute): Boolean = page is SceneRoute.Detail || page is SceneRoute.Practice
+
+    /**
      * Whether the four tab roots may be swiped between.
      *
      * Structurally this can only be true where the pager exists, which is the

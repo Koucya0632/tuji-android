@@ -35,8 +35,6 @@ class ScenePracticeSession(
         val question: SceneQuestion,
         val wrongTries: Int,
         val usedHint: Boolean = false,
-        /** A review not understood: it comes back tomorrow. */
-        val comesBack: Boolean = false,
         /** What was said, to hear again from the summary. */
         val line: SpokenLine? = null,
     ) {
@@ -50,8 +48,11 @@ class ScenePracticeSession(
     data class Summary(
         /** Missed or helped first, then the rest, each group in the order asked. */
         val results: List<QuestionResult>,
+        /** The scene's standing after this pass. */
         val status: SceneStatus,
-        /** Null when the pass had no listening 問句. */
+        /** How many of `results` are owed a review tomorrow. */
+        val dueTomorrow: Int = 0,
+        /** Null when there was nothing to practise. */
         val score: SceneScore? = null,
         /** What was understood before this: on the last pass of the same length, or before going over the missed ones. */
         val before: Int? = null,
@@ -90,6 +91,10 @@ class ScenePracticeSession(
     val currentStep: PracticeStep? get() = (_phase.value as? Phase.Practising)?.let { steps[it.step] }
 
     val currentQuestion: SceneQuestion? get() = currentStep?.let { scene.questions[it.questionIndex] }
+
+    /** The 問句 on screen was missed, or got with help. */
+    val neededHelp: Boolean
+        get() = (_phase.value as? Phase.Practising)?.let { (wrongTries[it.step] ?: 0) > 0 || it.step in hinted } ?: false
 
     /** 1-based position for the progress line. */
     val position: Pair<Int, Int>? get() = (_phase.value as? Phase.Practising)?.let { it.step + 1 to steps.size }
@@ -142,19 +147,11 @@ class ScenePracticeSession(
 
     /**
      * 「請再說一次」: another phrasing of the 問句 on screen. A new one is marked
-     * heard. While a review is still ahead, the last unheard phrasing (the
-     * hardest, when it is unheard) is kept for it, and asking further repeats
-     * one already heard. Null when there is nothing else to say.
+     * heard. Null when there is nothing else to say.
      */
     fun askAgain(): SpokenLine? {
-        val step = currentStep ?: return null
         val question = currentQuestion ?: return null
-        val heard = store.book.value.progress(question.id).usedPhrasingIds + step.phrasing.id
-        val others = question.phrasings.filter { it.spoken != null && it.id != step.phrasing.id }
-        val ordered = others.sortedBy { it.isHardest }
-        val unheard = ordered.filter { it.id !in heard }
-        val spendable = if (reviewAhead(step, question)) unheard.dropLast(1) else unheard
-        val phrasing = spendable.firstOrNull() ?: ordered.firstOrNull { it.id in heard } ?: return null
+        val phrasing = rephrasing() ?: return null
         // Asking again is what one does in the shop: a hint, not a miss.
         note()
         store.update { book ->
@@ -162,6 +159,24 @@ class ScenePracticeSession(
             book.copy(questions = book.questions + (question.id to progress.copy(usedPhrasingIds = progress.usedPhrasingIds + phrasing.id)))
         }
         return phrasing.spoken
+    }
+
+    /** Whether asking would get an answer. A 問句 with one spoken phrasing besides the review's has none to give. */
+    val canAskAgain: Boolean get() = rephrasing() != null
+
+    /**
+     * While a review is still ahead, the last unheard phrasing (the hardest,
+     * when it is unheard) is kept for it, and asking further repeats one
+     * already heard.
+     */
+    private fun rephrasing(): Phrasing? {
+        val step = currentStep ?: return null
+        val question = currentQuestion ?: return null
+        val heard = store.book.value.progress(question.id).usedPhrasingIds + step.phrasing.id
+        val ordered = question.phrasings.filter { it.spoken != null && it.id != step.phrasing.id }.sortedBy { it.isHardest }
+        val unheard = ordered.filter { it.id !in heard }
+        val spendable = if (reviewAhead(step, question)) unheard.dropLast(1) else unheard
+        return spendable.firstOrNull() ?: ordered.firstOrNull { it.id in heard }
     }
 
     /** A harder review of `question` comes after this step: it is neither the last review nor a rehearsal of one already reviewed. */
@@ -207,24 +222,22 @@ class ScenePracticeSession(
                 question = scene.questions[steps[index].questionIndex],
                 wrongTries = wrongTries[index] ?: 0,
                 usedHint = index in hinted,
-                comesBack = steps[index].mode == PracticeMode.Review && !understood(index),
                 line = steps[index].phrasing.spoken,
             )
         }
-        // Going over them now does not put off tomorrow's review.
-        val all = retrying?.results?.map { old ->
-            pass.firstOrNull { it.question.id == old.question.id }?.let { it.copy(comesBack = it.comesBack || old.comesBack) } ?: old
-        } ?: pass
-        val listening = all.filter { it.question.kind == SceneQuestion.Kind.Listening }
-        val score = if (listening.isEmpty()) null else SceneScore(listening.count { !it.needsAnotherLook }, listening.size)
+        val all = retrying?.results?.map { old -> pass.firstOrNull { it.question.id == old.question.id } ?: old } ?: pass
+        val score = SceneScore(all.count { !it.needsAnotherLook }, all.size)
         var before = retrying?.score?.understood
-        if (retrying == null && score != null) {
+        if (retrying == null) {
             before = store.book.value.lastScores[scene.id]?.takeIf { it.total == score.total }?.understood
             store.update { it.copy(lastScores = it.lastScores + (scene.id to score)) }
         }
+        val day = today()
+        val tomorrow = QuestionStage.AwaitingReview(day.addingDays(1))
         return Summary(
             results = all.filter { it.needsAnotherLook } + all.filter { !it.needsAnotherLook },
-            status = ScenePractice.status(scene, store.book.value, today()),
+            status = ScenePractice.status(scene, store.book.value, day),
+            dueTomorrow = all.count { store.book.value.progress(it.question.id).stage == tomorrow },
             score = score,
             before = before,
             isRetry = retrying != null,

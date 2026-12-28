@@ -17,7 +17,7 @@ class SceneMediaTest {
             StageBackdrop.serializer(),
             """{"focus":[0.4,0.6],"spots":[[0.5,0.7],[0.2,0.8]],"propWidth":0.2,"counterEdge":0.5}""",
         )
-        assertEquals(StageBackdrop(0.4f, 0.6f, listOf(0.5f to 0.7f, 0.2f to 0.8f), 0.2f, 0.5f to 0.72f, 0.5f), places)
+        assertEquals(StageBackdrop(0.4f, 0.6f, listOf(0.5f to 0.7f, 0.2f to 0.8f), 0.2f, 0.5f), places)
         val media = SceneMedia(backdrops = mapOf("new-photo" to places))
         assertEquals(places, media.backdrop("new-photo"))
         assertEquals(StageBackdrop.named("scene-bg-cafe"), media.backdrop("scene-bg-cafe"))

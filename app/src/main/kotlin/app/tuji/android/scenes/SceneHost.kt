@@ -68,7 +68,6 @@ fun SceneHost(route: SceneRoute, shell: ShellContext) {
             language = shell.uiLanguage,
             isMember = shell.sceneMember,
             onClose = page::pop,
-            onDone = { page.move { select(AppRoute.Today) } },
             onUnlock = shell::openMembership,
             relatedWords = { ids -> shell.sceneWords(SceneId(route.sceneId), ids) },
             onOpenWord = { page.openWord(it, fromScene = route.sceneId) },

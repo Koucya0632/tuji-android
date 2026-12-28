@@ -4,7 +4,6 @@ import androidx.compose.ui.geometry.Size
 import app.tuji.android.core.design.MascotPose
 import app.tuji.android.core.scenes.SceneCatalog
 import app.tuji.android.core.scenes.StageBackdrop
-import app.tuji.android.scenes.StagePhoto
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -78,21 +77,6 @@ class ConversationStageBackdropTest {
         assertEquals(86.4f, ConversationStageLayout.counterY(stage, "scene-bg-cafe")!!, 0.01f)
         // konbini: focus y 0.66 -> origin -206.1, edge 0.558 -> -206.1 + 326.43
         assertEquals(120.33f, ConversationStageLayout.counterY(stage, "bg-konbini-register")!!, 0.01f)
-    }
-
-    /** 場面練習 lowers the counter so the clerk's whole head shows under the strip, on a short stage too. */
-    @Test fun `the practice clerk stands on the counter, clear of the strip`() {
-        (releasedBackgrounds() - noCounter).forEach { name ->
-            listOf(Size(393f, 420f), Size(393f, 300f), Size(375f, 215f)).forEach { stage ->
-                val backdrop = StageBackdrop.named(name)
-                val photo = StagePhoto(stage, backdrop, StagePhoto.Standing(top = 48f, lowest = backdrop.lowest(1, card = false), shortest = 60f))
-                val figure = photo.figure
-                assertNotNull("$name $stage", figure)
-                assertEquals(name, photo.y(backdrop.counterEdge!!), figure!!.bottom, 0.5f)
-                assertTrue("$name $stage", figure.top >= 47.5f)
-                assertTrue("$name $stage fills", photo.originY <= 0f && photo.originY + photo.drawnH >= stage.height - 0.5f)
-            }
-        }
     }
 
     /** Scaling the whole stage scales the edge with it: the edge is a place in the photo, not a pixel row. */

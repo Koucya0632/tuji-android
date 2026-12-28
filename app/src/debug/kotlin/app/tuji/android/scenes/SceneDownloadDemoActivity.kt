@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import app.tuji.android.LightSystemMarks
 import app.tuji.android.ProvideAppLanguage
 import app.tuji.android.TujiApplication
 import app.tuji.android.core.design.TujiColor
@@ -60,12 +61,15 @@ class SceneDownloadDemoActivity : ComponentActivity() {
         setContent {
             TujiTheme(face = TujiFace.forUiLanguage(language.wire)) {
                 ProvideAppLanguage(language) {
-                    Box(Modifier.fillMaxSize().background(TujiColor.Paper).safeDrawingPadding()) {
+                    // A 場面 page and the practice start at the very top of the window.
+                    val inside = if (state == "list" || state == "draft") Modifier.safeDrawingPadding() else Modifier
+                    LightSystemMarks(clock = inside == Modifier, handle = state == "practice")
+                    Box(Modifier.fillMaxSize().background(TujiColor.Paper).then(inside)) {
                         when (state) {
                             "list", "draft" -> SceneListScreen(scenes, Destination.JAPAN, language, isMember = true, onBack = ::finish, onOpen = {})
                             "practice" -> ScenePracticeScreen(
                                 scenes, SceneId(intent.getStringExtra("scene") ?: "konbini-checkout"), null, language,
-                                isMember = true, onClose = ::finish, onDone = ::finish, onUnlock = {},
+                                isMember = true, onClose = ::finish, onUnlock = {},
                             )
                             else -> {
                                 val online by remote.online.collectAsState()

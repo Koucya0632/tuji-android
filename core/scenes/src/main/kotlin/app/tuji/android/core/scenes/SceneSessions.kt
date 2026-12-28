@@ -21,6 +21,9 @@ class SceneSessions(private val progress: SceneProgressStore) {
         return ScenePracticeSession(finished.scene, progress, finished.route, retrying = summary).also { active = key to it }
     }
 
+    /** The pass last on screen, finished or not. Null once it was ended. */
+    val current: ScenePracticeSession? get() = active?.second
+
     /** Leaving the practice screen on purpose (✕ or 完成) ends the pass. */
     fun end() {
         active = null

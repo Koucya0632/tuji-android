@@ -68,7 +68,7 @@ data class QuestionProgress(
     val passes: Int = 0,
 )
 
-/** How many of a pass's listening 問句 were understood the first time. */
+/** How many of a pass's 問句 went right the first time. */
 @Serializable
 data class SceneScore(val understood: Int, val total: Int)
 

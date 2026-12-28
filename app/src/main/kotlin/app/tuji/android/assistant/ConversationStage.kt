@@ -40,8 +40,8 @@ import app.tuji.android.core.design.TujiType
 import app.tuji.android.core.design.rememberReduceMotion
 import app.tuji.android.core.scenes.SceneMedia
 import app.tuji.android.core.scenes.StageBackdrop
+import app.tuji.android.scenes.StageBackdropFit
 import app.tuji.android.scenes.StageBackdropView
-import app.tuji.android.scenes.StagePhoto
 
 /**
  * A photo backdrop with Moira standing in it, a name tag and a dialogue box —
@@ -76,7 +76,7 @@ fun ConversationStage(
         val stage = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
         val counterY = ConversationStageLayout.counterY(stage, background, media)
         val behind = behindCounter && counterY != null
-        StageBackdropView(scenes, background, emptyList(), null, media, Modifier.fillMaxSize())
+        StageBackdropView(scenes, background, media, Modifier.fillMaxSize())
         Crossfade(
             targetState = pose,
             animationSpec = if (reduceMotion) snap() else tween(200),
@@ -180,7 +180,7 @@ object ConversationStageLayout {
     /** Where the counter's back edge falls in the stage, or null for a photo with no counter. */
     fun counterY(stage: Size, background: String, media: SceneMedia = SceneMedia.Bundled): Float? {
         val backdrop = media.backdrop(background)
-        return backdrop.counterEdge?.let { StagePhoto(stage, backdrop).y(it) }
+        return backdrop.counterEdge?.let { StageBackdropFit(stage, backdrop).y(it) }
     }
 
     /**

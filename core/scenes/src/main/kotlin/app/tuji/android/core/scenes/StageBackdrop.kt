@@ -10,7 +10,7 @@ import kotlinx.serialization.encoding.Encoder
  * Where things sit in one background photo, as fractions of its size
  * (tuji-ios `StageBackdrop`). The photos the app ships are in the table; a
  * downloaded one brings its own, written as
- * `{"focus":[x,y],"spots":[[x,y]],"propWidth":n,"cardSpot"?:[x,y],"counterEdge"?:n,"clerkX"?:n,"front"?:[[x,y]]}`.
+ * `{"focus":[x,y],"spots":[[x,y]],"propWidth":n,"counterEdge"?:n,"clerkX"?:n,"front"?:[[x,y]]}`.
  */
 @Serializable(with = StageBackdrop.Wire::class)
 data class StageBackdrop(
@@ -18,7 +18,6 @@ data class StageBackdrop(
     val focusY: Float,
     val spots: List<Pair<Float, Float>>,
     val propWidth: Float,
-    val card: Pair<Float, Float> = 0.5f to 0.72f,
     /**
      * Where the counter's back edge meets what is behind it, as a fraction of
      * the photo's height: someone standing behind the counter shows above this
@@ -33,19 +32,9 @@ data class StageBackdrop(
     /** The outline of what stands on the counter in front of them (a till, a scanner), drawn over them. Empty: nothing does. */
     val front: List<Pair<Float, Float>> = emptyList(),
 ) {
-    /** The lowest point of what stands on the counter. */
-    fun lowest(props: Int, card: Boolean): Float = maxOf(
-        (counterEdge ?: 0f) + 0.1f,
-        spots.take(props).maxOfOrNull { it.second + propWidth * 0.27f } ?: 0f,
-        if (card) slipSpot.second + 0.1f else 0f,
-    )
-
-    /** Where the slip lies with someone behind the counter: on it, not over them. */
-    val slipSpot: Pair<Float, Float> get() = card.first to maxOf(card.second, (counterEdge ?: 0f) + 0.11f)
-
     companion object {
         private fun counter(x: Float, y: Float, edge: Float? = null, clerk: Float = 0.4f) =
-            StageBackdrop(x, y - 0.06f, listOf(x to y), 0.24f, x to y, edge, clerk)
+            StageBackdrop(x, y - 0.06f, listOf(x to y), 0.24f, edge, clerk)
 
         /** The scanner, the screen and the counter they stand on. */
         private val konbiniFront = listOf(
@@ -55,10 +44,10 @@ data class StageBackdrop(
         )
 
         private val table = mapOf(
-            "bg-konbini-register" to StageBackdrop(0.5f, 0.66f, listOf(0.43f to 0.7f, 0.8f to 0.67f, 0.17f to 0.7f), 0.28f, 0.5f to 0.72f, counterEdge = 0.558f, front = konbiniFront),
-            "story-restaurant-dining" to StageBackdrop(0.74f, 0.45f, listOf(0.8f to 0.425f), 0.12f, 0.5f to 0.72f),
-            "story-restaurant-checkout" to StageBackdrop(0.8f, 0.45f, listOf(0.86f to 0.392f), 0.075f, 0.5f to 0.72f),
-            "story-restaurant-entrance" to StageBackdrop(0.5f, 0.45f, listOf(0.83f to 0.41f), 0.1f, 0.5f to 0.72f),
+            "bg-konbini-register" to StageBackdrop(0.5f, 0.66f, listOf(0.475f to 0.66f, 0.8f to 0.645f, 0.17f to 0.66f), 0.26f, counterEdge = 0.558f, front = konbiniFront),
+            "story-restaurant-dining" to StageBackdrop(0.74f, 0.45f, listOf(0.8f to 0.425f), 0.12f),
+            "story-restaurant-checkout" to StageBackdrop(0.8f, 0.45f, listOf(0.86f to 0.392f), 0.075f),
+            "story-restaurant-entrance" to StageBackdrop(0.5f, 0.45f, listOf(0.83f to 0.41f), 0.1f),
             "scene-bg-ramen-shop" to counter(0.68f, 0.74f),
             "scene-bg-hotel-check-in" to counter(0.53f, 0.58f, 0.485f),
             "scene-bg-taxi" to counter(0.5f, 0.78f),
@@ -78,7 +67,7 @@ data class StageBackdrop(
             "scene-bg-hair-salon" to counter(0.49f, 0.69f, 0.595f),
         )
 
-        fun named(name: String) = table[name] ?: StageBackdrop(0.5f, 0.5f, listOf(0.5f to 0.8f), 0.25f, 0.5f to 0.72f)
+        fun named(name: String) = table[name] ?: StageBackdrop(0.5f, 0.5f, listOf(0.5f to 0.8f), 0.25f)
     }
 
     @Serializable
@@ -86,7 +75,6 @@ data class StageBackdrop(
         val focus: List<Float>,
         val spots: List<List<Float>>,
         val propWidth: Float,
-        val cardSpot: List<Float>? = null,
         val counterEdge: Float? = null,
         val clerkX: Float? = null,
         val front: List<List<Float>>? = null,
@@ -107,7 +95,6 @@ data class StageBackdrop(
                 focusY = point(written.focus).second,
                 spots = written.spots.map(::point),
                 propWidth = written.propWidth,
-                card = written.cardSpot?.let(::point) ?: (0.5f to 0.72f),
                 counterEdge = written.counterEdge,
                 clerkX = written.clerkX ?: 0.4f,
                 front = written.front.orEmpty().map(::point),
@@ -120,7 +107,6 @@ data class StageBackdrop(
                 focus = listOf(value.focusX, value.focusY),
                 spots = value.spots.map { listOf(it.first, it.second) },
                 propWidth = value.propWidth,
-                cardSpot = listOf(value.card.first, value.card.second),
                 counterEdge = value.counterEdge,
                 clerkX = value.clerkX,
                 front = value.front.map { listOf(it.first, it.second) },

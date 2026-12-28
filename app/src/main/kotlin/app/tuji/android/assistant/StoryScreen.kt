@@ -26,6 +26,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -261,13 +262,13 @@ private fun LabelChip(label: String, selected: Boolean, onClick: () -> Unit) = C
 
 /** The mic under the speaker: 跟讀, or 停止跟讀 while it listens. */
 @Composable
-internal fun ShadowingButton(active: Boolean, size: Dp = 32.dp, onClick: () -> Unit) {
+internal fun ShadowingButton(active: Boolean, size: Dp = 32.dp, fill: Color = TujiColor.Paper, onClick: () -> Unit) {
     val haptics = app.tuji.android.core.design.rememberTujiHaptics()
     val label = stringResource(if (active) R.string.shadowing_stop else R.string.shadowing_start)
     Box(
         Modifier
             .size(size)
-            .background(if (active) TujiColor.Current else TujiColor.Paper)
+            .background(if (active) TujiColor.Current else fill)
             .tujiClickable {
                 haptics.soft()
                 onClick()

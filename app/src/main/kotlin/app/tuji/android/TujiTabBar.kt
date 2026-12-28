@@ -58,7 +58,6 @@ fun TujiTabBar(
     onSelect: (AppRoute.Tab) -> Unit,
     onCapture: () -> Unit,
 ) {
-    LightGestureHandle()
     val haptics = rememberTujiHaptics()
     Row(
         Modifier
@@ -182,21 +181,29 @@ private fun labelOf(tab: AppRoute.Tab): Int = when (tab) {
 }
 
 /**
- * The gesture handle drawn light while the bar is on screen.
+ * The clock and the gesture handle drawn light where the page is ink.
  *
- * `enableEdgeToEdge` picks a dark handle for a light theme, which on the ink
- * bar is a dark line on a dark ground — the handle disappears, and with it the
- * only visible hint that the bottom edge is a gesture. Restored when the bar
- * leaves, because the study flows end on paper.
+ * `enableEdgeToEdge` picks dark ones for a light theme, which on ink is a dark
+ * line on a dark ground — the handle disappears, and with it the only visible
+ * hint that the bottom edge is a gesture. Set by the shell and not by a page:
+ * two pages are on screen while one slides over the other, and the one leaving
+ * would undo what the one arriving had set. Restored when the shell leaves,
+ * because the study flows end on paper.
  */
 @Composable
-private fun LightGestureHandle() {
+internal fun LightSystemMarks(clock: Boolean, handle: Boolean) {
     val view = LocalView.current
-    DisposableEffect(view) {
+    DisposableEffect(view, clock, handle) {
         val window = (view.context as? Activity)?.window
         val controller = window?.let { WindowCompat.getInsetsController(it, view) }
-        val before = controller?.isAppearanceLightNavigationBars
-        controller?.isAppearanceLightNavigationBars = false
-        onDispose { before?.let { controller.isAppearanceLightNavigationBars = it } }
+        val before = controller?.run { isAppearanceLightStatusBars to isAppearanceLightNavigationBars }
+        if (clock) controller?.isAppearanceLightStatusBars = false
+        if (handle) controller?.isAppearanceLightNavigationBars = false
+        onDispose {
+            before?.let { (status, navigation) ->
+                controller.isAppearanceLightStatusBars = status
+                controller.isAppearanceLightNavigationBars = navigation
+            }
+        }
     }
 }
