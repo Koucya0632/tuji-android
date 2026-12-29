@@ -24,6 +24,7 @@ import app.tuji.android.core.scenes.SpokenLine
 import app.tuji.android.study.StorySuggestion
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -33,7 +34,12 @@ class SceneWalkOfferTest {
     private fun entry(available: Int, current: Boolean = true) =
         AssistantOfferCache.Entry(TopicChatOffer(minPoints = 1, maxPoints = 5, available = available), current)
 
-    private fun scene(id: String, access: SceneAccess = SceneAccess.Free, speakers: List<Phrasing.Speaker>): PracticeScene {
+    private fun scene(
+        id: String,
+        access: SceneAccess = SceneAccess.Free,
+        speakers: List<Phrasing.Speaker>,
+        named: LocalizedText? = null,
+    ): PracticeScene {
         val text = LocalizedText("t", "t", "t")
         val phrasings = speakers.mapIndexed { n, speaker ->
             Phrasing(
@@ -44,6 +50,7 @@ class SceneWalkOfferTest {
                 ambience = false,
                 spoken = SpokenLine("いらっしゃいませ", "Aoede", "$id.p$n.mp3"),
                 screen = null,
+                speakerName = named,
             )
         }
         val question = SceneQuestion(
@@ -127,6 +134,16 @@ class SceneWalkOfferTest {
             speakers = listOf(Phrasing.Speaker.Screen, Phrasing.Speaker.Register, Phrasing.Speaker.Staff, Phrasing.Speaker.Clerk),
         )
         assertEquals(WalkPartner.Staff, SceneWalkOffer.partner(post))
+    }
+
+    @Test fun `Moira plays whom the scene says serves there`() {
+        val driver = LocalizedText("司機", "司机", "Driver")
+        val taxi = scene("taxi", speakers = listOf(Phrasing.Speaker.Screen, Phrasing.Speaker.Clerk), named = driver)
+        assertEquals(driver, SceneWalkOffer.nameIn(taxi, WalkPartner.Clerk))
+        // Somebody else, whom only the server knows about, is not the driver.
+        assertNull(SceneWalkOffer.nameIn(taxi, WalkPartner.Customer))
+        assertNull(SceneWalkOffer.nameIn(konbini, WalkPartner.Clerk))
+        assertNull(SceneWalkOffer.nameIn(null, WalkPartner.Clerk))
     }
 
     @Test fun `detail keeps the price on one line`() {

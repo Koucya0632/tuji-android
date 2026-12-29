@@ -36,7 +36,6 @@ import app.tuji.android.core.design.TujiType
 import app.tuji.android.core.design.tujiClickable
 import app.tuji.android.core.model.Destination
 import app.tuji.android.core.model.UiLanguage
-import app.tuji.android.core.scenes.Phrasing
 import app.tuji.android.core.scenes.PracticeScene
 import app.tuji.android.core.scenes.ScenePracticeSession
 import app.tuji.android.core.scenes.ScenePracticeSession.QuestionResult
@@ -128,7 +127,7 @@ private fun ResultRow(scenes: Scenes, scene: PracticeScene, result: QuestionResu
             Column(Modifier.weight(1f)) {
                 // A screen with nothing said over it goes by what is on it.
                 Text(line?.text ?: result.question.firstPhrasing?.screen?.heading.orEmpty(), style = TujiType.bodySmStrong.leading(20), color = TujiColor.Ink)
-                result.question.meaning?.let { Text(it.resolved(language), style = TujiType.headwordRuby(13.sp).leading(18), color = TujiColor.Ink2) }
+                Text(result.question.caption(line).resolved(language), style = TujiType.headwordRuby(13.sp).leading(18), color = TujiColor.Ink2)
                 if (isUnder) Mark(result)
             }
             if (!isUnder) Mark(result)
@@ -192,8 +191,3 @@ internal fun ColumnScope.SceneDoneWords(scene: PracticeScene, summary: ScenePrac
         }
     }
 }
-
-/** Who serves the traveller here: the first person to speak. */
-internal val PracticeScene.host: Phrasing.Speaker
-    get() = questions.asSequence().flatMap { it.phrasings }.map { it.speaker }
-        .firstOrNull { it == Phrasing.Speaker.Clerk || it == Phrasing.Speaker.Staff } ?: Phrasing.Speaker.Clerk

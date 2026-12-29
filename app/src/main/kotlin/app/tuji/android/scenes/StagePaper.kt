@@ -53,7 +53,6 @@ import app.tuji.android.core.design.tujiClickable
 import app.tuji.android.core.model.FuriganaSegment
 import app.tuji.android.core.model.UiLanguage
 import app.tuji.android.core.scenes.GlossToken
-import app.tuji.android.core.scenes.Phrasing
 import app.tuji.android.core.scenes.PracticeScene
 import app.tuji.android.core.scenes.SceneQuestion
 import app.tuji.android.core.scenes.SpokenLine
@@ -108,7 +107,8 @@ internal fun StageAnswerPaper(
     scenes: Scenes,
     scene: PracticeScene,
     question: SceneQuestion,
-    speaker: Phrasing.Speaker,
+    /** Who said `line`. */
+    speaker: String,
     /** The line as it was last heard. Null for a screen with nothing said over it. */
     line: SpokenLine?,
     /** What the traveller said. Null for something done. */
@@ -126,7 +126,7 @@ internal fun StageAnswerPaper(
     val you = stringResource(R.string.scene_walk_you)
     val notes = stringResource(R.string.scene_notes)
     val word = stringResource(R.string.scene_word)
-    val names = listOfNotNull(speakerLabel(speaker).takeIf { line != null }, you.takeIf { said != null }, notes, word.takeIf { words.isNotEmpty() })
+    val names = listOfNotNull(speaker.takeIf { line != null }, you.takeIf { said != null }, notes, word.takeIf { words.isNotEmpty() })
     val column = widest(names)
     StagePaper(
         fold = if (hasLines) {
@@ -138,8 +138,8 @@ internal fun StageAnswerPaper(
         },
     ) {
         line?.let {
-            PaperRow(speakerLabel(speaker), column, isFirst = true) {
-                PaperLine(it.text, question.meaning?.resolved(language)?.takeIf { question.kind == SceneQuestion.Kind.Listening }, scene, onPick, Modifier.weight(1f))
+            PaperRow(speaker, column, isFirst = true) {
+                PaperLine(it.text, question.meaning(it)?.resolved(language), scene, onPick, Modifier.weight(1f))
                 ScenePlayButton(stringResource(R.string.scene_replay), { scenes.play(it, scene) })
             }
         }

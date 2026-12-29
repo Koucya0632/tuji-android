@@ -70,10 +70,15 @@ internal fun speakerLabel(speaker: Phrasing.Speaker): String = stringResource(
     },
 )
 
+/** Who says it. */
 @Composable
-internal fun SceneSpeakerTag(speaker: Phrasing.Speaker) {
+internal fun speakerLabel(phrasing: Phrasing, language: UiLanguage): String =
+    phrasing.speakerName?.resolved(language) ?: speakerLabel(phrasing.speaker)
+
+@Composable
+internal fun SceneSpeakerTag(name: String) {
     Text(
-        speakerLabel(speaker),
+        name,
         style = TujiType.label,
         color = TujiColor.Ink2,
         modifier = Modifier.background(TujiColor.Paper2).padding(horizontal = 6.dp, vertical = 1.dp),

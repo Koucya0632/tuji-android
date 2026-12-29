@@ -49,6 +49,7 @@ import app.tuji.android.core.scenes.LocalizedText
 import app.tuji.android.core.scenes.MachineAction
 import app.tuji.android.core.scenes.MachineControl
 import app.tuji.android.core.scenes.MachineControl.HardwareKind
+import app.tuji.android.core.scenes.Phrasing
 import app.tuji.android.core.scenes.PracticeMode
 import app.tuji.android.core.scenes.PracticeScene
 import app.tuji.android.core.scenes.SceneMachine
@@ -280,7 +281,7 @@ internal fun StagedPractice(
         place = if (ask != null) place(ask) else goodbye(session),
         language = language,
         intent = intent,
-        tab = if (ask != null) tab(ask) else speakerLabel(scene.host),
+        tab = if (ask != null) tab(ask) else scene.host?.let { speakerLabel(it, language) } ?: speakerLabel(Phrasing.Speaker.Clerk),
         count = session.position?.takeIf { moment != StageMoment.Door }?.let { (at, of) -> "$at / $of" },
         closeLabel = stringResource(if (turn?.step?.mode == PracticeMode.Review) R.string.scene_end_review else R.string.scene_end_practice),
         onClose = onClose,
@@ -301,7 +302,7 @@ internal fun StagedPractice(
                     scenes = scenes,
                     scene = scene,
                     question = shown.turn.question,
-                    speaker = shown.turn.step.phrasing.speaker,
+                    speaker = speakerLabel(shown.turn.step.phrasing, language),
                     line = shown.line,
                     said = shown.said,
                     words = relatedWords(shown.turn.question.wordIds),
@@ -443,7 +444,7 @@ private fun screen(ask: Ask): OnCounter {
 /** Whose words the box shows. None when it only says what happened. */
 @Composable
 private fun tab(ask: Ask): String? {
-    val speaker = speakerLabel(ask.step.phrasing.speaker)
+    val speaker = speakerLabel(ask.step.phrasing, ask.language)
     return when (ask.moment) {
         StageMoment.Door -> stringResource(R.string.scene_you_want)
         is StageMoment.Listening, StageMoment.Told -> speaker
@@ -540,7 +541,7 @@ private fun ColumnScope.Told(ask: Ask) = StageRows(
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Replay(ask.turn)
             Text(
-                ask.question.meaning?.resolved(ask.language).orEmpty(),
+                ask.question.meaning(ask.turn.line)?.resolved(ask.language).orEmpty(),
                 style = TujiType.bodyStrong.leading(22),
                 color = TujiColor.Paper,
                 modifier = Modifier.weight(1f),

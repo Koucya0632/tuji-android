@@ -16,7 +16,9 @@ import app.tuji.android.core.model.Destination
 import app.tuji.android.core.model.MembershipTier
 import app.tuji.android.core.model.SceneWalkEntry
 import app.tuji.android.core.model.TopicChatOffer
+import app.tuji.android.core.model.UiLanguage
 import app.tuji.android.core.model.WalkPartner
+import app.tuji.android.core.scenes.LocalizedText
 import app.tuji.android.core.scenes.Phrasing
 import app.tuji.android.core.scenes.PracticeScene
 import app.tuji.android.core.scenes.SceneAccess
@@ -55,6 +57,10 @@ object SceneWalkOffer {
         }
         return WalkPartner.Clerk
     }
+
+    /** What `scene` calls `partner`, if that is who serves there: 司機 in a taxi. */
+    fun nameIn(scene: PracticeScene?, partner: WalkPartner): LocalizedText? =
+        scene?.takeIf { partner(it) == partner }?.host?.speakerName
 
     /**
      * Whether the row is there. The offer must have been read this launch (one
@@ -105,9 +111,13 @@ object SceneWalkOffer {
     ): String = StorySuggestion.detail(words = line(partner), price = price(minPoints, maxPoints))
 }
 
-/** 「她演店員」's 店員 in the interface language. */
+/** 「她演店員」's 店員 in the interface language, or what `scene` calls the one who serves there. */
 @Composable
-internal fun partnerName(partner: WalkPartner): String = stringResource(
+internal fun partnerName(partner: WalkPartner, scene: PracticeScene?, language: UiLanguage): String =
+    SceneWalkOffer.nameIn(scene, partner)?.resolved(language) ?: partnerName(partner)
+
+@Composable
+private fun partnerName(partner: WalkPartner): String = stringResource(
     when (partner) {
         WalkPartner.Clerk -> R.string.scene_speaker_clerk
         WalkPartner.Staff -> R.string.scene_speaker_staff
@@ -126,12 +136,13 @@ fun SceneWalkRow(
     scene: PracticeScene,
     offer: TopicChatOffer,
     page: SceneWalkEntry,
+    language: UiLanguage,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
     onEvent: (type: String) -> Unit = {},
 ) {
     val done = page == SceneWalkEntry.Done
-    val partner = partnerName(SceneWalkOffer.partner(scene))
+    val partner = partnerName(SceneWalkOffer.partner(scene), scene, language)
     val line = stringResource(R.string.scene_walk_line, partner)
     val price = stringResource(R.string.scene_walk_price, offer.minPoints, offer.maxPoints)
     LaunchedEffect(scene.id, page) { onEvent(if (done) "scene_walk_done_shown" else "scene_walk_detail_shown") }
@@ -164,6 +175,6 @@ fun SceneWalkSlot(shell: ShellContext, scene: PracticeScene, page: SceneWalkEntr
     val book by app.scenes.progress.book.collectAsState()
     val shown = entry
     if (shown != null && SceneWalkOffer.canOffer(shown, scene, SceneWalkOffer.hasLifetime(shell.tier), page, book.finishedScenes)) {
-        SceneWalkRow(scene, shown.offer, page, onOpen, modifier, onEvent = { app.analytics.sceneWalk(it, scene.id.raw) })
+        SceneWalkRow(scene, shown.offer, page, shell.uiLanguage, onOpen, modifier, onEvent = { app.analytics.sceneWalk(it, scene.id.raw) })
     }
 }

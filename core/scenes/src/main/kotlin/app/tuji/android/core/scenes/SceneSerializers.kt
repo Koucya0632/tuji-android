@@ -22,6 +22,8 @@ private class PhrasingJson(
     val voice: String? = null,
     val audio: String? = null,
     val screen: ScreenMock? = null,
+    val meaning: LocalizedText? = null,
+    val speakerName: LocalizedText? = null,
 )
 
 internal object PhrasingSerializer : KSerializer<Phrasing> {
@@ -30,11 +32,11 @@ internal object PhrasingSerializer : KSerializer<Phrasing> {
     override fun deserialize(decoder: Decoder): Phrasing {
         val raw = decoder.decodeSerializableValue(PhrasingJson.serializer())
         val spoken = when {
-            raw.text != null && raw.voice != null && raw.audio != null -> SpokenLine(raw.text, raw.voice, raw.audio)
+            raw.text != null && raw.voice != null && raw.audio != null -> SpokenLine(raw.text, raw.voice, raw.audio, raw.meaning)
             raw.text == null && raw.voice == null && raw.audio == null -> null
             else -> throw SerializationException("${raw.id.raw}: text, voice and audio must be all set or all null")
         }
-        return Phrasing(raw.id, raw.role, raw.speaker, raw.speed, raw.ambience, spoken, raw.screen)
+        return Phrasing(raw.id, raw.role, raw.speaker, raw.speed, raw.ambience, spoken, raw.screen, raw.speakerName)
     }
 
     override fun serialize(encoder: Encoder, value: Phrasing) {
@@ -43,6 +45,7 @@ internal object PhrasingSerializer : KSerializer<Phrasing> {
             PhrasingJson(
                 value.id, value.role, value.speaker, value.speed, value.ambience,
                 value.spoken?.text, value.spoken?.voice, value.spoken?.audio, value.screen,
+                value.spoken?.meaning, value.speakerName,
             ),
         )
     }
