@@ -124,7 +124,7 @@ private fun LookRow(
                 onElsewhere = onClick,
                 onPick = onPick,
             )
-            question.meaning?.let { Text(it.resolved(language), style = TujiType.bodySm.leading(18), color = TujiColor.Ink2) }
+            Text(question.caption(line).resolved(language), style = TujiType.bodySm.leading(18), color = TujiColor.Ink2)
         }
         val ink = if (isOpen) TujiColor.Ink else TujiColor.Ink3
         Box(Modifier.width(22.dp), contentAlignment = Alignment.Center) {

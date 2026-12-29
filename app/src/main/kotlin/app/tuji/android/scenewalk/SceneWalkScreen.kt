@@ -146,7 +146,7 @@ fun SceneWalkScreen(
     val latest = ui.latestTurn
     // 跟讀 keys its result by line; Moira's newest is its place in the walk.
     val lineIndex = state?.messages?.indexOfLast { it.kind == "ai" } ?: 0
-    val nameTag = "${partnerName(state?.partner ?: scene?.let(SceneWalkOffer::partner) ?: WalkPartner.Clerk)} · Moira"
+    val nameTag = "${partnerName(state?.partner ?: scene?.let(SceneWalkOffer::partner) ?: WalkPartner.Clerk, scene, uiLanguage)} · Moira"
     val title = state?.walk?.sceneTitle ?: scene?.title?.resolved(uiLanguage).orEmpty()
     val answerable = SceneWalkLook.answerable(ui)
     val log = SceneWalkLook.log(ui)

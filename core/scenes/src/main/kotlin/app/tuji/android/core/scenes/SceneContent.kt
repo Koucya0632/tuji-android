@@ -100,6 +100,10 @@ data class PracticeScene(
         tokens.forEach { if (it.t == "／") ways += mutableListOf<GlossToken>() else ways.last() += it }
         return ways.filter { it.isNotEmpty() }.map { way -> SceneWay(way.joinToString("") { it.t }, way) }
     }
+
+    /** Who says goodbye: the last person to speak. At a salon the desk takes the name, and the stylist has done the rest. */
+    val host: Phrasing?
+        get() = questions.flatMap { it.phrasings }.lastOrNull { it.speaker == Phrasing.Speaker.Clerk || it.speaker == Phrasing.Speaker.Staff }
 }
 
 /** One way to answer, and its words when they are written. */
@@ -144,28 +148,37 @@ data class SceneQuestion(
 
     val correctChoice: SceneChoice? get() = choices.firstOrNull { it.correct }
 
-    /** What the question means, in the user's language. */
-    val meaning: LocalizedText? get() = if (kind == Kind.Listening) correctChoice?.text else goal
+    /**
+     * What `line` means. Where the 場面 does not write it, a listening 問句 has
+     * it in its right answer; a screen's only says which button to press.
+     */
+    fun meaning(line: SpokenLine?): LocalizedText? = line?.meaning ?: correctChoice?.text?.takeIf { kind == Kind.Listening }
 
-    private val firstThenReview: List<Phrasing>
-        get() = phrasings.filter { it.role == Phrasing.Role.First } + phrasings.filter { it.role == Phrasing.Role.Review }
-
-    /** Who asks it as 進店前看一眼 shows it: whoever speaks the look line. */
-    val lookSpeaker: Phrasing.Speaker
-        get() = firstThenReview.firstOrNull { it.spoken != null }?.speaker ?: Phrasing.Speaker.Screen
+    /** Under `line` in a list: what it means, or what there is to do where nobody has written that. */
+    fun caption(line: SpokenLine?): LocalizedText = meaning(line) ?: goal
 
     /**
-     * The line 進店前看一眼 shows and plays: the first practice's, or for a
-     * screen with nothing said over it, the first phrasing that does speak.
+     * The phrasing 進店前看一眼 shows and plays: the first practice's, or for a
+     * screen with nothing said over it, the first that does speak.
      */
-    val lookLine: SpokenLine? get() = firstThenReview.firstNotNullOfOrNull { it.spoken }
+    val lookPhrasing: Phrasing?
+        get() = (phrasings.filter { it.role == Phrasing.Role.First } + phrasings.filter { it.role == Phrasing.Role.Review })
+            .firstOrNull { it.spoken != null }
+
+    val lookLine: SpokenLine? get() = lookPhrasing?.spoken
 
     /** The choices in the order one phrasing shows them. */
     fun choices(phrasing: PhrasingId): List<SceneChoice> = mixed(choices, phrasing) { it.id }
 }
 
 /** One recorded line: what is said, by which TTS voice, in which bundled file. */
-data class SpokenLine(val text: String, val voice: String, val audio: String)
+data class SpokenLine(
+    val text: String,
+    val voice: String,
+    val audio: String,
+    /** What it means, where the 場面 writes it. */
+    val meaning: LocalizedText? = null,
+)
 
 @Serializable(with = PhrasingSerializer::class)
 data class Phrasing(
@@ -177,6 +190,8 @@ data class Phrasing(
     /** Null only for a screen shown with nothing said over it. */
     val spoken: SpokenLine?,
     val screen: ScreenMock?,
+    /** What the 場面 calls them, such as 司機 in a taxi, where `speaker` alone would say 店員. */
+    val speakerName: LocalizedText? = null,
 ) {
     @Serializable
     enum class Role { @SerialName("first") First, @SerialName("review") Review }

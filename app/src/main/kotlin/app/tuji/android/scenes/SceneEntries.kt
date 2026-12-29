@@ -29,6 +29,7 @@ import app.tuji.android.core.design.tujiClickable
 import app.tuji.android.core.model.Destination
 import app.tuji.android.core.model.UiLanguage
 import app.tuji.android.core.scenes.LocalDay
+import app.tuji.android.core.scenes.Phrasing
 import app.tuji.android.core.scenes.SceneCardPick
 import app.tuji.android.core.scenes.SceneCards
 import app.tuji.android.core.scenes.SceneId
@@ -121,9 +122,9 @@ fun WordSceneSection(scenes: Scenes, destination: Destination, wordId: String, e
                 if (open) mention.questions.forEach { question ->
                     Row(Modifier.padding(start = 18.dp, end = 12.dp, top = 18.dp, bottom = TujiSpace.S3), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            SceneSpeakerTag(question.lookSpeaker)
+                            SceneSpeakerTag(question.lookPhrasing?.let { speakerLabel(it, language) } ?: speakerLabel(Phrasing.Speaker.Screen))
                             question.lookLine?.let { Text(it.text, style = TujiType.bodyStrong.copy(fontSize = 17.sp), color = TujiColor.Ink) }
-                            question.meaning?.let { Text(it.resolved(language), style = TujiType.bodySmStrong, color = TujiColor.Ink3) }
+                            Text(question.caption(question.lookLine).resolved(language), style = TujiType.bodySmStrong, color = TujiColor.Ink3)
                         }
                         // Not on the phone yet: the line, without a button that would read it out in a machine voice.
                         if (mention.scene.media.isReady) {

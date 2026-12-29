@@ -4,7 +4,11 @@ import app.tuji.android.core.model.Destination
 import app.tuji.android.core.model.UiLanguage
 import java.io.File
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -78,6 +82,20 @@ class SceneContentTest {
         other["destination"] = JsonPrimitive("australia")
         val australian = SceneCatalog.json.decodeFromString(PracticeScene.serializer(), kotlinx.serialization.json.JsonObject(other).toString())
         assertEquals(Destination.AUSTRALIA, australian.destination)
+    }
+
+    /** A 場面 may be published with fields added after an App shipped. That App skips them and reads the 場面 as it always has. */
+    @Test fun `fields this app does not know are skipped`() {
+        val raw = read("taxi.json")
+        val added = mapOf("addedLater" to JsonObject(mapOf("zh-Hant" to JsonPrimitive("x"))))
+        fun JsonElement.withAdded(vararg changed: Pair<String, JsonElement>) = JsonObject(jsonObject + added + changed)
+        val scene = SceneCatalog.json.parseToJsonElement(raw)
+        val newer = scene.withAdded(
+            "questions" to JsonArray(scene.jsonObject.getValue("questions").jsonArray.map { question ->
+                question.withAdded("phrasings" to JsonArray(question.jsonObject.getValue("phrasings").jsonArray.map { it.withAdded() }))
+            }),
+        )
+        assertEquals(SceneFixture.scene(raw), SceneFixture.scene(newer.toString()))
     }
 
     /** An Australian scene explained in Chinese only reads its 繁中 in an English or Japanese interface. */

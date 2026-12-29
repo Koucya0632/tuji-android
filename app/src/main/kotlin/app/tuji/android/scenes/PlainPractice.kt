@@ -87,7 +87,7 @@ internal fun PlainPractice(
             verticalArrangement = Arrangement.spacedBy(TujiSpace.S3),
         ) {
             line?.let { spoken ->
-                Text(speakerLabel(step.phrasing.speaker), style = TujiType.label, color = TujiColor.Ink2)
+                Text(speakerLabel(step.phrasing, language), style = TujiType.label, color = TujiColor.Ink2)
                 if (subtitles || revealed || tried.size > 1) {
                     GlossedLine(spoken.text, if (revealed) scene.gloss(spoken.text) else null, TujiType.h3) { glossed = it }
                 }
@@ -130,7 +130,7 @@ internal fun PlainPractice(
                 }
             }
             if (revealed) {
-                question.meaning?.let { Text(it.resolved(language), style = TujiType.bodySmStrong, color = TujiColor.Ink2) }
+                Text(question.caption(line).resolved(language), style = TujiType.bodySmStrong, color = TujiColor.Ink2)
                 Text(question.explanation.resolved(language), style = TujiType.bodySm, color = TujiColor.Ink2)
                 Row(Modifier.defaultMinSize(minHeight = 44.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TujiSpace.S2)) {
                     Text(stringResource(R.string.scene_you_can_say), style = TujiType.label, color = TujiColor.Ink3)
