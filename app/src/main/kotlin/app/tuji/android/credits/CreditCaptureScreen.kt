@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -41,7 +42,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -57,6 +60,7 @@ import app.tuji.android.core.design.MascotPose
 import app.tuji.android.core.design.MascotSpeechBubble
 import app.tuji.android.core.design.TujiButton
 import app.tuji.android.core.design.TujiButtonStyle
+import app.tuji.android.core.design.TujiCheckbox
 import app.tuji.android.core.design.TujiColor
 import app.tuji.android.core.design.TujiGlyph
 import app.tuji.android.core.design.TujiIndeterminateBar
@@ -107,16 +111,20 @@ fun CreditCaptureScreen(
     onCardQueued: () -> Unit = onDone,
     /** 圖片詳情's 繼續確認: open on this photo's result. */
     resume: String? = null,
+    /** The 景點 page this was opened from. */
+    spot: CreditCaptureModel.EntrySpot? = null,
+    canPublish: () -> Boolean = { false },
     /** 圖鑑管理, where a photo left 待確認 can be found again. Absent when that is where this was opened from. */
     onManage: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val model = remember(owner, resume) {
+    val model = remember(owner, resume, spot) {
         CreditCaptureModel(
             CreditRepository(api), atlas, owner, currentOwner,
             context.getSharedPreferences("credit-journal", Context.MODE_PRIVATE), scope,
             enqueue = enqueue, queuedOperations = queuedOperations, resume = resume,
+            entrySpot = spot, canPublish = canPublish,
         )
     }
     val state by model.state.collectAsStateWithLifecycle()
@@ -615,6 +623,45 @@ private fun CorrectionForm(state: CreditCaptureModel.State, model: CreditCapture
                 }
             CaptureSecondField.Hidden -> Unit
         }
+        state.suggestedSpot?.let { spot ->
+            SpotRow(spot.name, onRemove = model::removeSpot)
+            if (model.offersSpotPublishing) PublishToSpotRow(state.publishToSpot, model::setPublishToSpot)
+        }
+    }
+}
+
+/** The 景點 the card will carry. 移除 leaves it without one, which the card page can still give it later. */
+@Composable
+private fun SpotRow(name: String, onRemove: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(TujiSpace.S2)) {
+        Text(stringResource(R.string.spot_field), style = TujiType.label, color = TujiColor.Ink3)
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).background(TujiColor.Paper2).padding(horizontal = TujiSpace.S3),
+            horizontalArrangement = Arrangement.spacedBy(TujiSpace.S2),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(name, style = TujiType.body, color = TujiColor.Ink, modifier = Modifier.weight(1f))
+            TextAction(stringResource(R.string.spot_remove), onClick = onRemove)
+        }
+    }
+}
+
+@Composable
+private fun PublishToSpotRow(checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .semantics {
+                role = Role.Checkbox
+                selected = checked
+            }
+            .tujiClickable { onChange(!checked) },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(R.string.spot_publish), style = TujiType.body, color = TujiColor.Ink, modifier = Modifier.weight(1f))
+        // The row is the control TalkBack reads; the box would be a second, unnamed one.
+        Box(Modifier.clearAndSetSemantics {}) { TujiCheckbox(checked = checked, onCheckedChange = onChange) }
     }
 }
 

@@ -638,6 +638,8 @@ fun TravelSpotScreen(
     shared: List<AtlasPublicItem> = emptyList(),
     onOpenShared: (String) -> Unit = {},
     onOpenAuthor: (String) -> Unit = {},
+    /** 去拍照, and whether it was 「大家在這裡拍的」 that asked. */
+    onCapture: (publish: Boolean) -> Unit = {},
 ) {
     TravelScaffold(onBack, bottomPadding) {
         val spot = state.spot(spotId)
@@ -679,6 +681,22 @@ fun TravelSpotScreen(
             textStyle = TujiType.bodyStrong,
             modifier = Modifier.padding(top = TujiSpace.S4, bottom = TujiSpace.S3),
         )
+        if (shelf != SpotShelf.Words) {
+            Row(
+                Modifier
+                    .padding(horizontal = TujiSpace.S4)
+                    .padding(bottom = TujiSpace.S3)
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .background(TujiColor.Paper2)
+                    .tujiClickable { onCapture(shelf == SpotShelf.Shared) },
+                horizontalArrangement = Arrangement.spacedBy(TujiSpace.S2, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TujiGlyph.Camera(size = 16.dp, tint = TujiColor.Ink)
+                Text(stringResource(R.string.travel_take_photo), style = TujiType.bodySmStrong, color = TujiColor.Ink)
+            }
+        }
         when (shelf) {
             SpotShelf.Words -> SpotWordGrid(s.words, score, onOpenWord)
             SpotShelf.Own ->

@@ -420,6 +420,8 @@
     <string name="spot_unshare">從景點頁拿下</string>
     <string name="spot_share_note">其他人會在%1$s頁（App 和網站）看到這張和你的暱稱。</string>
     <string name="spot_share_blocked">這張已從%1$s頁撤下，不能再放回去。</string>
+    <string name="spot_remove">移除</string>
+    <string name="spot_publish">公開景點圖鑑</string>
     <string name="manage_not_now">先不要</string>
     <string name="me_weak_title">需要加強</string>
     <string name="manage_section_cards">圖鑑卡片</string>
@@ -1387,6 +1389,7 @@
     <string name="travel_study_here">學這裡的字</string>
     <string name="travel_shot_here_mine">你在這裡拍的</string>
     <string name="travel_shot_here_others">大家在這裡拍的</string>
+    <string name="travel_take_photo">去拍照</string>
     <string name="travel_spot_mine_empty">還沒有在這裡拍的卡片</string>
     <string name="travel_spot_others_empty">還沒有人分享在這裡拍的</string>
     <string name="travel_spot_photographed">%1$s，你在這裡拍過</string>

@@ -10,8 +10,9 @@ package app.tuji.android.core.model
  * - Sharing it there needs it public on 物見, and a spot an admin took it off
  *   stays closed to it.
  *
- * On Android a spot is only ever picked by hand: the system photo picker hands
- * over no location.
+ * On Android a spot is never read off a photo: the system photo picker hands
+ * over no location. It is picked by hand, or it is the one whose page the
+ * photo was taken from.
  */
 object SpotTagging {
     private val SHAREABLE_REVIEW = setOf("pending", "pending_auto", "pending_review", "approved")

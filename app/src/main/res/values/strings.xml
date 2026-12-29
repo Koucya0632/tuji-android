@@ -420,6 +420,8 @@
     <string name="spot_unshare">Take off the spot page</string>
     <string name="spot_share_note">Others will see this and your nickname on the %1$s page, in the app and on the website.</string>
     <string name="spot_share_blocked">This was taken off the %1$s page and can\'t go back.</string>
+    <string name="spot_remove">Remove</string>
+    <string name="spot_publish">Share on the spot page</string>
     <string name="manage_not_now">Not now</string>
     <string name="me_weak_title">Needs work</string>
     <string name="manage_section_cards">Atlas Cards</string>
@@ -1387,6 +1389,7 @@
     <string name="travel_study_here">Study these words</string>
     <string name="travel_shot_here_mine">Your photos here</string>
     <string name="travel_shot_here_others">Shot here by others</string>
+    <string name="travel_take_photo">Take a photo</string>
     <string name="travel_spot_mine_empty">None of your photos here yet</string>
     <string name="travel_spot_others_empty">Nobody has shared one here yet</string>
     <string name="travel_spot_photographed">%1$s, you\'ve taken photos here</string>

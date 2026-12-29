@@ -111,6 +111,9 @@ interface AtlasAuthoring {
      * clean submissions immediately and queues risky ones for a human.
      */
     suspend fun publish(itemId: String): AtlasPublishResult
+
+    /** The same call as [AtlasShelfManaging.setSpot], for a card 生成佇列 has just published. */
+    suspend fun setSpot(itemId: String, spotId: String, shared: Boolean): AtlasItemSpotState
 }
 
 /** Reading the account's tier, limits and usage. */

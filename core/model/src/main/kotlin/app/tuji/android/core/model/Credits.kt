@@ -87,6 +87,10 @@ data class CreditConfirmRequest(
     val displayZhHant: String? = null,
     /** Only for a cross-language capture; null keeps the candidate's own. */
     val displayGloss: String? = null,
+    /** The 景點 the card is made at; null leaves it without one. */
+    val spotId: String? = null,
+    /** 公開景點圖鑑. 生成佇列's own to act on once the card is filled in; the confirm does not send it. */
+    val publishToSpot: Boolean = false,
 )
 
 /** Whether a fill-in in this state can still land. */

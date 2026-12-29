@@ -46,6 +46,7 @@ import kotlinx.serialization.json.jsonPrimitive
  * **Every step is safe to repeat**: the confirm is bound to its 識別操作
  * server-side and answers a resend with the card it already made, and
  * `createCards` is idempotent, so a resumed job simply runs again from the top.
+ * A card it had already published says so and is shared at its 景點 all the same.
  * (The pre-credit confirm was a plain INSERT and needed an itemId checkpoint;
  * that flow is retired — tuji-ios docs/adr/0016.)
  *
@@ -217,6 +218,7 @@ class AtlasCaptureQueue(
             authoring.createCards(confirmed.itemId, cardTypes)
             update(id) { it.copy(progress = CaptureProgress.Enriching(0.7f)) }
             awaitFulfillment(job.credit.operationId, confirmed.fulfillmentState)
+            if (job.credit.publishToSpot) job.credit.spotId?.let { publishToSpot(confirmed.itemId, it) }
             update(id) { it.copy(progress = CaptureProgress.Enriching(0.9f)) }
             onCompleted()
             update(id) { it.copy(progress = CaptureProgress.Ready) }
@@ -251,6 +253,27 @@ class AtlasCaptureQueue(
             if (state != null && !isEnrichingState(state)) return
         }
         Log.i(TAG, "credit fill-in still open at the deadline; finishing the job anyway")
+    }
+
+    /**
+     * 公開景點圖鑑, after the fill-in so the public card carries its category.
+     * A refusal (not a member, a risky photo) leaves the card private: it is
+     * what the user paid for, and the card page can still share it later.
+     */
+    private suspend fun publishToSpot(itemId: String, spotId: String) {
+        try {
+            try {
+                authoring.publish(itemId)
+            } catch (error: ApiError.Http) {
+                // 409: public already.
+                if (error.status != 409) throw error
+            }
+            authoring.setSpot(itemId, spotId, shared = true)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (error: Exception) {
+            Log.w(TAG, "publish to spot failed", error)
+        }
     }
 
     private fun update(id: String, mutate: (Item) -> Item) {

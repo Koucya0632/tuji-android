@@ -420,6 +420,8 @@
     <string name="spot_unshare">スポットのページから外す</string>
     <string name="spot_share_note">ほかの人が%1$sのページ（アプリとウェブサイト）で、この写真とあなたのニックネームを見られます。</string>
     <string name="spot_share_blocked">%1$sのページから外されたため、もう載せられません。</string>
+    <string name="spot_remove">外す</string>
+    <string name="spot_publish">スポット図鑑に公開</string>
     <string name="manage_not_now">やめておく</string>
     <string name="me_weak_title">要強化</string>
     <string name="manage_section_cards">図鑑カード</string>
@@ -1387,6 +1389,7 @@
     <string name="travel_study_here">ここの単語を学ぶ</string>
     <string name="travel_shot_here_mine">あなたがここで撮ったもの</string>
     <string name="travel_shot_here_others">みんなが撮ったもの</string>
+    <string name="travel_take_photo">写真を撮る</string>
     <string name="travel_spot_mine_empty">ここで撮ったカードはまだありません</string>
     <string name="travel_spot_others_empty">ここで撮ったものはまだ共有されていません</string>
     <string name="travel_spot_photographed">%1$s、ここで撮ったことがあります</string>

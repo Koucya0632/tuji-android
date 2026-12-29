@@ -73,9 +73,18 @@ sealed interface ManageRoute : AppRoute.Page {
     /** 編輯合集, from 圖鑑管理's 合集. */
     data class CollectionEdit(val collectionId: String) : ManageRoute
 
-    /** 拍照 → 辨識 → 確認. [resume] is the photo 圖片詳情's 繼續確認 reopens; null from the camera button. */
-    data class Capture(val resume: String? = null) : ManageRoute
+    /**
+     * 拍照 → 辨識 → 確認. [resume] is the photo 圖片詳情's 繼續確認 reopens, [spot] the
+     * 景點 page it was opened from; both null from the camera button.
+     */
+    data class Capture(val resume: String? = null, val spot: CaptureSpot? = null) : ManageRoute
 }
+
+/**
+ * The 景點 page 去拍照 was tapped on; [publish] when it was under 「大家在這裡拍的」.
+ * The id and not the name: a route's text is its saved-state key.
+ */
+data class CaptureSpot(val spotId: String, val publish: Boolean)
 
 /** 物見: other people's cards, pages and 合集. Drawn by `community.CommunityHost`. */
 sealed interface CommunityRoute : AppRoute.Page {

@@ -8,7 +8,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tuji.android.AccountRoute
+import app.tuji.android.CaptureSpot
 import app.tuji.android.CommunityRoute
+import app.tuji.android.ManageRoute
 import app.tuji.android.ShellContext
 import app.tuji.android.StudyRoute
 import app.tuji.android.TravelRoute
@@ -99,6 +101,7 @@ fun TravelHost(route: TravelRoute, shell: ShellContext) {
                 shared = SpotTagging.othersShared(shared, manage.items) { blocked.hides(it) },
                 onOpenShared = { page.push(CommunityRoute.Item(it)) },
                 onOpenAuthor = { page.push(CommunityRoute.Author(it)) },
+                onCapture = { publish -> page.push(ManageRoute.Capture(spot = CaptureSpot(route.spotId, publish))) },
             )
         }
     }

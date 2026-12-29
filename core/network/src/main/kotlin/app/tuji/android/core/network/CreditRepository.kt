@@ -26,7 +26,7 @@ class CreditRepository(private val api: TujiApiClient) {
     /** Idempotent per operation and candidate — see [CreditConfirmRequest]. */
     suspend fun confirm(request: CreditConfirmRequest): Confirmed = api.post(
         CreditEndpoint.Confirm(request.operationId),
-        ConfirmRequest(request.candidateId, request.lemma, request.displayZhHant, request.displayGloss),
+        ConfirmRequest(request.candidateId, request.lemma, request.displayZhHant, request.displayGloss, request.spotId),
     )
     suspend fun upload(bytes: ByteArray): AtlasImageSummary = api.post<Uploaded>(CreditEndpoint.Images, MultiPartFormDataContent(formData {
         append("file", bytes, Headers.build {
@@ -45,7 +45,7 @@ class CreditRepository(private val api: TujiApiClient) {
     @Serializable private data class Uploaded(val image: AtlasImageSummary)
     @Serializable private data class QuoteRequest(val imageId: String, val feature: String, val targetLanguage: String, val uiLanguage: String)
     @Serializable private data class AcceptRequest(val quoteId: String)
-    @Serializable private data class ConfirmRequest(val candidateId: String, val lemma: String, val displayZhHant: String?, val displayGloss: String?)
+    @Serializable private data class ConfirmRequest(val candidateId: String, val lemma: String, val displayZhHant: String?, val displayGloss: String?, val spotId: String?)
     @Serializable data class Item(val id: String)
     @Serializable data class Confirmed(val item: Item, val operation: CreditOperation)
 }
