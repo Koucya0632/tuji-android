@@ -58,4 +58,50 @@ class SceneSessionsTest {
         // Back from a word page.
         assertSame(retry, sessions.session(bank(2, questions = 2), null))
     }
+
+    private val reported = mutableListOf<Pair<String, ScenePracticeSession.Milestone>>()
+
+    private fun reporting() = SceneSessions(SceneProgressStore(temp.root).apply { use("acct") }) { id, milestone -> reported += id.raw to milestone }
+
+    @Test fun `a pass reports its start once, then its end`() {
+        val sessions = reporting()
+        val pass = sessions.session(bank(1, questions = 2), null)
+        // Back from a word page: the same pass, not another start.
+        sessions.session(bank(1, questions = 2), null)
+        assertEquals(listOf("bank" to ScenePracticeSession.Milestone.Started), reported)
+        repeat(2) {
+            pass.answer("a")
+            pass.next()
+        }
+        assertEquals(
+            listOf("bank" to ScenePracticeSession.Milestone.Started, "bank" to ScenePracticeSession.Milestone.Completed),
+            reported,
+        )
+    }
+
+    @Test fun `a pass left halfway reports only its start`() {
+        val sessions = reporting()
+        val pass = sessions.session(bank(1, questions = 2), null)
+        pass.answer("a")
+        pass.next()
+        sessions.end()
+        assertEquals(listOf("bank" to ScenePracticeSession.Milestone.Started), reported)
+    }
+
+    @Test fun `going over the missed ones reports nothing more`() {
+        val sessions = reporting()
+        val pass = sessions.session(bank(1, questions = 2), null)
+        pass.answer("b")
+        repeat(2) {
+            pass.answer("a")
+            pass.next()
+        }
+        val before = reported.toList()
+        assertEquals(2, before.size)
+        val retry = sessions.retry((pass.phase.value as ScenePracticeSession.Phase.Finished).summary)!!
+        retry.answer("a")
+        retry.next()
+        assertTrue(retry.phase.value is ScenePracticeSession.Phase.Finished)
+        assertEquals(before, reported)
+    }
 }

@@ -16,6 +16,7 @@ import app.tuji.android.core.scenes.SceneSessions
 import app.tuji.android.core.scenes.SceneCatalog
 import app.tuji.android.core.scenes.SceneLibrary
 import app.tuji.android.core.scenes.SceneNetwork
+import app.tuji.android.core.scenes.ScenePracticeSession
 import app.tuji.android.core.scenes.SceneProgressStore
 import app.tuji.android.core.scenes.SceneRemote
 import app.tuji.android.core.scenes.SceneStore
@@ -47,6 +48,8 @@ class Scenes(
     network: SceneNetwork,
     /** Where downloaded 場面 go. Only the debug demo puts them anywhere else. */
     directory: File = File(context.filesDir, "scene-packages"),
+    /** A pass began or reached its 完成頁. The debug demo reports nothing. */
+    report: (SceneId, ScenePracticeSession.Milestone) -> Unit = { _, _ -> },
 ) {
     private val speech by speech
 
@@ -78,7 +81,7 @@ class Scenes(
     val downloads: StateFlow<Map<SceneId, SceneDownload>> get() = library.downloads
 
     /** The pass on screen; see `SceneSessions`. */
-    val sessions = SceneSessions(progress)
+    val sessions = SceneSessions(progress, report)
 
     private var player: MediaPlayer? = null
 

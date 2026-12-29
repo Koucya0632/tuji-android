@@ -94,4 +94,22 @@ class AppAnalyticsTest {
         assertEquals("android", walk["platform"])
         assertFalse(bodies.single { it["type"] == "share_app" }.containsKey("category"))
     }
+
+    @Test fun `a scene practice event says which scene and whether it was finished`() = runTest {
+        val bodies = java.util.concurrent.ConcurrentLinkedQueue<Map<String, String>>()
+        val engine = MockEngine { request ->
+            val body = Json.parseToJsonElement((request.body as TextContent).text).jsonObject
+            bodies += body.mapValues { it.value.jsonPrimitive.content }
+            respond("""{"ok":true}""", HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
+        }
+        val analytics = AppAnalytics(TujiApiClient("https://example.test", engine = engine), this)
+        analytics.scenePractice("restaurant", completed = false)
+        analytics.scenePractice("konbini-checkout", completed = true)
+        coroutineContext.job.children.toList().joinAll()
+        assertEquals(
+            setOf("scene_practice_start" to "restaurant", "scene_practice_complete" to "konbini-checkout"),
+            bodies.map { it["type"] to it["category"] }.toSet(),
+        )
+        assertEquals(setOf("android"), bodies.map { it["platform"] }.toSet())
+    }
 }
