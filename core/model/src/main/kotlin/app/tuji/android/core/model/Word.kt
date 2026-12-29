@@ -31,6 +31,8 @@ data class Word(
      */
     val readingSegments: List<FuriganaSegment>? = null,
     val audioUrls: Map<String, String>? = null,
+    /** The picture is for 圖鑑 only: studying this word uses the server's text cue. */
+    val textPromptOnly: Boolean = false,
 )
 
 @Serializable

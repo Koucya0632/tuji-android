@@ -68,6 +68,11 @@ class ImageChoicePairTest {
         assertNull("no fair distractor is left, so 選字 takes it", out)
     }
 
+    @Test fun `a picture kept for browsing is never the distractor`() {
+        val pool = listOf(word("lamp"), word("timetable", "時間割", "課表").copy(textPromptOnly = true))
+        assertNull(pick(pool = pool))
+    }
+
     @Test fun `a card still queued this session is not a free look`() {
         val pool = listOf(word("lamp"), word("sofa", "ソファ", "沙發"))
         assertNull(pick(pool = pool, queued = setOf("sofa")))

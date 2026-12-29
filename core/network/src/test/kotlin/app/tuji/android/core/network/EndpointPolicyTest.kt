@@ -48,6 +48,13 @@ class EndpointPolicyTest {
         assertFalse(EndpointAccess.OptionalToken.mayBeCachedAcrossCallers)
     }
 
+    /** Without this the server sends a text card in place of some pictures. */
+    @Test
+    fun `the catalogue asks for its real pictures`() {
+        val query = Endpoint.Words("zh-Hant", LearningDirection.ZH_JA).descriptor.query
+        assertEquals("1", query.toMap()["catalogueImages"])
+    }
+
     /**
      * The collection route's `access` block describes the reader. Sent
      * anonymously from a shared cache it described nobody, and a collection
