@@ -1,7 +1,9 @@
 package app.tuji.android.core.network
 
+import app.tuji.android.core.model.Word
 import app.tuji.android.core.model.WordDetail
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -33,6 +35,12 @@ class TujiJsonTest {
                "examples":[{"text":"手おけで肩にお湯をかけます。"}]}""",
         )
         assertEquals(1, word.examples.size)
+    }
+
+    @Test fun `a word studied by text says so, and every other word leaves it out`() {
+        val timetable = """{"id":"class-timetable","word":"時間割","textPromptOnly":true}"""
+        assertTrue(TujiJson.decodeFromString<Word>(timetable).textPromptOnly)
+        assertFalse(TujiJson.decodeFromString<Word>("""{"id":"a","word":"手おけ"}""").textPromptOnly)
     }
 
     /** Tolerance is for absent values, not for the whole payload. */

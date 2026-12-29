@@ -28,11 +28,16 @@ interface Endpoint {
         )
     }
 
-    /** The catalogue for one UI language and one learning direction. */
+    /**
+     * The catalogue for one UI language and one learning direction.
+     *
+     * `catalogueImages`: a few words are studied by a text cue, and without it
+     * the server sends that cue, a picture of text, where 圖鑑 wants the photo.
+     */
     data class Words(val lang: String, val learning: LearningDirection) : Endpoint {
         override val descriptor get() = EndpointDescriptor(
             path = "/api/words",
-            query = listOf("lang" to lang, "learning" to learning.wire),
+            query = listOf("lang" to lang, "learning" to learning.wire, "catalogueImages" to "1"),
             policy = EndpointPolicy.PublicFresh,
         )
     }

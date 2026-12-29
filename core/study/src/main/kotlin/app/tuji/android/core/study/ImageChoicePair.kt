@@ -6,18 +6,20 @@ import app.tuji.android.core.model.Word
 import app.tuji.android.core.model.WordImageKind
 
 /**
- * The two pictures 聽句 offers, and the four reasons a picture may not stand
+ * The two pictures 聽句 offers, and the five reasons a picture may not stand
  * beside the answer.
  *
  * [DistractorPool] answers the same question for *labels* and this leans on it
  * for two of the four rules, because "pan" and "frying pan" are no fairer as
- * two photographs of a pan than as two words. The other two only exist once the
- * options are pictures:
+ * two photographs of a pan than as two words. The other three only exist once
+ * the options are pictures:
  *
  *  - **Not a word the sentence also names.** Draw one and *both* pictures are
  *    correct; see `StudyExample.mentionedWordIds` for what that costs the user.
  *  - **Same [WordImageKind].** One cut-out and one photograph and the odd one
  *    out is visible without listening to anything.
+ *  - **Not [Word.textPromptOnly].** That picture is for browsing 圖鑑; the word
+ *    itself is studied by a text cue.
  *
  * And one rule about where the pool comes from rather than what is in it: never
  * draw from the cards still queued this session. That word is going to be asked
@@ -70,6 +72,7 @@ object ImageChoicePair {
 
         fun admits(candidate: Word): Boolean {
             if (candidate.id == answer.id) return false
+            if (candidate.textPromptOnly) return false
             if (candidate.imageUrl.isNullOrBlank()) return false
             if (candidate.id in mentionedWordIds) return false
             if (candidate.id in queuedWordIds) return false
