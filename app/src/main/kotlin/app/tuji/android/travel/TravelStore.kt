@@ -37,6 +37,10 @@ class TravelStore(private val remote: TravelAccess) {
         /** The city a spot belongs to, for the label above its name. */
         fun cityOf(spotId: String): TravelCity? =
             destinations.asSequence().flatMap { it.cities }.firstOrNull { city -> city.spots.any { it.id == spotId } }
+
+        /** The language of the cards a spot takes; null from a server that does not say. */
+        fun languageOf(spotId: String): String? =
+            destinations.firstOrNull { place -> place.cities.any { city -> city.spots.any { it.id == spotId } } }?.language
     }
 
     private data class Key(val lang: String, val learning: LearningDirection)

@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tuji.android.AccountRoute
+import app.tuji.android.CaptureSpot
 import app.tuji.android.ManageRoute
 import app.tuji.android.R
 import app.tuji.android.ShellContext
@@ -23,6 +24,7 @@ import app.tuji.android.core.design.TujiSpace
 import app.tuji.android.core.model.AtlasMyCollection
 import app.tuji.android.core.model.CaptureEntry
 import app.tuji.android.core.model.LearningDirection
+import app.tuji.android.core.model.MemberFeature
 import app.tuji.android.core.model.SpotTagging
 import app.tuji.android.credits.CreditCaptureModel
 import app.tuji.android.credits.CreditCaptureScreen
@@ -160,6 +162,8 @@ fun ManageHost(route: ManageRoute, shell: ShellContext, onCaptureQueued: () -> U
                         onDone = page::pop,
                         onCardQueued = { if (shell.nav.current == route) onCaptureQueued() },
                         resume = route.resume,
+                        spot = route.spot?.let { entrySpot(it, shell) },
+                        canPublish = { !shell.locked(MemberFeature.CommunityWrite) },
                         // Opened from 圖鑑管理 already: back is the way there.
                         onManage = if (route.resume != null) null else ({ page.move { TabShell.captureToManage(this) } }),
                     )
@@ -176,4 +180,14 @@ fun ManageHost(route: ManageRoute, shell: ShellContext, onCaptureQueued: () -> U
             }
         }
     }
+}
+
+/** The 景點 拍照 was opened from, as the map names it; null when the map cannot say whose cards it takes. */
+@Composable
+private fun entrySpot(from: CaptureSpot, shell: ShellContext): CreditCaptureModel.EntrySpot? {
+    TravelLoad(shell)
+    val travel by shell.app.travelStore.state.collectAsStateWithLifecycle()
+    val name = travel.spot(from.spotId)?.name ?: return null
+    val language = travel.languageOf(from.spotId) ?: return null
+    return CreditCaptureModel.EntrySpot(from.spotId, name, language, from.publish)
 }

@@ -40,6 +40,10 @@ class CreditCaptureModel(
      * result, not on whichever unpicked result is newest.
      */
     private val resume: String? = null,
+    /** The 景點 page this was opened from. */
+    entrySpot: EntrySpot? = null,
+    /** Whether 物見 takes this account's cards: a non-member would only meet a 402 after paying. */
+    private val canPublish: () -> Boolean = { false },
 ) {
     enum class Mode(val feature: String) {
         Primary("atlas.recognize.primary"),
@@ -47,6 +51,9 @@ class CreditCaptureModel(
     }
 
     data class Suggestion(val lemma: String, val zhHant: String, val gloss: String)
+
+    /** A 景點 whose page opened this. [language] is the one its cards are in, [publish] where 公開景點圖鑑 starts. */
+    data class EntrySpot(val id: String, val name: String, val language: String, val publish: Boolean)
 
     data class State(
         val mode: Mode = Mode.Primary,
@@ -70,6 +77,11 @@ class CreditCaptureModel(
         val displayGloss: String = "",
         /** What the chosen candidate put in each field, so the form can mark the AI's guess. */
         val suggestion: Suggestion? = null,
+        val entrySpot: EntrySpot? = null,
+        /** 移除 took the 景點 off this photo. */
+        val spotRemoved: Boolean = false,
+        /** 公開景點圖鑑, as it stands for this photo. */
+        val publishToSpot: Boolean = false,
     ) {
         val recognitionPrice: Int? get() = catalog?.policy?.recognition
         val precisionPrice: Int? get() = catalog?.policy?.precision
@@ -98,6 +110,13 @@ class CreditCaptureModel(
          * only dashes there is nothing for 複習 to ask. An empty field explains itself.
          */
         val nameIsOnlyDashes: Boolean get() = lemma.isNotBlank() && choiceKey(lemma).isEmpty()
+
+        /**
+         * The 景點 this card will be made at. Only for a photo chosen on this
+         * visit: a result reopened from an earlier one was taken somewhere else.
+         */
+        val suggestedSpot: EntrySpot?
+            get() = entrySpot?.takeIf { photo != null && !spotRemoved && it.language == operation?.targetLanguage }
 
         val canConfirm: Boolean
             get() = !busy && selectedCandidateId != null && choiceKey(lemma).isNotEmpty() && displayZhHant.isNotBlank()
@@ -134,7 +153,7 @@ class CreditCaptureModel(
 
     enum class SuggestedField { Lemma, ZhHant, Gloss }
 
-    private val mutable = MutableStateFlow(State())
+    private val mutable = MutableStateFlow(State(entrySpot = entrySpot))
     val state = mutable.asStateFlow()
 
     /** Consecutive failed polls; one dropped request mid-run is not worth a banner. */
@@ -214,7 +233,12 @@ class CreditCaptureModel(
     /** Back to the source chooser. Results already paid for stay in history. */
     private fun reset() {
         pollFailures = 0
-        update { it.copy(photo = null, image = null, operation = null, quote = null, error = null).cleared() }
+        update {
+            it.copy(
+                photo = null, image = null, operation = null, quote = null, error = null,
+                spotRemoved = false, publishToSpot = it.entrySpot?.publish == true,
+            ).cleared()
+        }
     }
 
     fun setPhoto(bytes: ByteArray) {
@@ -353,6 +377,13 @@ class CreditCaptureModel(
         it.copy(lemma = lemma ?: it.lemma, displayZhHant = zhHant ?: it.displayZhHant, displayGloss = gloss ?: it.displayGloss)
     }
 
+    /** Whether 公開景點圖鑑 is offered under the 景點. */
+    val offersSpotPublishing: Boolean get() = mutable.value.suggestedSpot != null && canPublish()
+
+    fun removeSpot() = update { it.copy(spotRemoved = true) }
+
+    fun setPublishToSpot(on: Boolean) = update { it.copy(publishToSpot = on) }
+
     /**
      * 確認並生成卡片: hand the confirm → cards → fill-in tail to 生成佇列 and
      * return, so the screen closes at once and the 圖鑑 grid shows the card
@@ -370,6 +401,8 @@ class CreditCaptureModel(
                 operation.id, candidate.id, s.lemma.trim(),
                 CaptureCorrectionFields.chineseNameToSend(secondField, s.lemma, s.suggestion?.lemma, s.displayZhHant.trim()),
                 gloss,
+                spotId = s.suggestedSpot?.id,
+                publishToSpot = offersSpotPublishing && s.publishToSpot,
             ),
             operation.imageId,
             s.image?.thumbUrl ?: s.image?.imageUrl,
